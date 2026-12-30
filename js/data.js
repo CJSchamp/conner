@@ -312,6 +312,9 @@ export const ACHIEVEMENTS = [
   ['ally', 'Plus One', 'bronze', 'Somebody joined you on purpose. Try not to let it go to your head.', s => s.allies >= 1],
   ['ally4', 'Popular', 'gold', 'Four people have fought beside you. None of them stayed. It is not you. Probably.', s => s.allies >= 4],
   ['help', 'Good Neighbor', 'bronze', 'You helped somebody who was losing badly. They will tell it differently.', s => s.helped >= 1],
+  ['mercy', 'Big Softie', 'silver', 'You let one go. It is telling everyone. You are ruining your reputation.', s => s.mercy >= 1],
+  ['mercy5', 'Soft as a Dryer Sheet', 'gold', 'Five of them. They have started a group chat about you.', s => s.mercy >= 5],
+  ['cold', 'Cold Water Wash', 'bronze', 'It said please. Wow. Okay. Here is a box, we guess.', s => s.cold >= 1],
   ['help5', 'Neighborhood Watch', 'gold', 'Five rescues. People have started falling over near you on purpose.', s => s.helped >= 5],
   ['wizard', 'Wet Floor Sign', 'silver', 'You knew the greatest wizard who ever lived, for about four minutes.', s => s.wizard >= 2],
   ['last', 'The End of the Load', 'platinum', 'You reached floor nine. Something has noticed you are not put away.', (s, g) => g.floor >= 9],
@@ -348,7 +351,7 @@ export const FINALE = [
 
 // Plain-language reason for each achievement, shown on its box and in the list of ways to earn more.
 export const HOW = {
-  help: 'Help somebody win a fight', help5: 'Help 5 people win a fight', first: 'Defeat your first monster', k10: 'Defeat 10 monsters', k50: 'Defeat 50 monsters', k120: 'Defeat 120 monsters', ward: 'Defeat a warden', boss1: 'Defeat a boss', boss5: 'Defeat 5 bosses',
+  help: 'Help somebody win a fight', help5: 'Help 5 people win a fight', mercy: 'Spare somebody who was beaten', mercy5: 'Spare 5 who were beaten', cold: 'Finish somebody who begged', first: 'Defeat your first monster', k10: 'Defeat 10 monsters', k50: 'Defeat 50 monsters', k120: 'Defeat 120 monsters', ward: 'Defeat a warden', boss1: 'Defeat a boss', boss5: 'Defeat 5 bosses',
   crit: 'Land 10 critical hits', big: 'Deal 100 damage in one hit', block: 'Guard against a huge hit', block10: 'Guard against 10 huge hits', close: 'Win a fight with less than 10% health left',
   rich: 'Carry 200 gold at once', rich2: 'Carry 800 gold at once', buy: 'Buy something from a shop', sell: 'Sell 10 items', lore: 'Hear one storyteller’s whole story', lore5: 'Hear 5 storytellers’ whole stories',
   chest: 'Open 5 chests', flee: 'Run away from 3 fights', goose: 'Have your pet land a finishing blow', fed: 'Feed your pet 5 pieces of gear', object: 'Have your pet cancel a huge hit', nobed: 'Leave a floor without using its cot',
@@ -356,7 +359,7 @@ export const HOW = {
   odd: 'Find something an odd item does to a monster', odd8: 'Find 8 things odd items do to monsters', pals: 'Befriend 5 monsters', room: 'Find a secret room', trick: 'Win a boss fight in a secret way', trick4: 'Win 4 boss fights in secret ways', brawl: 'Win a fight against a person', hard: 'Take the scary stairs', game: 'Win a mini game or puzzle', games5: 'Win 5 mini games or puzzles', games10: 'Win 10 mini games or puzzles', perfect: 'Win 3 games with a perfect score', junk: 'Find 6 useless things', ally: 'Have somebody join you', ally4: 'Have 4 people join you', wizard: 'Have a wizard slip',
 };
 
-const PAST = { Defeat: 'Defeated', Land: 'Landed', Deal: 'Dealt', Guard: 'Guarded', Win: 'Won', Carry: 'Carried', Buy: 'Bought', Sell: 'Sold', Hear: 'Heard', Open: 'Opened', Run: 'Ran', Have: 'Had', Feed: 'Fed', Leave: 'Left', Help: 'Helped', Learn: 'Learned', Equip: 'Equipped', Reach: 'Reached', Raise: 'Raised', Find: 'Found', Befriend: 'Befriended', Take: 'Took' };
+const PAST = { Defeat: 'Defeated', Land: 'Landed', Deal: 'Dealt', Guard: 'Guarded', Win: 'Won', Carry: 'Carried', Buy: 'Bought', Sell: 'Sold', Hear: 'Heard', Open: 'Opened', Run: 'Ran', Have: 'Had', Feed: 'Fed', Leave: 'Left', Help: 'Helped', Spare: 'Spared', Finish: 'Finished', Learn: 'Learned', Equip: 'Equipped', Reach: 'Reached', Raise: 'Raised', Find: 'Found', Befriend: 'Befriended', Take: 'Took' };
 /** 'Defeat 10 monsters' -> 'Defeated 10 monsters' */
 export const did = id => HOW[id].replace(/^\w+/, w => PAST[w]);
 
@@ -420,6 +423,7 @@ export const BESTIARY = {
 
 // Sound of each floor. root: MIDI note. scale: semitones. lead: motif voice. perc: one letter per eighth note (see audio.js). events: things in the dark.
 export const HOME_MUSIC = { root: 60, scale: [0, 2, 4, 5, 7, 9, 11], bpm: 92, lead: 'box', rest: .1, perc: '................', bass: 'warm', events: [], odds: 0 };
+export const SAD_MUSIC = { root: 57, scale: [0, 2, 3, 5, 7, 8, 10], bpm: 50, lead: 'box', rest: .3, perc: '................', bass: 'warm', events: [], odds: 0 };
 export const DREAD_MUSIC = { root: 45, scale: [0, 1, 3, 6, 7, 8, 11], bpm: 52, lead: 'box', rest: .55, perc: 't.......t.......', bass: 'drone', events: ['creak', 'buzz', 'breath'], odds: .07 };
 export const MUSIC = [
   { root: 57, scale: [0, 2, 3, 5, 7, 8, 10], bpm: 84, lead: 'box', rest: .25, perc: 't..r..t.t..r.rt.', bass: 'pulse', events: ['buzz', 'creak', 'drum'], odds: .05 },

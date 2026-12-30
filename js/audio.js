@@ -1,5 +1,5 @@
 // All sound is synthesised live: no audio files. Music is generated from MUSIC and BOSS_MUSIC in data.js.
-import { HOME_MUSIC, DREAD_MUSIC, MUSIC, BOSS_MUSIC } from './data.js';
+import { HOME_MUSIC, DREAD_MUSIC, SAD_MUSIC, MUSIC, BOSS_MUSIC } from './data.js';
 
 let ac = null, live = null, out = {}, on = { sfx: true, music: true };
 const hz = m => 440 * 2 ** ((m - 69) / 12), R = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
@@ -99,7 +99,7 @@ function bossStep(m, z, i, t, d, b, rage) {
   const bar = Math.floor(i / 16) % 8, n = z.hook[i % z.hook.length]; if (bar > 1 && n !== null) LEADS[z.lead](t, hz(note(m, n + (bar > 5 ? 2 : 0), m.root < 50 ? 2 : 1)) * k, d, b);
   if (i % 64 === 0) EVENTS[z.cry](t, { bus: b, wet: .6 });
 }
-const songs = { home: HOME_MUSIC, dread: DREAD_MUSIC };
+const songs = { home: HOME_MUSIC, dread: DREAD_MUSIC, sad: SAD_MUSIC };
 function advance(p, until) {
   const m = songs[p.id] || MUSIC[p.id], z = BOSS_MUSIC[p.id], d = 30 / (p.mode === 'boss' ? z.bpm * (p.rage ? 1.12 : 1) : m.bpm * (p.mode === 'fight' ? Math.max(1.25, 118 / m.bpm) : 1));
   while (p.t < until) {
@@ -184,6 +184,9 @@ function scream(t, o = {}) {
   tone(t, 95, .7, { to: 28, v: .5 }); hiss(t, .12, { f: 900, v: .5 });
 }
 HITS.scream = scream;
+HITS.thud = t => { tone(t, 90, .3, { to: 34, v: .4 }); hiss(t, .18, { f: 300, v: .3, kind: 'lowpass' }); };
+HITS.sob = t => many(3, .3, (d, i) => { tone(t + d, 760 - i * 70, .2, { to: 520 - i * 50, type: 'triangle', v: .13, a: .03, vib: 26, rate: 11, wet: .4 }); hiss(t + d + .19, .08, { f: 2200, v: .06, a: .02 }); }); // sniff
+HITS.violin = t => [[69, 0, .8], [72, .7, .6], [71, 1.2, 1.5]].forEach(([n, d, l]) => { tone(t + d, hz(n), l, { type: 'sawtooth', v: .07, a: .16, vib: 5, rate: 5.5, cut: 2100, wet: .6 }); tone(t + d, hz(n - 12), l, { type: 'triangle', v: .07, a: .2, wet: .5 }); });
 export const sfx = {
   tap: S(t => tone(t, 620, .03, { type: 'square', v: .02 })), loot: S(t => chord(t, [72, 76, 79, 84], .07, { type: 'square', v: .04, d: .16 })), level: S(t => chord(t, [67, 72, 76, 79, 84], .08, { type: 'triangle', v: .12, d: .35, wet: .3 })),
   die: S(t => { chord(t, [64, 62, 60, 56, 52], .28, { type: 'triangle', v: .13, d: .9, wet: .6 }); tone(t + 1.3, 60, 2, { to: 28, type: 'sawtooth', v: .22, cut: 300 }); }), foeDie: S(t => { tone(t, 330, .5, { to: 45, type: 'square', v: .11, cut: 1500 }); hiss(t + .1, .4, { f: 1200, to: 150, v: .16 }); }),

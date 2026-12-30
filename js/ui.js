@@ -9,6 +9,7 @@ import { sprite, spriteURL, npc } from './sprites.js';
 import { sfx, setMusic, setAudio, playing, NAMES, measure } from './audio.js';
 import * as FX from './fx.js';
 import * as Title from './title.js';
+import { FAREWELLS } from './farewells.js';
 
 const $ = id => document.getElementById(id), { W, H } = E;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -35,9 +36,10 @@ const sound = () => setAudio({ sfx: !meta.mute, music: !meta.quiet }); sound();
 const PLACE = { kitchen: 'home', stairs: 'dread', laundry: 'dread', open: 'dread', fold: 8 };
 function tune(rage = false) { // the right song for whatever is on screen
   if (!G) return setMusic('dread'); if (tale?.steps[tale.i]) return setMusic(PLACE[tale.steps[tale.i].bg]); if (G.dead) return setMusic(null); if (G.won) return setMusic('home');
-  const B = G.battle; setMusic(G.floor - 1, !B ? 'calm' : B.tier === 'boss' ? 'boss' : 'fight', !!B && B.tier === 'boss' && (rage || !!B.foes[0].rage));
+  const B = G.battle; if (B?.bye || adieu) return setMusic('sad'); setMusic(G.floor - 1, !B ? 'calm' : B.tier === 'boss' ? 'boss' : 'fight', !!B && B.tier === 'boss' && (rage || !!B.foes[0].rage));
 }
 
+let adieu = null; // the sad ending on screen: { s, f, i, kids, rest }
 /* ---------- text helpers ---------- */
 
 const rar = i => `<b style="color:${RARITY[i.rar].color}">${esc(i.name)}</b>`;
@@ -87,12 +89,12 @@ function toast(t, line) {
 
 /* ---------- title ---------- */
 function title() {
-  G = null; tale = null; up = null; tune(); $('game').hidden = true; $('sheet').hidden = true; $('title').hidden = false;
+  G = null; adieu = null; tale = null; up = null; tune(); $('game').hidden = true; $('sheet').hidden = true; $('title').hidden = false;
   $('title').innerHTML = `<canvas id="hall" role="img" aria-label="A wizard in bunny slippers, waiting in front of a very large dryer"></canvas><header><h1>Sublevel Nine</h1><p>Mom asked you to get the laundry.</p></header><nav><button class="hot big" data-act="play">Play</button><button class="big" data-act="more">More</button></nav>`; Title.show($('hall'), calm);
 }
 const leave = { close() { up = null; $('sheet').hidden = true; } }, item = (act, name, note = '', cls = '') => `<button class="pick ${cls}" data-act="to:${act}"><b>${name}</b>${note ? `<small>${note}</small>` : ''}</button>`;
 function enter() {
-  $('title').hidden = true; $('game').hidden = false; $('sheet').hidden = true; $('story').hidden = true; tale = null; up = null; where = -1; menu = 'main'; target = 0; theme(); size(); cam = null; log(''); refresh(); settle();
+  $('title').hidden = true; $('game').hidden = false; $('sheet').hidden = true; $('story').hidden = true; tale = null; up = null; adieu = null; where = -1; menu = 'main'; target = 0; theme(); size(); cam = null; log(''); refresh(); settle();
 }
 const theme = () => { const f = FLOORS[G.floor - 1], r = document.documentElement.style; r.setProperty('--wall', f.wall); r.setProperty('--face', f.face); r.setProperty('--tile', f.tile); };
 const log = m => { $('log').textContent = m; };
@@ -309,6 +311,7 @@ function settle() { // whatever needs the player's attention next
   if (G.scene !== undefined && !G.dead && !G.won) return opening();
   if (G.dead) return ending('Not today', `Defeated by ${esc(G.dead.by)} on floor ${G.floor}: ${FLOORS[G.floor - 1].name}.`, any(EPITAPHS), heroPic());
   if (G.won) return ending('Laundry done', 'You folded everything yourself. It took four minutes.', `${my().name} has already lost a sock.`, [my().sprite]);
+  if (G.battle?.bye) return farewell();
   if (G.battle) { refresh(); return setTimeout(opener, 500); }
   if (G.pending.length) return choice();
   // Only on the open map, so pop-ups never cover a fight or a decision.
@@ -593,7 +596,9 @@ function controls() {
     const n = ups + G.boxes.length;
     c.innerHTML = `<div class="walk"><div class="pad"><i></i>${b(0, 'up')}<i></i>${b(3, 'left')}<button data-act="wait" aria-label="Wait a turn"><small>Wait</small></button>${b(1, 'right')}<i></i>${b(2, 'down')}<i></i></div><div class="side"><button class="tall" data-act="pack"><img alt="" src="${spriteURL('basket')}"><span>Bag</span>${n ? `<span class="count">${n}</span>` : ''}</button><button class="tall" data-act="me"><img alt="" src="${spriteURL(...heroPic())}"><span>You</span></button><div class="mini"><button data-act="book">Monsters</button><button data-act="menu">Menu</button></div></div></div>`; return;
   }
+  if (busy && adieu) { c.innerHTML = '<div class="cmd"><button class="wide next" disabled>Tap to continue</button></div>'; return; }
   if (busy) { c.innerHTML = `<div class="cmd">${['Attack', 'Guard'].map(t => `<button disabled>${t}</button>`).join('')}<button class="wide next" disabled>Tap to continue</button></div>`; return; }
+  if (adieu) { c.innerHTML = `<div class="cmd sad">${finale() ? E.byeChoices(G).map((o, i, l) => `<button class="${l.length === 1 ? 'one' : o.id === 'save' || o.id === 'feed' ? 'mint' : ''}" data-act="bye:${o.id}">${o.t}</button>`).join('') : '<button class="hot" data-act="stay">Stay</button><button data-act="away">Look away</button>'}</div>`; return; }
   const run = E.canFlee(G), quick = G.hero.skills.slice(0, 2), ready = E.petReady(G);
   c.innerHTML = `<div class="cmd"><button class="hot" data-act="atk">Attack</button><button class="mint" data-act="guard" ${G.hero.perks.leash ? 'disabled' : ''}>Guard</button><div class="quick">${quick.map(k => { const s = E.skill(G, k); return `<button data-act="cast:${k}" ${G.hero.mp < s.mp ? 'disabled' : ''}><b>${s.name}</b><small>${s.mp} juice</small></button>`; }).join('')}${G.hero.skills.length > 2 ? '<button class="more" data-act="skills" aria-label="All skills"><b>All</b><small>skills</small></button>' : ''}</div><div class="four"><button data-act="items">Items</button><button data-act="talk">Talk</button><button class="${ready ? 'honk' : ''}" data-act="orders"><img alt="" src="${petURL()}">${ready ? 'Go!' : `${G.pet.charge}/${PET.charge}`}</button><button data-act="flee" ${run ? '' : 'disabled'}>Run${run ? `<small>${Math.round(E.fleeChance(G) * 100)}%</small>` : ''}</button></div></div>`;
 }
@@ -616,7 +621,24 @@ main.items = () => {
 
 const INTENT = { attack: 'Attack', slam: 'Huge hit', charge: 'Winding up', guard: 'Cover', heal: 'Regrow', poison: 'Poison', burn: 'Burn', stun: 'Stun', weak: 'Weaken', steal: 'Steal', drain: 'Drain', multi: 'Triple hit', lost: 'Confused' };
 const stText = st => ['poison', 'burn', 'stun', 'weak'].filter(k => st[k] > 0).map(k => ({ poison: 'Poisoned', burn: 'Burning', stun: 'Stunned', weak: 'Weak' }[k])).join(', ');
+/* ---------- sad endings ---------- */
+function farewell() { const b = G.battle.bye; adieu = { s: b.s, f: G.battle.foes[b.f], i: 0 }; target = 0; tune(); refresh(); mourn(); }
+const TEARS = '<i class="tear"></i><i class="tear b"></i>';
+function drawAdieu() { // built once, then only the pose changes, so every move is slow and smooth
+  const f = adieu.f, art = spriteURL(f.spr, f.pal), kid = `<span class="kid"><img alt="" src="${art}">${TEARS}</span>`, big = f.tier === 'boss' ? 'huge' : '';
+  $('battle').hidden = false; $('battle').innerHTML = `<div class="adieu"><div class="lit"></div><div class="dying ${big}"><img class="soul" alt="" src="${art}"><span class="body"><img alt="${esc(f.name)}" src="${art}">${TEARS}</span></div>${FAREWELLS[adieu.s].k === 'babies' ? `<div class="kids ${adieu.s === 'party' ? 'hats' : ''}">${kid.repeat(f.tier === 'boss' ? 7 : 3)}</div>` : ''}<div class="party"><img alt="" src="${spriteURL(...heroPic())}"><img alt="" src="${petURL()}"></div></div>`; void $('battle').offsetWidth;
+}
+function mourn() {
+  const s = FAREWELLS[adieu.s], [pose, text] = s.beats[adieu.i], el = $('battle').firstElementChild, kids = s.beats.findIndex(b => b[0] === 'kids'); if (kids >= 0 && adieu.i >= kids) el.classList.add('brood');
+  el.dataset.pose = pose === 'kids' ? 'down' : pose; log(text.replaceAll('{n}', adieu.f.name).replaceAll('{pet}', my().name)); sfx.hit(kids >= 0 && adieu.i >= kids ? 'sob' : 'violin'); if (pose === 'down') setTimeout(() => sfx.hit('thud'), 900); controls();
+}
+const finale = () => adieu.i >= FAREWELLS[adieu.s].beats.length - 1;
+Object.assign(main, {
+  stay() { if (!adieu || busy || finale()) return; adieu.i++; mourn(); }, away() { if (!adieu || busy) return; adieu.i = FAREWELLS[adieu.s].beats.length - 1; mourn(); },
+  bye(id) { if (adieu && !busy && finale()) battleAct({ t: 'bye', id }); },
+});
 function drawBattle(v) {
+  if (adieu) return $('battle').querySelector('.adieu') ? undefined : drawAdieu();
   const B = v?.B || G.battle; if (!B) return; $('battle').hidden = false;
   if (!(B.foes[target]?.hp > 0)) target = Math.max(0, B.foes.findIndex(f => f.hp > 0));
   $('battle').innerHTML = `<div class="foes">${B.foes.map((f, i) => { const dmg = E.forecast(G, f); return `<button class="foe ${f.tier} ${i === target && B.foes.length > 1 ? 'sel' : ''} ${f.hp <= 0 ? 'dead' : ''}" data-act="foe:${i}" aria-label="Target ${esc(f.name)}"><span class="tag ${['charge', 'slam'].includes(f.intent) ? 'warn' : ''}">${INTENT[f.intent]}${dmg ? ` ${dmg}` : ''}</span><img alt="" src="${spriteURL(f.spr, f.pal)}"><span class="st">${stText(f.st)}</span><span class="nm">${lvTag(f)} ${esc(f.name)}</span>${bar('', f.hp, f.max)}</button>`; }).join('')}</div><div class="party"><img alt="" src="${spriteURL(...heroPic())}"><img alt="" src="${petURL()}">${G.ally ? `<div class="pal"><img alt="" src="${spriteURL(...folk(ALLIES[G.ally.a]))}">${G.ally.a === 'wizard' ? '<span class="bar"><span>Lv 99</span></span>' : bar('', G.ally.hp, G.ally.max)}</div>` : ''}${B.pal !== undefined ? `<div class="pal bud"><img alt="" src="${spriteURL(...folk(WANDERERS[B.pal]))}"></div>` : ''}${stText(B.st) ? `<p>${stText(B.st)}</p>` : ''}<button data-act="about">About</button></div>`;
@@ -653,6 +675,9 @@ async function battleAct(a) {
     else if (e.shrug) { sfx.miss(); jolt(im, 'shake'); if (e.m.length > 40) pa('shrug'); }
     else if (e.hush) show('notes', im, me);
     else if (e.said) { if (e.said === 'meh') sfx.miss(); else show(e.said === 'good' ? 'notes' : 'shout', im, me); jolt(im, 'shake'); }
+    else if (e.rest) { const d = $('battle').querySelector('.adieu'); if (d) d.dataset.rest = e.rest; sfx.hit(e.rest === 'end' ? 'violin' : 'heal'); }
+    else if (e.owed) { const p = document.createElement('img'); p.className = 'owed'; p.alt = ''; p.src = spriteURL(...e.owed); $('battle').append(p); sfx.level(); await sleep(calm ? 0 : 420); show('smash', im); jolt(im, 'shake'); pop(im, e.n, 'crit'); setTimeout(() => p.remove(), 2600); }
+    else if (e.linger) { els[e.die]?.classList.add('sink'); sfx.voice(B.foes[e.die].spr, 'warden'); meta.book[B.foes[e.die].name] = (meta.book[B.foes[e.die].name] || 0) + 1; }
     else if (e.die !== undefined) { els[e.die]?.classList.add('dead'); sfx.foeDie(); if (!calm) FX.play('smoke', spot(els[e.die].querySelector('img'))); meta.book[B.foes[e.die].name] = (meta.book[B.foes[e.die].name] || 0) + 1; }
     else if (e.order) { const fx = my().orders[e.order].fx; pets = FX.PET_FX[G.pet.kind][e.order]; a.all = fx.all || fx.cancel === 'all'; sfx.pet(my().voice); log(`${e.m} ${any(my().lines)}`); jolt(pal, 'lunge'); if (FX.SELF_FX.includes(pets)) { own = true; show(pets, me); } else if (!fx.dmg) aim().forEach(t => show(pets, t, pal, tint)); }
     else if (e.cast) {
@@ -672,16 +697,17 @@ async function battleAct(a) {
     for (let t = 0, w = read ? Math.min(6000, 900 + e.m.length * 32) : e.n !== undefined || e.miss ? 460 : 540; t < w && !skip; t += 40) await sleep(40); if (skip) await sleep(60);
   }
   busy = false; const end = r.ev.at(-1) || {};
-  if (end.end) {
+  if (end.end === 'bye') { store.set('s9.meta', meta); await sleep(300); return farewell(); }
+  if (end.end) { adieu = null;
     await sleep(skip ? 100 : 350); $('battle').hidden = true;
     if (end.end === 'dead') { sfx.die(); tune(); refresh(); return settle(); }
-    if (end.end === 'peace') { tune(); refresh(); log('No hard feelings.'); return settle(); }
+    if (end.end === 'peace') { tune(); refresh(); log(end.fate ? 'You have made a friend. A damp one.' : 'No hard feelings.'); return settle(); }
     if (end.end === 'fled') { pa('flee'); tune(); log('You get away. They need a moment to regroup.'); return settle(); }
     if (end.petUps) { const o = Object.values(my().orders).filter(o => o.lvl <= G.pet.lvl && o.lvl > G.pet.lvl - end.petUps).map(o => o.name); notes.push([`${my().name} is level ${G.pet.lvl}`, o.length ? `New order: ${o.join(' and ')}.` : 'Stronger hits and a bigger bonus for you.']); }
     if (end.trick) { const l = meta.tricks[end.trick.foe] ||= []; if (!l.includes(end.trick.id)) l.push(end.trick.id); } if (G.hero.hp < E.stats(G).hp * .2) pa('low');
     store.set('s9.meta', meta); tune(); refresh(); sfx.loot();
-    if (end.tier === 'mob' && !end.loot.length) { log(`Victory! +${end.gold} gold, +${end.xp} XP.`); return settle(); }
-    return sheet(end.trick ? end.trick.name : { mob: end.thanks ? 'You saved them' : 'Victory', warden: 'Warden down', boss: 'Boss defeated', npc: 'Well, that happened' }[end.tier], `${end.trick ? `<p class="tale">${end.trick.win}</p><p class="learned" style="margin:10px 0">Secret win ${meta.tricks[end.trick.foe].length} of ${SECRETS[end.trick.foe].length} against ${end.trick.foe}. Platinum box earned.</p>` : ''}<p><b style="color:var(--gold)">${end.gold} gold</b>, ${end.xp} XP${end.tier === 'boss' ? '. The stairs are open.' : end.tier === 'warden' ? `. ${G.told ? (E.wardensLeft(G) ? 'One warden left.' : 'The boss will see you now.') : E.wardensLeft(G) ? 'Somewhere far off, one of two heavy locks falls open.' : 'Somewhere far off, the last lock falls open.'}` : ''}</p>${end.thanks ? `<div class="talk"><img alt="" src="${spriteURL(...folk(WANDERERS[end.thanks.w]))}"><p>“You stayed! Nobody ever stays. Here, take this. I was going to sell it.”</p></div>` : ''}<div style="margin-top:10px">${end.loot.map(i => row(i, i.kind === 'gear' && G.bag.includes(i) ? `<button class="mint" data-act="wear:${i.id}">Equip</button>` : '')).join('')}</div>${['warden', 'boss'].includes(end.tier) ? '<p>You also earned a box.</p>' : ''}`, closeBtn('Continue'), { wear(id) { E.equip(G, +id); save(); hud(); $('sheet').querySelector(`[data-act="wear:${id}"]`).outerHTML = '<small>Equipped</small>'; } });
+    if (end.tier === 'mob' && !end.loot.length && end.fate !== 'save') { log(`Victory! +${end.gold} gold, +${end.xp} XP.`); return settle(); }
+    return sheet(end.trick ? end.trick.name : end.fate ? { save: 'You let it live', end: end.tier === 'npc' ? 'You finished them' : 'You finished it', feed: 'Good kid', go: 'Goodbye' }[end.fate] : { mob: end.thanks ? 'You saved them' : 'Victory', warden: 'Warden down', boss: 'Boss defeated', npc: 'Well, that happened' }[end.tier], `${end.trick ? `<p class="tale">${end.trick.win}</p><p class="learned" style="margin:10px 0">Secret win ${meta.tricks[end.trick.foe].length} of ${SECRETS[end.trick.foe].length} against ${end.trick.foe}. Platinum box earned.</p>` : ''}<p><b style="color:var(--gold)">${end.gold} gold</b>, ${end.xp} XP${end.tier === 'boss' ? '. The stairs are open.' : end.tier === 'warden' ? `. ${G.told ? (E.wardensLeft(G) ? 'One warden left.' : 'The boss will see you now.') : E.wardensLeft(G) ? 'Somewhere far off, one of two heavy locks falls open.' : 'Somewhere far off, the last lock falls open.'}` : ''}</p>${end.fate === 'save' || end.fate === 'feed' ? '<p class="note">They will not forget this.</p>' : ''}${end.thanks ? `<div class="talk"><img alt="" src="${spriteURL(...folk(WANDERERS[end.thanks.w]))}"><p>“You stayed! Nobody ever stays. Here, take this. I was going to sell it.”</p></div>` : ''}<div style="margin-top:10px">${end.loot.map(i => row(i, i.kind === 'gear' && G.bag.includes(i) ? `<button class="mint" data-act="wear:${i.id}">Equip</button>` : '')).join('')}</div>${['warden', 'boss'].includes(end.tier) ? '<p>You also earned a box.</p>' : ''}`, closeBtn('Continue'), { wear(id) { E.equip(G, +id); save(); hud(); $('sheet').querySelector(`[data-act="wear:${id}"]`).outerHTML = '<small>Equipped</small>'; } });
   }
   settle();
 }

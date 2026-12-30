@@ -3,6 +3,7 @@ import { did, SKILL_USES, PET, PETS, SLOTS, FLOORS, SKILLS, CLASSES, PERKS, GEAR
 import { ODD, REACT, SHRUG, SECRETS, TALK, WANDERERS, EVENTS, ODDFOES, CALLS, MEANCALL, TWISTS, RUMOR } from './extras.js';
 import { GAMES, CATCH } from './games.js';
 import { ALLIES, HAT } from './allies.js';
+import { FAREWELLS, CHOICES } from './farewells.js';
 
 export const VERSION = 1, BAG_MAX = 40, W = 27, H = 36, CELL = 9, COLS = 3, ROWS = 4;
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -32,7 +33,7 @@ export function newGame(seed = (Math.random() * 2 ** 31) | 0, { extra = [], dail
     v: VERSION, rng: seed, seed, floor: 1, gold: 15, bag: [], boxes: [], ach: [], pending: [], news: [], extra, ...(daily && { daily }), battle: null, dead: null, won: false, nextId: 1,
     hero: { lvl: 1, xp: 0, hp: 1, mp: 1, cls: null, perks: {}, skills: ['haymaker'], sk: {}, gear: { weapon: null, hat: null, armor: null, trinket: null } },
     pet: { kind: null, lvl: 1, xp: 0, charge: 2 }, scene: 0,
-    s: { kills: 0, wardens: 0, bosses: 0, crits: 0, maxHit: 0, blocked: 0, close: 0, bought: 0, sold: 0, lore: 0, chests: 0, fled: 0, gooseKills: 0, noBed: 0, multi: 0, steps: 0, fed: 0, objected: 0, friends: 0, reacts: 0, rooms: 0, tricks: 0, brawls: 0, hard: 0, games: 0, perfect: 0, junk: 0, allies: 0, wizard: 0, helped: 0 }, tricks: [],
+    s: { kills: 0, wardens: 0, bosses: 0, crits: 0, maxHit: 0, blocked: 0, close: 0, bought: 0, sold: 0, lore: 0, chests: 0, fled: 0, gooseKills: 0, noBed: 0, multi: 0, steps: 0, fed: 0, objected: 0, friends: 0, reacts: 0, rooms: 0, tricks: 0, brawls: 0, hard: 0, games: 0, perfect: 0, junk: 0, allies: 0, wizard: 0, helped: 0, mercy: 0, cold: 0 }, tricks: [], wept: [], saved: [], calmFor: 0,
   };
   G.hero.gear.weapon = { id: G.nextId++, kind: 'gear', slot: 'weapon', name: 'Broom Handle', rar: 0, floor: 1, mods: { atk: 3 } };
   G.hero.gear.armor = { id: G.nextId++, kind: 'gear', slot: 'armor', name: 'School Hoodie', rar: 0, floor: 1, mods: { def: 1 } };
@@ -49,7 +50,7 @@ export function migrate(G) {
   G.pet ||= { lvl: 1, xp: 0, charge: 2 }; if (!PETS[G.pet.kind] && !G.pending.some(p => p.t === 'pet')) G.pet.kind = 'goose';
   for (const e of G.map.e) if (e.k === 'trade') e.k = 'lore'; delete G.map.offers; G.map.heard ||= []; G.s.lore ||= 0; G.s.fed ||= 0; G.hero.sk ||= {}; tidyRoom(G);
   for (const b of G.boxes) if (!b.how) { const a = ACHIEVEMENTS.find(a => a[1] === b.why); b.how = a ? did(a[0]) : b.why; b.title = a ? a[1] : ''; }
-  G.s.objected ||= 0; G.map.rooms ||= []; G.extra ||= []; G.tricks ||= []; for (const k of ['friends', 'reacts', 'rooms', 'tricks', 'brawls', 'hard', 'games', 'perfect', 'junk', 'allies', 'wizard', 'helped']) G.s[k] ||= 0;
+  G.s.objected ||= 0; G.map.rooms ||= []; G.extra ||= []; G.tricks ||= []; for (const k of ['friends', 'reacts', 'rooms', 'tricks', 'brawls', 'hard', 'games', 'perfect', 'junk', 'allies', 'wizard', 'helped', 'mercy', 'cold']) G.s[k] ||= 0; G.wept ||= []; G.saved ||= []; G.calmFor ||= 0;
   if (G.battle) { G.battle.sec ||= {}; G.battle.quiet ||= 0; } for (const e of G.map.e) for (const f of e.foes || []) f.lvl ||= LEVELS[G.floor - 1] + ({ warden: 2, boss: 3 }[f.tier] || 0);
   const g = G.hero.gear; G.hero.gear = { weapon: g.weapon, hat: g.hat || null, armor: g.armor, trinket: g.trinket };
   askClass(G); capVitals(G); return G;
@@ -470,7 +471,7 @@ export function who(G, e) {
   return { shop: () => F.keeper, lore: () => F.guide, npc: () => WANDERERS[e.w], scrap: () => WANDERERS[e.w], ally: () => ALLIES[e.a], game: () => GAMES[e.g].by || art(GAMES[e.g].host || GAMES[e.g].name, GAMES[e.g].pic), event: () => { const v = EVENTS.find(v => v.id === e.ev); return art(v?.host || v?.name, v?.pic); } }[e.k]?.() || null;
 }
 /** For the ending screen and the daily run. */
-export const score = G => G.floor * 1000 + G.s.kills * 10 + G.s.friends * 25 + G.s.helped * 40 + G.s.bosses * 300 + G.s.tricks * 500 + G.s.rooms * 200 + G.s.games * 40 + G.s.perfect * 60 + G.hero.lvl * 50 + (G.won ? 5000 : 0);
+export const score = G => G.floor * 1000 + G.s.kills * 10 + G.s.friends * 25 + G.s.helped * 40 + G.s.mercy * 30 + G.s.bosses * 300 + G.s.tricks * 500 + G.s.rooms * 200 + G.s.games * 40 + G.s.perfect * 60 + G.hero.lvl * 50 + (G.won ? 5000 : 0);
 export const socks = G => Math.max(1, G.floor - 1 + G.s.bosses + 2 * G.s.tricks + G.s.rooms + (G.won ? 15 : 0));
 export function pin(G, k) { const s = G.hero.skills, i = s.indexOf(k); if (i > 0) { s.splice(i, 1); s.unshift(k); } }
 
@@ -523,6 +524,7 @@ export const talkOptions = (G, f) => [...(SECRETS[f.name] || []).filter(s => s.s
 
 export function act(G, a) {
   const B = G.battle; if (!B || G.dead) return { err: 'No fight.' };
+  if (B.bye) return goodbye(G, a);
   if (B.enter && a.t !== 'enter') { const r = act(G, { t: 'enter' }), q = G.battle ? act(G, a) : { err: 1 }; return { ev: q.err ? r.ev : [...r.ev, ...q.ev] }; }
   if (a.t === 'enter' && !B.enter) return { err: 'Nobody is waiting to go first.' };
   const h = G.hero, S = stats(G), ev = [], alive = () => B.foes.filter(f => f.hp > 0);
@@ -537,7 +539,11 @@ export function act(G, a) {
     if (f.tier === 'boss' && !f.rage && f.hp > 0 && f.hp < f.max / 2) { f.rage = 1; x.rage = 1; }
     return { d, x: { at: idx(f), n: d, ...x } };
   };
-  const died = (f, by) => { killed++; G.s.kills++; if (by === 'pet') G.s.gooseKills++; say(f.tier === 'npc' ? `${f.name} gives up and storms off.` : `${f.name} is defeated.`, { die: idx(f) }); };
+  const died = (f, by) => {
+    killed++; G.s.kills++; if (by === 'pet') G.s.gooseKills++;
+    if (!alive().length && h.hp > 0 && !/swallows/.test(ev.at(-1)?.m) && lastWords(G, f)) return say(f.tier === 'npc' ? `${f.name} drops everything.` : `${f.name} wobbles…`, { die: idx(f), linger: 1 });
+    say(f.tier === 'npc' ? `${f.name} gives up and storms off.` : `${f.name} is defeated.`, { die: idx(f) });
+  };
   const fillIn = (t, f, i) => t.replaceAll('{n}', f.name).replaceAll('{i}', i?.name.toLowerCase() || ''), use = i => G.bag.splice(G.bag.indexOf(i), 1);
   const leave = (f, how) => { // it goes home instead of being beaten
     f.hp = 0; killed++; if (how === 'friend') { G.s.friends++; if (h.perks.friendly) say(`Making friends feels good. +${heal(S.hp * .2)} health.`, { heal: 1 }); if (h.perks.friendly || rnd(G) < .35) (B.gifts ||= []).push(rnd(G) < .4 ? oddFor(G) : randomUse(G)); }
@@ -697,6 +703,9 @@ export function act(G, a) {
     if (S.thorns && f.hp > 0) { const r = harm(f, got * S.thorns / 100, { tick: 'thorns' }); say(`Spikes hurt ${f.name} for ${r.d}.`, r.x); if (f.hp <= 0) died(f); }
   };
 
+  if (!free && B.tier === 'boss' && B.turn === 1 && G.saved.length) { // the ones you let go have not forgotten
+    for (const o of G.saved.splice(0, 3)) { const f = alive()[0]; if (!f) break; const r = harm(f, Math.min(f.max * .05, f.hp - 1)); say(`${o.n} runs in out of nowhere! “This one was KIND to me!” ${r.d} damage.`, { ...r.x, owed: [o.spr, o.pal] }); } B.hurt = 0;
+  }
   if (!free && B.ambush && B.turn === 1) { say('Ambush! They strike first.'); const g = alive()[0]; if (['charge', 'guard'].includes(g.intent)) { g.intent = 'attack'; g.next = null; } foeTurn(g); g.acted = 1; }
   if (!free && h.hp > 0) stunned ? say('You are stunned and lose your turn.', { me: 1 }) : heroTurn();
   if (!free && !over && alive().length && h.hp > 0 && (h.perks.leash || (['attack', 'skill'].includes(a.t) && rnd(G) < .14))) {
@@ -724,10 +733,36 @@ export function act(G, a) {
   else if (over) {
     G.battle = null; G.s.fled++; ent.stun = 5; ent.foes = alive(); G.map.x = G.map.px; G.map.y = G.map.py;
     ev.push({ m: 'You get away.', end: 'fled' });
-  } else if (!alive().length) win(G, B, ent, S, ev);
+  } else if (!alive().length && B.bye) ev.push({ m: '', end: 'bye' });
+  else if (!alive().length) win(G, B, ent, S, ev);
   else if (!free) { B.turn++; alive().forEach(f => plan(G, f)); }
   checkAch(G);
   return { ev };
+}
+
+/* ---------- sad endings ---------- */
+/** Does this one get a drawn-out ending? Sets G.battle.bye and says so. They come more often the longer you have gone without one. */
+function lastWords(G, f) {
+  const B = G.battle; if (B.trick || B.pal !== undefined || B.bye) return false; const fits = s => s.for ? s.for.includes(f.name) : (s.tier || 'mob') === f.tier, all = Object.keys(FAREWELLS).filter(k => fits(FAREWELLS[k])), own = all.find(k => FAREWELLS[k].always); if (!all.length) return false;
+  if (!own && rnd(G) >= { mob: .06 + .035 * G.calmFor, warden: .5, npc: 1 }[f.tier]) { G.calmFor++; return false; }
+  const fresh = all.filter(k => !G.wept.includes(k)), l = fresh.length ? fresh : all, mine = l.filter(k => FAREWELLS[k].for), s = own || pick(G, mine.length && rnd(G) < .6 ? mine : l); if (!fresh.length) G.wept = G.wept.filter(k => !all.includes(k));
+  G.wept.push(s); G.calmFor = 0; B.bye = { s, f: B.foes.indexOf(f) }; return true;
+}
+/** What you can do about it, as [{ id, t }]. */
+export const byeChoices = G => { const k = FAREWELLS[G.battle.bye.s].k; return CHOICES[k === 'plea' && G.battle.tier === 'npc' ? 'person' : k].filter(o => o.id !== 'feed' || G.bag.some(i => i.key === 'snack')); };
+/** The end of a sad ending. Anything but a real choice counts as the last one on the list. */
+function goodbye(G, a) {
+  const B = G.battle, sc = FAREWELLS[B.bye.s], opts = byeChoices(G), id = a.t === 'bye' && opts.some(o => o.id === a.id) ? a.id : opts.at(-1).id, f = B.foes[B.bye.f], ent = G.map.e.find(e => e.id === B.eid), S = stats(G), ev = [], say = (m, x = {}) => ev.push({ m, ...x }), person = f.tier === 'npc'; delete B.bye;
+  const owed = () => { G.saved.push({ n: f.name, spr: f.spr, pal: f.pal }); if (G.saved.length > 6) G.saved.shift(); };
+  if (id === 'save') {
+    G.s.kills--; G.s.mercy++;
+    if (person) { const i = rnd(G) < .5 ? oddFor(G) : randomUse(G); say(`You put your ${G.hero.gear.weapon ? 'weapon' : 'fists'} down. ${f.name} hugs your leg for much too long, then hands you something: ${give(G, i)}.`, { rest: 'up' }); G.battle = null; delete ent.foes; checkAch(G); ev.push({ m: 'You shake on it.', end: 'peace', fate: 'save' }); return { ev }; }
+    G.s.friends++; owed(); say(`You step back. ${f.name} stares at you, wipes its nose, and runs. At the door it stops, and waves.`, { rest: 'leave' });
+  } else if (id === 'end') { G.s.cold++; (B.gifts ||= []).push(rnd(G) < .5 ? makeGear(G, Math.max(1, rollRarity(G, .4))) : oddFor(G)); say(`It is over quickly. ${PETS[G.pet.kind].name} does not look at you for a while. ${person ? 'There was something in the coat.' : 'It was holding something.'}`, { rest: 'end' }); }
+  else if (id === 'feed') { G.bag.splice(G.bag.findIndex(i => i.key === 'snack'), 1); G.s.mercy++; owed(); (B.gifts ||= []).push(oddFor(G)); say('They share the snack, sniffling. Then the smallest one gives you the best thing it owns, and they all go home.', { rest: 'leave' }); }
+  else if (sc.k === 'babies') say(rnd(G) < .5 ? 'You walk away. A tiny shoe hits you in the back of the head. You deserve it.' : 'You walk away. Behind you, somebody very small says, “I will remember that hoodie.”', { rest: 'end' });
+  else say(`Goodbye, ${f.name}.`, { rest: 'end' });
+  win(G, B, ent, S, ev); ev.at(-1).fate = id; checkAch(G); return { ev };
 }
 
 function win(G, B, ent, S, ev) {

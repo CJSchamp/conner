@@ -7,6 +7,7 @@ import { SKILL_FX, ATTACK_FX, foeFx, FX } from '../js/fx.js';
 import { ODD, REACT, SECRETS, WANDERERS, EVENTS, ODDFOES, CALLS, MEANCALL, DRAWER, TALK, TWISTS } from '../js/extras.js';
 import * as R from '../js/games.js';
 import { ALLIES } from '../js/allies.js';
+import { FAREWELLS, CHOICES } from '../js/farewells.js';
 import { run } from './sim.js';
 
 const reach = G => { const { t, x, y } = G.map, s = new Set([y * E.W + x]), q = [...s]; while (q.length) { const c = q.pop(); for (const [a, b] of E.DIRS) { const k = c + a + b * E.W; if (t[k] && !s.has(k)) { s.add(k); q.push(k); } } } return s; };
@@ -117,7 +118,7 @@ test('skills level up with use, and get stronger and cheaper', () => {
   G.hero.sk.hedge = SKILL_USES[4]; const m = E.skill(G, 'hedge'); assert.equal(m.lvl, 5); assert.equal(m.mp, a.mp - 2); assert.ok(G.ach.includes('master') || (E.act(G, { t: 'guard' }), G.ach.includes('master')));
 });
 test('pets grow from winning, and boxes say what earned them', () => {
-  const G = start(32); G.map.e = G.map.e.filter(e => e.k !== 'mob'); force(G, 'warden'); G.battle.foes = [G.battle.foes[0]]; const n = G.battle.foes[0].name; G.battle.foes[0].hp = 1; G.battle.foes[0].spd = -99; G.battle.ambush = false; const x = G.pet.xp; assert.equal(E.act(G, { t: 'attack', target: 0 }).ev.at(-1).end, 'win'); assert.equal(G.pet.xp, x + 3);
+  const G = start(32); G.map.e = G.map.e.filter(e => e.k !== 'mob'); force(G, 'warden'); G.battle.foes = [G.battle.foes[0]]; const n = G.battle.foes[0].name; G.battle.foes[0].hp = 1; G.battle.foes[0].spd = -99; G.battle.ambush = false; const x = G.pet.xp; let last = E.act(G, { t: 'attack', target: 0 }).ev.at(-1); if (last.end === 'bye') last = E.act(G, { t: 'bye', id: 'go' }).ev.at(-1); assert.equal(last.end, 'win'); assert.equal(G.pet.xp, x + 3);
   assert.ok(G.boxes.some(b => b.how === 'Defeated the warden ' + n)); assert.ok(G.boxes.some(b => b.how === 'Defeated your first monster' && b.title));
   G.boxes = [{ tier: 'bronze', why: ACHIEVEMENTS[0][1], floor: 1 }, { tier: 'gold', why: 'Boss defeated', floor: 1 }]; E.migrate(G); assert.equal(G.boxes[0].how, did(ACHIEVEMENTS[0][0])); assert.equal(G.boxes[1].how, 'Boss defeated');
 });
@@ -248,4 +249,16 @@ test('every person can be fought, and things cannot', () => {
 test('nobody ever stands across the only way out', () => {
   const cut = G => { const M = G.map, no = new Set(M.e.filter(e => ['shop', 'lore', 'bed', 'npc', 'event', 'game', 'ally', 'scrap'].includes(e.k)).map(e => e.y * E.W + e.x)), s = M.y * E.W + M.x, seen = new Set([s]), q = [s]; while (q.length) { const c = q.pop(); for (const [a, b] of E.DIRS) { const k = c + a + b * E.W; if (M.t[k] && !no.has(k) && !seen.has(k)) { seen.add(k); q.push(k); } } } return M.t.some((t, i) => t && !no.has(i) && !seen.has(i)); };
   let bad = 0; for (let s = 1; s <= 2500; s++) { const G = start(s); G.floor = s % 9 + 1; E.makeFloor(G); if (cut(G)) bad++; } assert.equal(bad, 0);
+});
+const doom = (G, k, id, s) => { G.map.twist = null; const e = G.map.e.find(e => e.k === k); G.pending = []; G.hero.hp = 9999; if (k === 'npc') E.pickFight(G, e); else { e.foes.length = 1; force(G, k); } G.map.twist = null; const f = G.battle.foes[0]; f.hp = 0; G.battle.bye = { s, f: 0 }; G.wept.push(s); return [e, f, E.act(G, { t: 'bye', id })]; };
+test('sad endings: every scene is playable, survives saving, and pays out', () => {
+  for (const [k, s] of Object.entries(FAREWELLS)) { assert.ok(CHOICES[s.k] && s.beats.length > 1, k); for (const [p, t] of s.beats) assert.ok(['kneel', 'up', 'down', 'reach', 'still', 'ghost', 'kids'].includes(p) && t.length < 150, `${k}: ${t.length} ${t}`); if (s.k === 'babies') assert.ok(s.beats.some(b => b[0] === 'kids'), k); for (const n of s.for || []) assert.ok(BESTIARY[n] || WANDERERS.some(w => w.name === n), n); }
+  { const G = start(3), kills = G.s.kills, [e, f, r] = doom(G, 'mob', 'save', 'beg'); assert.equal(r.ev.at(-1).fate, 'save'); assert.ok(!G.map.e.includes(e)); assert.equal(G.saved[0].n, f.name); assert.equal(G.s.mercy, 1); assert.ok(G.s.kills <= kills); assert.ok(E.decode(E.encode(G))); G.map.e = G.map.e.filter(e => e.k !== 'warden'); force(G, 'boss'); G.battle.foes[0].spd = -99; const q = E.act(G, { t: 'attack', target: 0 }); assert.ok(q.ev.some(e => e.owed), 'it comes back for the boss'); assert.equal(G.saved.length, 0); }
+  { const G = start(3), [, , r] = doom(G, 'mob', 'end', 'beg'); assert.ok(r.ev.at(-1).loot.length); assert.equal(G.s.cold, 1); }
+  { const G = start(4), n = G.bag.filter(i => i.key === 'snack').length, [, , r] = doom(G, 'mob', 'feed', 'party'); assert.equal(r.ev.at(-1).fate, 'feed'); assert.equal(G.bag.filter(i => i.key === 'snack').length - r.ev.at(-1).loot.filter(i => i.key === 'snack').length, n - 1); }
+  { const G = start(4); G.bag = []; const [, , r] = doom(G, 'mob', 'feed', 'party'); assert.equal(r.ev.at(-1).fate, 'go', 'no snack, no feeding'); }
+  { const G = start(5), [e, , r] = doom(G, 'npc', 'save', 'spare'); assert.equal(r.ev.at(-1).end, 'peace'); assert.ok(G.map.e.includes(e)); assert.equal(G.s.brawls, 0); }
+});
+test('sad endings turn up often enough to matter, not so often they wear out', () => {
+  let wins = 0, sad = 0; const seen = new Set(); for (let s = 1; s <= 300; s++) { const G = start(s); G.floor = s % 9 + 1; for (let i = 0; i < 4; i++) { E.makeFloor(G); G.pending = []; G.battle = null; force(G, 'mob'); for (let n = 0; n < 60 && G.battle; n++) { G.hero.hp = 9999; G.battle.foes.forEach(f => f.hp &&= 1); if (G.battle.bye) { sad++; seen.add(G.battle.bye.s); const K = E.decode(E.encode(G)); assert.ok(K.battle.bye); } E.act(G, { t: 'attack', target: G.battle.foes.findIndex(f => f.hp > 0) }); } assert.ok(!G.battle); wins++; } } assert.ok(sad / wins > .08 && sad / wins < .25, `${sad} of ${wins}`); assert.ok(seen.size > 14, `${seen.size} scenes`);
 });

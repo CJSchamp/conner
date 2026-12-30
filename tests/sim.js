@@ -16,6 +16,7 @@ function heal(G, to = .6) { for (const k of ['snack', 'burrito']) while (G.hero.
 export function fight(G) {
   for (let n = 0; G.battle && !G.dead; n++) {
     if (n > 400) throw Error('endless battle');
+    if (G.battle.bye) { E.act(G, { t: 'bye', id: E.byeChoices(G)[0].id }); continue; }
     const B = G.battle, S = E.stats(G), h = G.hero, alive = B.foes.map((f, i) => [f, i]).filter(([f]) => f.hp > 0), target = alive.sort((a, b) => a[0].hp - b[0].hp)[0][1];
     const inc = alive.reduce((t, [f]) => t + E.forecast(G, f), 0), slam = alive.some(([f]) => f.intent === 'slam');
     let a = { t: 'attack', target };
