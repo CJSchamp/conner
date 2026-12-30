@@ -152,6 +152,8 @@ export const SKILLS = {
   juggle: { name: 'Knife Juggle', mp: 6, mult: .65, hits: 5, desc: 'Five hits, each can crit.' },
   triage: { name: 'Triage', mp: 7, heal: .5, cure: 1, desc: 'Heal 50% and cure ailments.' },
   pocket: { name: 'Five Finger Discount', mp: 5, mult: 1.5, gold: 1, desc: 'Hit one enemy and shake out gold.' },
+  boo: { name: 'Boo', mp: 6, mult: 1.1, all: 1, st: ['weak', 1, 2], desc: 'Hits and weakens every enemy.' },
+  laser: { name: 'Pew Pew', mp: 6, mult: 1.9, st: ['stun', .35, 1], desc: 'A big hit that may stun. You make the noise yourself.' },
 };
 
 // mods apply from level 1, grow is added every level after that. look and pal are the costume.
@@ -162,6 +164,8 @@ export const CLASSES = {
   juggler: { name: 'Knife Juggler', desc: 'Fast, dodgy, lots of critical hits.', mods: { spd: 4, crit: 10, atk: 1 }, grow: { spd: .4, atk: .25, crit: .3 }, skill: 'juggle', weapon: 'Three Butter Knives', look: ['jester', 'human', 'motley'], pal: ['#c04fb0', '#5a4ad0', '#ffd166', '#e9b48c', '#c04fb0'], costume: 'A jester’s hat with bells and mismatched everything.' },
   medic: { name: 'Hall Medic', desc: 'Heals mid-fight and drains health from hits.', mods: { hp: 4, mp: 3, steal: 3 }, grow: { hp: .2, mp: .2, steal: .05 }, skill: 'triage', weapon: 'Expired Defibrillator', look: ['medcap', 'human', 'scrubs'], pal: ['#eef4f5', '#a9bcc2', '#e8443a', '#e9b48c', '#eef4f5'], costume: 'A white coat and a nurse’s cap with a red cross.' },
   goblin: { name: 'Loot Goblin', desc: 'More gold and better drops. Harder start.', mods: { luck: 10, gold: 40, atk: 1 }, grow: { luck: .6, atk: .7, hp: 1.2 }, skill: 'pocket', weapon: 'Someone’s Umbrella', look: ['goblin', 'human', 'sack'], pal: ['#a5793f', '#73522a', '#ffc93c', '#8fbf5a', '#6f9a3e'], costume: 'Green face paint, big ears, and a sack for the loot.' },
+  ghost: { name: 'Bedsheet Ghost', lock: 1, desc: 'Hard to hit. Scares everything at once.', mods: { spd: 7, luck: 3, mp: 3 }, grow: { spd: .5, atk: .45, hp: .7 }, skill: 'boo', weapon: 'Rattly Chain', look: ['bald', 'ghost', 'ghostbody'], pal: ['#f4f4fb', '#c3c6da', '#fff', '#f4f4fb', '#f4f4fb'], costume: 'The good sheet, with two holes cut in it. Mom does not know yet.' },
+  robot: { name: 'Cardboard Robot', lock: 1, desc: 'Sturdy and loud. Its laser is very real to you.', mods: { hp: 8, def: 3, mp: 2 }, grow: { def: .4, hp: 1.1, mp: .4 }, skill: 'laser', weapon: 'Wrapping Paper Tube', look: ['boxhat', 'human', 'boxbody'], pal: ['#c39a63', '#8a6638', '#9ff3e4', '#e9b48c', '#c39a63'], costume: 'Two boxes, some foil, and a whole roll of tape.' },
 };
 
 // Companions. Feed them spare gear to level up. Orders are free actions once the meter is full.
@@ -187,6 +191,10 @@ export const PETS = {
     mom: 'Not the goose. …Fine. The goose. He is not allowed near the neighbors.', sense: 'Gerald lowers his neck and hisses at the dryer. The dryer, very quietly, hisses back.', voice: [330, 240],
     lines: ['HONK.', 'HONK. Objection!', 'HONK. No witnesses.', 'HONK. Let the record show teeth.'],
     orders: { bite: { lvl: 1, name: 'Bite', desc: 'The hardest single hit of any pet.', fx: { dmg: 1.25 } }, object: { lvl: 2, name: 'Objection!', desc: 'Your target loses its next move. Works on bosses and huge hits.', fx: { cancel: 1 } }, fetch: { lvl: 3, name: 'Fetch', desc: 'Steals an item or gold from the enemy. Once per fight.', fx: { fetch: 1 } }, egg: { lvl: 5, name: 'Golden Egg', desc: 'Heals 30% of your health and cures ailments. Do not ask how.', fx: { heal: .3, cure: 1 } } } },
+  vacuum: { name: 'Dusty', kind: 'vacuum', lock: 1, sprite: 'drone', verb: 'bumps', blurb: 'A robot vacuum. Recharges you. Bumps into bosses.', trait: 'Finds loose change', mods: { gold: 15, def: 1 }, grow: { gold: 4, def: .3, mp: .5 },
+    mom: 'That is not a pet, that is the vacuum. …Fine. It could use the exercise.', sense: 'Dusty rolls up to the dryer, stops, and plays its little “stuck” song. It is not stuck.', voice: [700, 980],
+    lines: ['Beep.', 'Beep. Obstacle detected. Obstacle removed.', 'Bonk.', 'Beep. Cleaning.'],
+    orders: { bite: { lvl: 1, name: 'Bump', desc: 'Drives into your target, twice as hard as it looks.', fx: { dmg: 1.05, st: ['weak', 2] } }, spin: { lvl: 2, name: 'Spin Brush', desc: 'Sweeps every enemy.', fx: { dmg: .85, all: 1 } }, suck: { lvl: 3, name: 'Suction', desc: 'Steals an item or gold from the enemy. Once per fight.', fx: { fetch: 1 } }, dock: { lvl: 4, name: 'Docking Station', desc: 'Restores 25% health and 40% juice.', fx: { heal: .25, mp: .4 } } } },
 };
 
 export const PERKS = {
@@ -203,6 +211,14 @@ export const PERKS = {
   arson: { name: 'Light Arson', desc: '+12% chance to burn on hit', mods: { burn: 12 } },
   coupon: { name: 'Coupon Book', desc: '+20% gold found', mods: { gold: 20 } },
   goose: { name: 'Pet Treats', desc: 'Your pet’s meter fills faster and it hits harder', mods: { goose: 1 } },
+  // These change how you play. At most one is offered at a time, and each can be taken once.
+  glass: { name: 'Glass Cannon', desc: '+50% attack, but 35% less max health', mods: {}, rule: 1 },
+  leash: { name: 'Off the Leash', desc: 'Your pet attacks every turn, but you can never guard', mods: {}, rule: 1 },
+  toxic: { name: 'Acquired Taste', desc: 'Poison heals you instead of hurting you', mods: {}, rule: 1 },
+  echo: { name: 'Echo', desc: 'One in three skills costs no juice', mods: {}, rule: 1 },
+  crunch: { name: 'Adrenaline', desc: 'Below 35% health, you deal 60% more damage', mods: {}, rule: 1 },
+  rich: { name: 'Big Spender', desc: 'The more gold you carry, the harder you hit (up to +50%)', mods: {}, rule: 1 },
+  friendly: { name: 'People Person', desc: 'Monsters who leave as friends heal you 20% and always leave a gift', mods: {}, rule: 1 },
 };
 
 // Four slots, one job each.
@@ -279,6 +295,14 @@ export const ACHIEVEMENTS = [
   ['master', 'Ten Thousand Hours', 'gold', 'You mastered a skill. It took a hundred swings and no homework.', (s, g) => Object.keys(g.hero.sk || {}).some(k => g.hero.sk[k] >= SKILL_USES[4])],
   ['epic', 'Dress for Success', 'bronze', 'You equipped something Epic or better. Look at you.', (s, g) => Object.values(g.hero.gear).some(i => i && i.rar >= 3)],
   ['deep', 'Below the Below', 'gold', 'You reached floor five. Dinner is getting cold.', (s, g) => g.floor >= 5],
+  ['odd', 'Weird Science', 'bronze', 'You tried an odd item on a monster and something HAPPENED. Take notes.', s => s.reacts >= 1],
+  ['odd8', 'Mad Science', 'gold', 'Eight strange reactions. You should be on some kind of list.', s => s.reacts >= 8],
+  ['pals', 'Everybody Loves You', 'silver', 'Five monsters left as friends. You will be getting so many holiday cards.', s => s.friends >= 5],
+  ['room', 'Loose Drywall', 'silver', 'You found a room that did not want to be found.', s => s.rooms >= 1],
+  ['trick', 'That Is Cheating (Good)', 'gold', 'You beat a boss in a way nobody planned for. We are so proud and so annoyed.', s => s.tricks >= 1],
+  ['trick4', 'Think Outside the Basket', 'platinum', 'Four bosses, four bad ideas, four wins.', s => s.tricks >= 4],
+  ['brawl', 'Customer Service Issue', 'bronze', 'You fought a person who was just standing there. Your mom has questions.', s => s.brawls >= 1],
+  ['hard', 'The Scary Stairs', 'silver', 'You took the scary stairs on purpose.', s => s.hard >= 1],
   ['last', 'The End of the Load', 'platinum', 'You reached floor nine. Something has noticed you are not put away.', (s, g) => g.floor >= 9],
 ];
 
@@ -318,9 +342,10 @@ export const HOW = {
   rich: 'Carry 200 gold at once', rich2: 'Carry 800 gold at once', buy: 'Buy something from a shop', sell: 'Sell 10 items', lore: 'Hear one storyteller’s whole story', lore5: 'Hear 5 storytellers’ whole stories',
   chest: 'Open 5 chests', flee: 'Run away from 3 fights', goose: 'Have your pet land a finishing blow', fed: 'Feed your pet 5 pieces of gear', object: 'Have your pet cancel a huge hit', nobed: 'Leave a floor without using its cot',
   trio: 'Defeat 3 monsters in one turn', skill5: 'Learn 5 skills', epic: 'Equip an Epic or Legendary item', deep: 'Reach floor 5', last: 'Reach floor 9', master: 'Raise a skill to level 5',
+  odd: 'Find something an odd item does to a monster', odd8: 'Find 8 things odd items do to monsters', pals: 'Befriend 5 monsters', room: 'Find a secret room', trick: 'Win a boss fight in a secret way', trick4: 'Win 4 boss fights in secret ways', brawl: 'Win a fight against a person', hard: 'Take the scary stairs',
 };
 
-const PAST = { Defeat: 'Defeated', Land: 'Landed', Deal: 'Dealt', Guard: 'Guarded', Win: 'Won', Carry: 'Carried', Buy: 'Bought', Sell: 'Sold', Hear: 'Heard', Open: 'Opened', Run: 'Ran', Have: 'Had', Feed: 'Fed', Leave: 'Left', Learn: 'Learned', Equip: 'Equipped', Reach: 'Reached', Raise: 'Raised' };
+const PAST = { Defeat: 'Defeated', Land: 'Landed', Deal: 'Dealt', Guard: 'Guarded', Win: 'Won', Carry: 'Carried', Buy: 'Bought', Sell: 'Sold', Hear: 'Heard', Open: 'Opened', Run: 'Ran', Have: 'Had', Feed: 'Fed', Leave: 'Left', Learn: 'Learned', Equip: 'Equipped', Reach: 'Reached', Raise: 'Raised', Find: 'Found', Befriend: 'Befriended', Take: 'Took' };
 /** 'Defeat 10 monsters' -> 'Defeated 10 monsters' */
 export const did = id => HOW[id].replace(/^\w+/, w => PAST[w]);
 

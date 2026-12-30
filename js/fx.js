@@ -1,13 +1,15 @@
 // Pixel attack effects, drawn on a small canvas over the battle scene. Every attack in the game maps to one of these.
-export const SKILL_FX = { haymaker: 'smash', mop: 'sweep', lob: 'splash', bandage: 'heal', headbutt: 'stars', fire: 'fire', flurry: 'flurry', heckle: 'shout', siphon: 'drain', bulwark: 'shield', audit: 'papers', meteor: 'rocks', bouncer: 'smash', hedge: 'bolt', itemize: 'fire', juggle: 'knives', triage: 'heal', pocket: 'coins' };
+export const SKILL_FX = { haymaker: 'smash', mop: 'sweep', lob: 'splash', bandage: 'heal', headbutt: 'stars', fire: 'fire', flurry: 'flurry', heckle: 'shout', siphon: 'drain', bulwark: 'shield', audit: 'papers', meteor: 'rocks', bouncer: 'smash', hedge: 'bolt', itemize: 'fire', juggle: 'knives', triage: 'heal', pocket: 'coins', boo: 'curse', laser: 'beam' };
 // The plain Attack button, by class: it follows the starting weapon.
-export const ATTACK_FX = { bouncer: 'smash', hedge: 'chop', pyro: 'papers', juggler: 'knives', medic: 'stars', goblin: 'slash' };
+export const ATTACK_FX = { bouncer: 'smash', hedge: 'chop', pyro: 'papers', juggler: 'knives', medic: 'stars', goblin: 'slash', ghost: 'curse', robot: 'beam' };
 // These play on whoever used them, not on the target.
 export const SELF_FX = ['heal', 'juice', 'shield', 'bubbles', 'smoke'];
-export const PET_FX = { frog: { bite: 'splash', croak: 'shout', gulp: 'bite', nap: 'heal' }, fish: { bite: 'splash', bubble: 'bubbles', wet: 'splash', deep: 'juice' }, goat: { bite: 'stars', chew: 'bite', scream: 'shout', milk: 'heal' }, goose: { bite: 'bite', object: 'shout', fetch: 'coins', egg: 'heal' } };
+export const PET_FX = { frog: { bite: 'splash', croak: 'shout', gulp: 'bite', nap: 'heal' }, fish: { bite: 'splash', bubble: 'bubbles', wet: 'splash', deep: 'juice' }, goat: { bite: 'stars', chew: 'bite', scream: 'shout', milk: 'heal' }, goose: { bite: 'bite', object: 'shout', fetch: 'coins', egg: 'heal' }, vacuum: { bite: 'smash', spin: 'sweep', suck: 'coins', dock: 'juice' } };
+// What it looks like when an item does something to a monster.
+export const REACT_FX = { break: 'bomb', friend: 'heal', scare: 'smoke', sleep: 'notes', grow: 'juice', charm: 'curse' };
 export const ITEM_FX = { snack: 'heal', burrito: 'heal', soda: 'juice', bomb: 'bomb', smoke: 'smoke', soap: 'bubbles' };
 // A monster's plain attack depends on what it is; its special moves look like what they do.
-const BODY_FX = { rat: 'claw', blob: 'splash', machine: 'smash', golem: 'smash', eye: 'beam', spider: 'web', crab: 'claw', doll: 'notes', bat: 'bite', beetle: 'sting', serpent: 'bite', toad: 'splash', octopus: 'splash', skeleton: 'slash', ghost: 'curse', knight: 'chop', lord: 'chop', imp: 'claw', demon: 'claw', moth: 'sting', seraph: 'beam', star: 'stars', folder: 'papers' };
+const BODY_FX = { rat: 'claw', blob: 'splash', machine: 'smash', golem: 'smash', eye: 'beam', spider: 'web', crab: 'claw', doll: 'notes', bat: 'bite', beetle: 'sting', serpent: 'bite', toad: 'splash', octopus: 'splash', skeleton: 'slash', ghost: 'curse', knight: 'chop', lord: 'chop', imp: 'claw', demon: 'claw', moth: 'sting', seraph: 'beam', star: 'stars', folder: 'papers', basket: 'bite', hero: 'slash' };
 const MOVE_FX = { slam: 'smash', poison: 'splash', burn: 'fire', stun: 'stars', weak: 'curse', steal: 'coins', drain: 'drain' };
 export const foeFx = (spr, move) => MOVE_FX[move] || BODY_FX[spr] || 'slash';
 export const FX = [...new Set([...Object.values(SKILL_FX), ...Object.values(ATTACK_FX), ...Object.values(ITEM_FX), ...Object.values(BODY_FX), ...Object.values(MOVE_FX), ...Object.values(PET_FX).flatMap(o => Object.values(o))])];

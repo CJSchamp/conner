@@ -1,6 +1,7 @@
 // Everything the player sees and touches. Rules live in engine.js, content in data.js.
 import * as E from './engine.js';
 import { BESTIARY, HOW, SKILL_USES, SLOTS, PET, PETS, OPENING, FINALE, FLOORS, SKILLS, CLASSES, PERKS, CONSUMABLES, ACHIEVEMENTS, RARITY, BOXES, MOD_LABEL, EPITAPHS } from './data.js';
+import { ODD, SECRETS, WANDERERS, RUMOR, EVENTS, ODDBEASTS, TWISTS, INTERCOM, DRAWER } from './extras.js';
 import { sprite, spriteURL, npc } from './sprites.js';
 import { sfx, setMusic, setAudio, playing, NAMES, measure } from './audio.js';
 import * as FX from './fx.js';
@@ -19,11 +20,11 @@ const meta = Object.assign({ runs: 0, best: 0, wins: 0, kills: 0, last: [], mute
 const save = () => { if (G && !G.dead && !G.won) store.set('s9.save', G); };
 function endRun() { // recorded once, the moment it happens, so closing the app changes nothing
   store.del('s9.save'); meta.runs++; meta.best = Math.max(meta.best, G.floor); meta.kills += G.s.kills; if (G.won) meta.wins++;
-  meta.last.unshift({ f: G.floor, l: G.hero.lvl, by: G.won ? 'Got the laundry' : G.dead.by }); meta.last.length = Math.min(8, meta.last.length); store.set('s9.meta', meta);
+  meta.last.unshift({ f: G.floor, l: G.hero.lvl, by: G.won ? 'Got the laundry' : G.dead.by }); meta.socks += E.socks(G); if (G.daily && !(meta.daily?.date === G.daily && meta.daily.best >= E.score(G))) meta.daily = { date: G.daily, best: E.score(G) }; meta.last.length = Math.min(8, meta.last.length); store.set('s9.meta', meta);
 }
 
 /* ---------- sound ---------- */
-meta.quiet ??= meta.mute; meta.book ||= {};
+meta.quiet ??= meta.mute; meta.book ||= {}; meta.react ||= {}; meta.tricks ||= {}; meta.drawer ||= []; meta.socks ||= 0;
 const sound = () => setAudio({ sfx: !meta.mute, music: !meta.quiet }); sound();
 const PLACE = { kitchen: 'home', stairs: 'dread', laundry: 'dread', open: 'dread', fold: 8 };
 function tune(rage = false) { // the right song for whatever is on screen
@@ -36,16 +37,17 @@ function tune(rage = false) { // the right song for whatever is on screen
 const rar = i => `<b style="color:${RARITY[i.rar].color}">${esc(i.name)}</b>`;
 const shades = { 0: '#8f8474', 1: '#4a9a6c', 2: '#3f7fb0', 3: '#9a4cb4', 4: '#b88a1e' };
 const USEPIC = { snack: ['food'], burrito: ['burrito', ['#d9b98a', '#a9854f', '#c3cad0']], soda: ['can', ['#4a78c0', '#2f5188', '#cfd6dc']], bomb: ['bomb'], smoke: ['bomb'], soap: ['can', ['#7fe0c3', '#3f9a80', '#fff']], manual: ['book', ['#6fc3ff', '#2f6fa0', '#fff']] };
-const icon = i => i.kind === 'use' ? spriteURL(...(USEPIC[i.key] || ['food'])) : spriteURL(i.slot, [RARITY[i.rar].color, shades[i.rar], '#fff']);
+const icon = i => i.kind === 'odd' ? spriteURL(...ODD[i.key].pic) : i.kind === 'use' ? spriteURL(...(USEPIC[i.key] || ['food'])) : spriteURL(i.slot, [RARITY[i.rar].color, shades[i.rar], '#fff']);
 const my = () => PETS[G?.pet.kind] || PETS.goose, petURL = () => spriteURL(my().sprite), folk = f => [npc(f.look), f.pal];
 const costume = k => CLASSES[k] ? [npc(CLASSES[k].look), CLASSES[k].pal] : ['hero'], heroPic = () => costume(G?.hero.cls);
-const modText = m => Object.entries(m).filter(([k]) => MOD_LABEL[k]).map(([k, v]) => `+${Number(v)}${MOD_LABEL[k][0] === '%' ? '' : ' '}${MOD_LABEL[k]}`).join(', ');
+const modText = m => Object.entries(m).filter(([k]) => MOD_LABEL[k]).map(([k, v]) => `${v > 0 ? '+' : ''}${Number(v)}${MOD_LABEL[k][0] === '%' ? '' : ' '}${MOD_LABEL[k]}`).join(', ');
 function delta(i, cur) {
   const a = i.mods, b = cur?.mods || {}, d = [...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, (a[k] || 0) - (b[k] || 0)]).filter(([k, v]) => v && MOD_LABEL[k]);
   return d.map(([k, v]) => `<span class="${v > 0 ? 'up' : 'down'}">${v > 0 ? '+' : ''}${v}${MOD_LABEL[k][0] === '%' ? '' : ' '}${MOD_LABEL[k]}</span>`).join(', ') || 'no change';
 }
 const upTag = i => E.isUpgrade(G, i) ? '<span class="better">Upgrade</span>' : '';
 function describe(i, compare = true) {
+  if (i.kind === 'odd') return `<small>${ODD[i.key].desc}</small>`;
   if (i.kind === 'use') return `<small>${CONSUMABLES[i.key]?.desc || ''}</small>`;
   const cur = G.hero.gear[i.slot], lore = i.lore ? `<small><em>${esc(i.lore)}</em></small>` : '', kind = `<small>${RARITY[i.rar].name} ${SLOTS[i.slot].name.toLowerCase()}: ${modText(i.mods)}</small>`;
   if (!compare || cur?.id === i.id) return kind + lore;
@@ -57,10 +59,13 @@ const bar = (cls, v, m, label = `${Math.max(0, v)}/${m}`) => `<div class="bar ${
 /* ---------- sheets ---------- */
 let acts = {};
 function sheet(title, body, foot, handlers = {}, extra = '') {
-  walking++; $('toasts').replaceChildren(); acts = { close: closeSheet, ...handlers };
+  walking++; $('toasts').replaceChildren(); acts = { close: closeSheet, to: k => { (G && k in TABOF) && (lastTab[TABOF[k]] = k); main[k](); }, ...handlers };
   $('sheet').innerHTML = `<div><header><h2>${title}</h2>${extra}</header><div class="body">${body}</div><footer>${foot}</footer></div>`;
   $('sheet').hidden = false;
 }
+// Two buttons on the map open these six screens as tabs.
+const TABOF = { gear: 'pack', bag: 'pack', boxes: 'pack', hero: 'me', skills: 'me', pet: 'me' }, lastTab = { pack: 'gear', me: 'hero' };
+const tabs = cur => `<div class="tabs top">${Object.entries({ pack: { gear: 'Gear', bag: 'Items', boxes: `Boxes${G.boxes.length ? ` (${G.boxes.length})` : ''}` }, me: { hero: 'Stats', skills: 'Skills', pet: my().name } }[TABOF[cur]]).map(([k, t]) => `<button aria-pressed="${k === cur}" data-act="to:${k}">${t}</button>`).join('')}</div>`;
 const closeBtn = (t = 'Close') => `<button data-act="close">${t}</button>`;
 function closeSheet() { $('sheet').hidden = true; settle(); }
 function resheet(fn) { const y = $('sheet').querySelector('.body')?.scrollTop || 0; fn(); $('sheet').querySelector('.body').scrollTop = y; }
@@ -78,7 +83,7 @@ function title() {
   G = null; tale = null; tune(); $('game').hidden = true; $('title').hidden = false; const s = store.get('s9.save'), ok = E.valid(s);
   $('title').innerHTML = `<header><h1>Sublevel Nine</h1><p>Mom asked you to get the laundry. That was nine floors ago.</p></header>
   <div class="shaft">${FLOORS.map((f, i) => `<div style="background:${f.wall}"><b>${i + 1}</b><span>${i < Math.max(1, meta.best) ? f.name : 'Not yet reached'}</span><img alt="" class="${i < meta.best ? '' : 'dark'}" src="${spriteURL(f.boss[1], f.boss[2])}"></div>`).join('')}</div>
-  <nav>${ok ? `<button class="hot big" data-act="cont">Continue: floor ${s.floor}, level ${s.hero.lvl}</button>` : ''}<button class="${ok ? '' : 'hot big'}" data-act="fresh">${ok ? 'New run' : 'Go down'}</button><button data-act="book">Monster Book</button><button data-act="records">Records</button><button data-act="help">How to play</button></nav>`;
+  <nav>${ok ? `<button class="hot big" data-act="cont">Continue: floor ${s.floor}, level ${s.hero.lvl}</button>` : ''}<button class="${ok ? '' : 'hot big'}" data-act="fresh">${ok ? 'New run' : 'Go down'}</button><button data-act="daily">Daily run</button><button data-act="drawer">Sock Drawer${meta.socks ? ` (${meta.socks})` : ''}</button><button data-act="book">Monster Book</button><button data-act="records">Records</button><button data-act="help">How to play</button></nav>`;
 }
 function enter() {
   $('title').hidden = true; $('game').hidden = false; $('sheet').hidden = true; $('story').hidden = true; tale = null; menu = 'main'; target = 0; theme(); size(); cam = null; log(''); refresh(); settle();
@@ -87,18 +92,26 @@ const theme = () => { const f = FLOORS[G.floor - 1], r = document.documentElemen
 const log = m => { $('log').textContent = m; };
 function intro() {
   const f = FLOORS[G.floor - 1];
-  sheet(`Floor ${G.floor}`, `<h3 style="margin-top:0">${f.name}</h3><p>${f.intro}</p>${G.floor === 1 ? `<div class="row"><img alt="" src="${petURL()}"><div><b>${my().name} the ${my().kind}</b><small>Finds chests, fights on command, and grows as you win. Spare gear is a treat.</small></div></div>` : ''}<div class="row"><img alt="" src="${spriteURL(f.warden[1], f.warden[2])}"><div><b>${f.warden[0]}, twice</b><small>Beat both wardens to get to the boss.</small></div></div><div class="row"><img alt="" src="${spriteURL(f.boss[1], f.boss[2])}"><div><b>${f.boss[0]}</b><small>Standing on the only stairs down.</small></div></div>`, closeBtn('Start exploring'));
+  sheet(`Floor ${G.floor}`, `<h3 style="margin-top:0">${f.name}</h3><p>${f.intro}</p>${G.map.twist ? `<div class="twist"><b>${TWISTS[G.map.twist][0]}</b><p>${TWISTS[G.map.twist][1]}</p></div>` : ''}${G.map.hard ? '<div class="twist"><b>The scary stairs</b><p>Everything here is tougher, and carrying better things.</p></div>' : ''}${G.floor === 1 ? `<div class="row"><img alt="" src="${petURL()}"><div><b>${my().name} the ${my().kind}</b><small>Finds chests, fights on command, and grows as you win. Spare gear is a treat.</small></div></div>` : ''}<div class="row"><img alt="" src="${spriteURL(f.warden[1], f.warden[2])}"><div><b>${f.warden[0]}, twice</b><small>Beat both wardens to get to the boss.</small></div></div><div class="row"><img alt="" src="${spriteURL(f.boss[1], f.boss[2])}"><div><b>${f.boss[0]}</b><small>Standing on the only stairs down.</small></div></div>`, closeBtn('Start exploring'));
 }
 
 /* ---------- main buttons ---------- */
 const main = {
   cont() { G = E.migrate(store.get('s9.save')); save(); enter(); },
+  daily() {
+    const d = new Date(), date = [d.getFullYear(), d.getMonth() + 1, d.getDate()].join('-'), seed = [...date].reduce((h, c) => (Math.imul(h, 33) + c.charCodeAt(0)) | 0, 5381), best = meta.daily?.date === date ? meta.daily.best : 0, off = () => { $('sheet').hidden = true; };
+    sheet('Daily run', `<p>Everybody gets the same dungeon today, and nothing from the Sock Drawer. A new one opens at midnight.</p><h3>${best ? `Your best today: ${best}` : 'No score yet today'}</h3><p>You score for floors, bosses, secret rooms, friends made, and beating bosses in strange ways.</p>${E.valid(store.get('s9.save')) ? '<p style="margin-top:10px"><b>This replaces your current run.</b></p>' : ''}`, `${closeBtn('Not now')}<button class="hot" data-act="go">Play today’s dungeon</button>`, { close: off, go() { G = E.newGame(seed, { daily: date }); save(); enter(); } });
+  },
+  drawer() {
+    sheet('Sock Drawer', `<p>Every run brings home socks, even the bad ones. Spend them on things you keep for good.</p>${Object.entries(DRAWER).map(([k, d]) => { const own = meta.drawer.includes(k), pic = d.cls ? spriteURL(...costume(d.cls)) : d.pet ? spriteURL(PETS[d.pet].sprite) : spriteURL('oddsock', ['#7fe0c3', '#3f9a80', '#ff7a8a']); return `<div class="row"><img alt="" src="${pic}"><div><b>${d.name}</b><small>${d.desc}</small></div>${own ? '<small>Yours</small>' : `<button class="mint" ${meta.socks < d.cost ? 'disabled' : ''} data-act="get:${k}">${d.cost} socks</button>`}</div>`; }).join('')}`, closeBtn(), { close: () => { $('sheet').hidden = true; title(); }, get(k) { if (meta.socks < DRAWER[k].cost || meta.drawer.includes(k)) return; meta.socks -= DRAWER[k].cost; meta.drawer.push(k); store.set('s9.meta', meta); sfx.level(); resheet(main.drawer); } }, `<b style="color:var(--gold)">${meta.socks} sock${meta.socks === 1 ? '' : 's'}</b>`);
+  },
+  pack() { main[G.boxes.length ? 'boxes' : lastTab.pack](); }, me() { main[lastTab.me](); }, crack() { walkCrack(); },
   fresh() {
-    const go = () => { G = E.newGame(); save(); enter(); };
+    const go = () => { G = E.newGame(undefined, { extra: [...meta.drawer] }); save(); enter(); };
     if (E.valid(store.get('s9.save'))) sheet('Abandon your run?', '<p>You will be left down there without your laundry. This cannot be undone.</p>', `${closeBtn('Keep it')}<button class="hot" data-act="go">Start over</button>`, { go, close: () => { $('sheet').hidden = true; } }); else go();
   },
   records() { sheet('Records', `<div class="grid"><div><b>${meta.best || 0}</b><small>deepest floor</small></div><div><b>${meta.runs}</b><small>runs ended</small></div><div><b>${meta.wins}</b><small>escapes</small></div></div><h3>Recent trips</h3>${meta.last.map(l => `<div class="row"><div><b>${esc(l.by)}</b><small>Floor ${l.f}, level ${l.l}</small></div></div>`).join('') || '<p>No trips finished yet. The laundry is waiting.</p>'}<h3>Load a save code</h3><textarea id="code" aria-label="Save code" placeholder="Paste a code that starts with S9-"></textarea><p id="codemsg"></p>`, `${closeBtn()}<button class="mint" data-act="load">Load code</button>`, { close: () => { $('sheet').hidden = true; }, load() { const g = E.decode($('code').value); if (!g) { $('codemsg').textContent = 'That code did not work. Check that you copied all of it.'; return; } G = E.migrate(g); save(); enter(); } }); },
-  help() { sheet('How to play', `<h3 style="margin-top:0">Exploring</h3><p>Hold an arrow to run, and slide your thumb to turn. Or use the buttons along the bottom of the map: one tap takes you to the next room, or straight to anything you can see. You can also tap any tile. Monsters move when you do.</p><h3>Each floor</h3><p>Beat two wardens, then the boss. The stairs are under the boss. The safe room has a shop, someone with a story to tell, and one free nap. Hear their whole story for a gift.</p><h3>Fighting</h3><p>Every enemy shows what it will do next. When one is winding up, choose Guard on the following turn. Guarding cuts damage by 65%, blocks ailments and restores juice, which powers skills. Tap an enemy to target it.</p><h3>Gear</h3><p>You have four slots: weapon (attack), hat (juice and defense), outfit (health and defense) and charm (special bonuses). The Gear screen shows what each item would replace.</p><h3>Your pet</h3><p>The pet meter fills by one each turn, or two when you guard. When it is full, give an order for free. Your pet levels up from every fight you win, and much faster if you feed it spare gear. New levels teach it new orders.</p><h3>Skills</h3><p>Skills get stronger the more you use them. Each has five levels.</p><h3>Monsters</h3><p>The Monsters button opens your Monster Book. In a fight, tap About to read up on what you are facing.</p><h3>Loot</h3><p>Achievements, wardens and bosses give boxes. The Boxes button shows what you got each one for, and how to earn more.</p><h3>Sound</h3><p>If you hear nothing on an iPhone, check that it is not in silent mode. Music and effects have their own switches in the Menu.</p><h3>Death</h3><p>Dying ends the run and you start again on floor one. The game saves after every move, so you can close it at any time.</p>`, closeBtn('Got it'), G ? {} : { close: () => { $('sheet').hidden = true; } }); },
+  help() { sheet('How to play', `<h3 style="margin-top:0">Exploring</h3><p>Hold the arrow pad to run, and slide your thumb around it like a joystick to turn. Or use the buttons along the bottom of the map: one tap takes you to the next room, or straight to anything you can see. You can also tap any tile. Monsters move when you do.</p><h3>Each floor</h3><p>Beat two wardens, then the boss. The stairs are under the boss. The safe room has a shop, someone with a story to tell, and one free nap. Hear their whole story for a gift.</p><h3>Fighting</h3><p>Every enemy shows what it will do next. When one is winding up, choose Guard on the following turn. Guarding cuts damage by 65%, blocks ailments and restores juice, which powers skills. Tap an enemy to target it.</p><h3>Being creative</h3><p>Odd items do nothing until you try them on somebody. In a fight, open Items and tap Try it. You can also use food, potions and spare gear this way, or just Talk. If nothing happens, you keep the item. What works is written in your Monster Book. Every boss can be beaten in ways that are not fighting.</p><h3>Secrets</h3><p>Every floor hides a room behind a cracked wall. People you meet know where, and know things about the boss. You can also pick a fight with any of them, but word gets around.</p><h3>Gear</h3><p>You have four slots: weapon (attack), hat (juice and defense), outfit (health and defense) and charm (special bonuses). The Gear screen shows what each item would replace.</p><h3>Your pet</h3><p>The pet meter fills by one each turn, or two when you guard. When it is full, give an order for free. Your pet levels up from every fight you win, and much faster if you feed it spare gear. New levels teach it new orders.</p><h3>Skills</h3><p>Skills get stronger the more you use them. Each has five levels.</p><h3>Monsters</h3><p>The Monsters button opens your Monster Book. In a fight, tap About to read up on what you are facing.</p><h3>Loot</h3><p>Achievements, wardens and bosses give boxes. The Boxes button shows what you got each one for, and how to earn more.</p><h3>Sound</h3><p>If you hear nothing on an iPhone, check that it is not in silent mode. Music and effects have their own switches in the Menu.</p><h3>Death</h3><p>Dying ends the run and you start again on floor one, but you bring home socks to spend in the Sock Drawer. The game saves after every move, so you can close it at any time.</p>`, closeBtn('Got it'), G ? {} : { close: () => { $('sheet').hidden = true; } }); },
   mv(d, e) { if (!e?.detail) move(...E.DIRS[d]); }, wait() { move(0, 0); }, gear, bag, boxes, pet, hero, book, about() { if (!busy && G?.battle) about(G.battle.foes); }, menu: options, go: k => walkRoom(+k), near: id => walkEnt(+id),
   sub(m) { menu = m; controls(); }, order(id) { battleAct({ t: 'pet', id, target }); }, foe(n) { if (G.battle?.foes[n].hp > 0) { target = +n; drawBattle(); } },
   atk() { battleAct({ t: 'attack', target }); }, guard() { battleAct({ t: 'guard' }); }, flee() { battleAct({ t: 'flee' }); },
@@ -114,21 +127,21 @@ function options() {
 let slotTab = 'weapon';
 function gear() {
   const spare = k => G.bag.filter(i => i.kind === 'gear' && i.slot === k).sort((a, b) => E.power(b) - E.power(a)), cur = G.hero.gear[slotTab], sp = spare(slotTab);
-  sheet('Gear', `<div class="slots">${Object.entries(SLOTS).map(([k, d]) => { const i = G.hero.gear[k], n = spare(k), up = n.some(x => E.isUpgrade(G, x)); return `<button aria-pressed="${k === slotTab}" data-act="slot:${k}"><img alt="" src="${i ? icon(i) : spriteURL(k, ['#6a5470', '#55405b', '#7a6480'])}"><b>${d.name}</b><small>${up ? '<span class="better">Upgrade</span>' : n.length ? `${n.length} spare` : 'No spares'}</small></button>`; }).join('')}</div>
+  sheet('Bag', `${tabs('gear')}<div class="slots">${Object.entries(SLOTS).map(([k, d]) => { const i = G.hero.gear[k], n = spare(k), up = n.some(x => E.isUpgrade(G, x)); return `<button aria-pressed="${k === slotTab}" data-act="slot:${k}"><img alt="" src="${i ? icon(i) : spriteURL(k, ['#6a5470', '#55405b', '#7a6480'])}"><b>${d.name}</b><small>${up ? '<span class="better">Upgrade</span>' : n.length ? `${n.length} spare` : 'No spares'}</small></button>`; }).join('')}</div>
   <h3>Wearing now</h3>${cur ? row(cur, '', false) : `<p>Nothing in your ${SLOTS[slotTab].name.toLowerCase()} slot.</p>`}<h3>Swap for</h3>${sp.map(i => `<div class="row"><img alt="" src="${icon(i)}"><div>${rar(i)}${upTag(i)}<small class="diff">${delta(i, cur)}</small>${i.lore ? `<small><em>${esc(i.lore)}</em></small>` : ''}</div><button class="${E.isUpgrade(G, i) ? 'mint' : ''}" data-act="wear:${i.id}">Swap</button></div>`).join('') || `<p>No spare ${SLOTS[slotTab].name.toLowerCase()}s. ${SLOTS[slotTab].name} gives: ${SLOTS[slotTab].job.toLowerCase()}.</p>`}`, closeBtn(), {
-    slot(k) { slotTab = k; gear(); }, wear(id) { E.equip(G, +id); save(); refresh(); resheet(gear); },
+    slot(k) { slotTab = k; gear(); }, wear(id) { E.equip(G, +id); if (Object.values(G.hero.gear).some(i => i?.id === +id && i.cursed)) pa('curse'); save(); refresh(); resheet(gear); },
   }, `<small>Bag ${G.bag.length}/${E.BAG_MAX}</small>`);
 }
 function bag() {
-  const seen = {}, use = G.bag.filter(i => i.kind === 'use' && (seen[i.key] = (seen[i.key] || 0) + 1) === 1);
-  sheet('Items', use.map(i => `<div class="row"><img alt="" src="${icon(i)}"><div>${rar(i)}${seen[i.key] > 1 ? `<span class="qty">×${seen[i.key]}</span>` : ''}${describe(i)}</div>${['bomb', 'smoke', 'soap'].includes(i.key) ? '<small>Fights only</small>' : `<button class="mint" data-act="use:${i.id}">Use</button>`}</div>`).join('') || '<p>No items left. The safe room has a shop.</p>', closeBtn(), {
+  const seen = {}, use = G.bag.filter(i => i.kind !== 'gear' && (seen[i.key] = (seen[i.key] || 0) + 1) === 1);
+  sheet('Bag', tabs('bag') + (use.map(i => `<div class="row"><img alt="" src="${icon(i)}"><div>${rar(i)}${seen[i.key] > 1 ? `<span class="qty">×${seen[i.key]}</span>` : ''}${describe(i)}</div>${i.kind === 'odd' || ['bomb', 'smoke', 'soap'].includes(i.key) ? '<small>Try it in a fight</small>' : `<button class="mint" data-act="use:${i.id}">Use</button>`}</div>`).join('') || '<p>No items left. The safe room has a shop.</p>'), closeBtn(), {
     use(id) { const it = G.bag.find(i => i.id === +id), m = E.useItem(G, +id); if (m) sfx.hit(FX.ITEM_FX[it.key] || 'juice'); save(); refresh(); resheet(bag); if (m) $('sheet').querySelector('header small').textContent = m; },
   }, `<small>Bag ${G.bag.length}/${E.BAG_MAX}</small>`);
 }
 const petMods = () => { const m = {}, l = G.pet.lvl - 1; for (const [k, v] of Object.entries(my().mods)) m[k] = Math.round(v + (my().grow[k] || 0) * l); return m; };
 function pet() {
   const p = G.pet, top = p.lvl >= PET.max, food = G.bag.filter(i => i.kind === 'gear').sort((a, b) => E.isUpgrade(G, a) - E.isUpgrade(G, b) || E.power(a) - E.power(b));
-  sheet(my().name, `<img class="hero" alt="" src="${petURL()}">${bar('xp', top ? 1 : p.xp, top ? 1 : E.petNeed(p.lvl), top ? 'Fully grown' : `${p.xp}/${E.petNeed(p.lvl)} to level ${p.lvl + 1}`)}
+  sheet(my().name, `${tabs('pet')}<img class="hero" alt="" src="${petURL()}">${bar('xp', top ? 1 : p.xp, top ? 1 : E.petNeed(p.lvl), top ? 'Fully grown' : `${p.xp}/${E.petNeed(p.lvl)} to level ${p.lvl + 1}`)}
   ${top ? '' : `<h3>How ${my().name} levels up</h3><p>Win fights: +1 for monsters, +3 for a warden, +5 for a boss. Or feed ${my().name} gear you do not need.</p>${food.slice(0, 3).map(i => row(i, `<button class="${E.isUpgrade(G, i) ? '' : 'mint'}" data-act="feed:${i.id}">Feed +${E.petFood(i)}</button>`)).join('') || '<p style="margin-top:8px">You have no spare gear right now.</p>'}${food.length > 3 ? `<p><small>And ${food.length - 3} more after these.</small></p>` : ''}`}
   <h3>Orders</h3><p>Free to use in a fight when the pet meter is full.</p>${Object.values(my().orders).map(o => `<div class="row ${p.lvl < o.lvl ? 'off' : ''}"><div><b>${o.name}</b><small>${o.desc}</small></div>${p.lvl < o.lvl ? `<small>Level ${o.lvl}</small>` : ''}</div>`).join('')}
   <div class="row"><div><b>Nose</b><small>${PET.nose}${p.lvl >= 4 ? ' ' + PET.nose4 : ' From level 4, wardens too.'}</small></div></div><div class="row"><div><b>${my().trait}</b><small>${modText(petMods())}. Grows with each level.</small></div></div>`, closeBtn(), {
@@ -137,7 +150,7 @@ function pet() {
 }
 function boxes() {
   const left = ACHIEVEMENTS.filter(a => !G.ach.includes(a[0]));
-  sheet('Boxes', `${G.boxes.map((b, n) => `<div class="row"><img alt="" src="${boxPic(b)}"><div><b style="color:${BOXES[b.tier].color}">${BOXES[b.tier].name}</b>${why(b)}</div><button class="mint" data-act="open:${n}">Open</button></div>`).join('') || '<p>No boxes to open right now.</p>'}
+  sheet('Bag', `${tabs('boxes')}${G.boxes.map((b, n) => `<div class="row"><img alt="" src="${boxPic(b)}"><div><b style="color:${BOXES[b.tier].color}">${BOXES[b.tier].name}</b>${why(b)}</div><button class="mint" data-act="open:${n}">Open</button></div>`).join('') || '<p>No boxes to open right now.</p>'}
   <h3>How to earn more</h3><p>Every warden and boss drops a box. So does each of these, once per run:</p>${left.map(a => `<div class="row"><img alt="" src="${boxTint(a[2])}"><div><b>${HOW[a[0]]}</b><small>${BOXES[a[2]].name}</small></div></div>`).join('') || '<p>You have earned every single one.</p>'}`, closeBtn(), {
     open(n) {
       const r = E.openBox(G, +n); save(); refresh(); sfx.loot();
@@ -153,21 +166,25 @@ function boxTint(t) {
 }
 function hero() {
   const s = E.stats(G), h = G.hero, show = [['Attack', s.atk], ['Defense', s.def], ['Speed', s.spd], ['Luck', s.luck], ['Crit', s.crit + '%'], ['Lifesteal', s.steal + '%'], ['Thorns', s.thorns + '%'], ['Burn', s.burn + '%'], ['Juice/turn', s.regen]];
-  sheet(h.cls ? CLASSES[h.cls].name : 'You', `<div class="grid">${show.map(([k, v]) => `<div><b>${v}</b><small>${k}</small></div>`).join('')}</div><h3>Wearing</h3>${Object.entries(h.gear).map(([k, i]) => i ? row(i, '', false) : `<div class="row"><small>No ${SLOTS[k].name.toLowerCase()}</small></div>`).join('')}<h3>Perks</h3>${Object.entries(h.perks).map(([k, n]) => `<div class="row"><div><b>${PERKS[k].name}${n > 1 ? ` ×${n}` : ''}</b><small>${PERKS[k].desc}</small></div></div>`).join('') || '<p>Level up to choose one.</p>'}<h3>Achievements: ${G.ach.length} of ${ACHIEVEMENTS.length}</h3>${ACHIEVEMENTS.filter(a => G.ach.includes(a[0])).map(a => `<div class="row"><div><b>${a[1]}</b><small>${a[3]}</small></div></div>`).join('')}`, closeBtn(), {}, `<small>Level ${h.lvl}</small>`);
+  sheet(h.cls ? CLASSES[h.cls].name : 'You', `${tabs('hero')}<div class="grid">${show.map(([k, v]) => `<div><b>${v}</b><small>${k}</small></div>`).join('')}</div><h3>Wearing</h3>${Object.entries(h.gear).map(([k, i]) => i ? row(i, '', false) : `<div class="row"><small>No ${SLOTS[k].name.toLowerCase()}</small></div>`).join('')}<h3>Perks</h3>${Object.entries(h.perks).map(([k, n]) => `<div class="row"><div><b>${PERKS[k].name}${n > 1 ? ` ×${n}` : ''}</b><small>${PERKS[k].desc}</small></div></div>`).join('') || '<p>Level up to choose one.</p>'}<h3>Achievements: ${G.ach.length} of ${ACHIEVEMENTS.length}</h3>${ACHIEVEMENTS.filter(a => G.ach.includes(a[0])).map(a => `<div class="row"><div><b>${a[1]}</b><small>${a[3]}</small></div></div>`).join('')}`, closeBtn(), {}, `<small>Level ${h.lvl}</small>`);
 }
 
 /* ---------- monster book ---------- */
+const KIND = { break: 'destroys it', friend: 'makes a friend', scare: 'scares it off', sleep: 'stuns it', charm: 'makes it hit its friends', grow: 'makes it stronger', good: 'works', bad: 'makes it angry', meh: 'does nothing' };
+const SAID = { nice: 'Being nice', joke: 'A joke', loud: 'Shouting' }, thing = k => k === 'gear' ? 'Spare gear' : k.startsWith('talk:') ? SAID[k.slice(5)] : (ODD[k] || CONSUMABLES[k])?.name;
+const learned = n => { const l = Object.entries(meta.react[n] || {}).filter(([, v]) => v !== 'meh'); return l.length ? `<p class="learned">${l.map(([k, v]) => `${thing(k)} ${KIND[v]}`).join('. ')}.</p>` : ''; };
+const ways = n => SECRETS[n] ? `<p class="learned">Secret wins: ${SECRETS[n].map(s => (meta.tricks[n] || []).includes(s.id) ? s.name : '???').join(', ')}</p>` : '';
 const TIER = ['Monster', 'Monster', 'Monster', 'Warden', 'Boss'], beasts = f => [...f.mobs, f.warden, f.boss];
 function book() {
   const back = G ? {} : { close: () => { $('sheet').hidden = true; } }, all = FLOORS.flatMap(beasts), met = all.filter(m => m[0] in meta.book).length, at = G?.floor || 1, order = [...FLOORS.keys()].sort((a, b) => (b === at - 1) - (a === at - 1) || a - b);
-  sheet('Monster Book', order.map(n => { const f = FLOORS[n], known = beasts(f).some(m => m[0] in meta.book); return known || n === at - 1 ? `<h3>Floor ${n + 1}: ${f.name}</h3>${beasts(f).map((m, i) => m[0] in meta.book ? `<div class="row beast"><img alt="" src="${spriteURL(m[1], m[2])}"><div><b>${m[0]}</b><small>${TIER[i]}. Defeated ${meta.book[m[0]]} time${meta.book[m[0]] === 1 ? '' : 's'}.</small><p>${BESTIARY[m[0]]}</p></div></div>` : `<div class="row beast off"><img class="dark" alt="" src="${spriteURL(m[1], m[2])}"><div><b>Not met yet</b><small>${TIER[i]}</small></div></div>`).join('')}` : ''; }).join(''), closeBtn(), back, `<small>${met} of ${all.length} met</small>`);
+  sheet('Monster Book', order.map(n => { const f = FLOORS[n], known = beasts(f).some(m => m[0] in meta.book); return known || n === at - 1 ? `<h3>Floor ${n + 1}: ${f.name}</h3>${beasts(f).map((m, i) => m[0] in meta.book ? `<div class="row beast"><img alt="" src="${spriteURL(m[1], m[2])}"><div><b>${m[0]}</b><small>${TIER[i]}. Defeated ${meta.book[m[0]]} time${meta.book[m[0]] === 1 ? '' : 's'}.</small><p>${BESTIARY[m[0]]}</p>${ways(m[0])}${learned(m[0])}</div></div>` : `<div class="row beast off"><img class="dark" alt="" src="${spriteURL(m[1], m[2])}"><div><b>Not met yet</b><small>${TIER[i]}</small></div></div>`).join('')}` : ''; }).join(''), closeBtn(), back, `<small>${met} of ${all.length} met</small>`);
 }
 /** Who you are fighting. Opens by itself the first time you meet something. */
 function about(foes, fresh = false) {
   const kinds = foes.filter((f, i) => foes.findIndex(g => g.name === f.name) === i);
-  sheet(fresh ? 'New in your Monster Book' : 'About', kinds.map(f => `<div class="beast big"><img alt="" src="${spriteURL(f.spr, f.pal)}"><h3>${esc(f.name)}</h3><p>${BESTIARY[f.name] || 'Nobody has written this one down yet.'}</p></div>`).join(''), closeBtn(fresh ? 'Fight' : 'Back'));
+  sheet(fresh ? 'New in your Monster Book' : 'About', kinds.map(f => `<div class="beast big"><img alt="" src="${spriteURL(f.spr, f.pal)}"><h3>${esc(f.name)}</h3><small>Level ${f.lvl}</small><p>${BESTIARY[f.name] || ODDBEASTS[f.name] || 'Just a person, having a day. You could still apologize.'}</p>${ways(f.name)}${learned(f.name)}</div>`).join(''), closeBtn(fresh ? 'Fight' : 'Back'));
 }
-function meet(foes) { const fresh = foes.filter(f => !(f.name in meta.book)); if (!fresh.length) return; for (const f of fresh) meta.book[f.name] = 0; store.set('s9.meta', meta); about(fresh, true); }
+function meet(foes) { const fresh = foes.filter(f => f.tier !== 'npc' && !(f.name in meta.book)); if (!fresh.length) return; for (const f of fresh) meta.book[f.name] = 0; store.set('s9.meta', meta); about(fresh, true); }
 
 /* ---------- safe room ---------- */
 let shopTab = 'buy';
@@ -175,23 +192,53 @@ const purse = () => `<b style="color:var(--gold)">${G.gold} gold</b>`;
 function shop() {
   const k = FLOORS[G.floor - 1].keeper, tabs = `<div class="tabs"><button aria-pressed="${shopTab === 'buy'}" data-act="tab:buy">Buy</button><button aria-pressed="${shopTab === 'sell'}" data-act="tab:sell">Sell</button></div>`;
   const list = shopTab === 'buy' ? G.map.shop.map((o, n) => row(o.i, `<button class="mint" ${G.gold < o.p || G.bag.length >= E.BAG_MAX ? 'disabled' : ''} data-act="buy:${n}">${o.p} gold</button>`)).join('') || '<p>Sold out. You did this.</p>' : G.bag.map(i => row(i, `<button data-act="sell:${i.id}">${E.sellPrice(G, i)} gold</button>`)).join('') || '<p>You have nothing to sell.</p>';
-  sheet(k.name, `<div class="talk"><img alt="" src="${spriteURL(...folk(k))}"><p>“${k.line}”</p></div>${tabs}${list}`, closeBtn('Leave'), { tab(t) { shopTab = t; shop(); }, buy(n) { if (E.buy(G, +n)) sfx.loot(); save(); refresh(); resheet(shop); }, sell(id) { E.sell(G, +id); save(); refresh(); resheet(shop); } }, purse());
+  sheet(k.name, `<div class="talk"><img alt="" src="${spriteURL(...folk(k))}"><p>“${k.line}”</p></div>${tabs}${list}`, `${fightBtn}${closeBtn('Leave')}`, { brawl: () => brawl('shop'), tab(t) { shopTab = t; shop(); }, buy(n) { if (E.buy(G, +n)) sfx.loot(); save(); refresh(); resheet(shop); }, sell(id) { E.sell(G, +id); save(); refresh(); resheet(shop); } }, purse());
 }
 function story() {
   const g = FLOORS[G.floor - 1].guide, H = G.map.heard, face = `<img alt="" src="${spriteURL(...folk(g))}">`;
-  const show = (text, extra = '') => sheet(g.name, `<div class="talk">${face}<p>“${text}”</p></div>${extra}${g.talk.map(([q], n) => `<button class="pick ${H.includes(n) ? 'old' : ''}" data-act="ask:${n}"><b>${q}</b></button>`).join('')}${H.length < 3 ? '<p><small>Hear all three for a gift.</small></p>' : ''}`, closeBtn('Leave'), {
+  const show = (text, extra = '') => sheet(g.name, `<div class="talk">${face}<p>“${text}”</p></div>${extra}${g.talk.map(([q], n) => `<button class="pick ${H.includes(n) ? 'old' : ''}" data-act="ask:${n}"><b>${q}</b></button>`).join('')}${H.length < 3 ? '<p><small>Hear all three for a gift.</small></p>' : ''}`, `${fightBtn}${closeBtn('Leave')}`, {
+    brawl: () => brawl('lore'),
     ask(n) { const gift = E.listen(G, +n); save(); refresh(); if (gift) sfx.loot(); show(g.talk[n][1], gift ? `<h3>“Here. Take this with you.”</h3>${row(gift, gift.kind === 'gear' && G.bag.includes(gift) ? `<button class="mint" data-act="wear:${gift.id}">Equip</button>` : '')}` : ''); },
     wear(id) { E.equip(G, +id); save(); refresh(); $('sheet').querySelector(`[data-act="wear:${id}"]`).outerHTML = '<small>Equipped</small>'; },
   });
   show(g.line);
 }
+const fightBtn = '<button class="slim" data-act="brawl">Fight</button>';
+/** Fighting somebody who has done nothing wrong. Always asks first. */
+function brawl(k, id) {
+  const e = G.map.e.find(e => id ? e.id === id : e.k === k), F = FLOORS[G.floor - 1], n = k === 'shop' ? F.keeper : k === 'lore' ? F.guide : WANDERERS[e?.w]; if (!e) return;
+  sheet(`Fight ${n.name}?`, `<div class="talk"><img alt="" src="${spriteURL(...folk(n))}"><p>${n.name} was just standing there.</p></div><p>They are about as tough as a warden, and they carry good things. But word gets around: every shop charges more after this${k === 'shop' ? ', and this one closes for good' : k === 'lore' ? ', and you will not hear the rest of their story' : ''}. Your mom may hear about it, too.</p>`, `${closeBtn('Never mind')}<button class="hot" data-act="go">Fight</button>`, { go() { if (E.pickFight(G, e)) { $('sheet').hidden = true; save(); clash(); pa('npc'); } } });
+}
+function wanderer(id) {
+  const e = G.map.e.find(e => e.id === id), n = WANDERERS[e.w], face = `<img alt="" src="${spriteURL(...folk(n))}">`;
+  const show = text => sheet(n.name, `<div class="talk">${face}<p>${text.startsWith('(') ? text : `“${text}”`}</p></div><button class="pick" data-act="ask:secret"><b>Is anything hidden around here?</b></button><button class="pick ${e.told ? 'old' : ''}" data-act="ask:boss"><b>How do I beat ${FLOORS[G.floor - 1].boss[0]}?</b></button><button class="pick" data-act="chat"><b>${n.ask[0]}</b></button>`, `${fightBtn}${closeBtn('Leave')}`, { ask(w) { const t = E.askNpc(G, e, w); save(); refresh(); show(t); }, chat() { show(n.ask[1]); }, brawl: () => brawl('npc', id) });
+  show(G.s.brawls && G.lastHit ? RUMOR[id % 2].replace('{who}', G.lastHit) : n.line);
+}
+/* A strange room, or your mom on the phone: some text, some options, and a result. */
+function ponder(title, face, text, opts, ent) {
+  sheet(title, `<div class="talk">${face}<p>${text}</p></div>${opts.map((o, n) => { const c = E.cost(G, o); return `<button class="pick" ${G.gold < c ? 'disabled' : ''} data-act="opt:${n}"><b>${o.t.replace('{g}', c)}</b></button>`; }).join('')}`, ent ? closeBtn('Walk away') : '', {
+    opt(n) {
+      const r = E.decide(G, opts[n], ent); if (!r) return; save(); refresh(); (r.got.length || r.notes.some(x => /^\+|box|learned|cracked/.test(x)) ? sfx.loot : sfx.miss)();
+      sheet(title, `<div class="talk">${face}<p>${r.say}</p></div>${r.notes.map(x => `<p class="note">${esc(x)}</p>`).join('')}${r.got.map(i => row(i, i.kind === 'gear' && G.bag.includes(i) ? `<button class="mint" data-act="wear:${i.id}">Equip</button>` : '')).join('')}`, r.fight ? '<button class="hot" data-act="close">Fight!</button>' : closeBtn(ent ? 'Move on' : 'Hang up'), { wear: wearHere, close() { $('sheet').hidden = true; if (r.fight) clash(); else settle(); } });
+    } }, purse());
+}
+const wearHere = id => { E.equip(G, +id); save(); refresh(); $('sheet').querySelector(`[data-act="wear:${id}"]`).outerHTML = '<small>Equipped</small>'; };
+const evOf = e => EVENTS.find(v => v.id === e.ev) || EVENTS[0], evPic = v => v.pic.look ? folk(v.pic) : [v.pic.spr, v.pic.pal];
+function oddity(id) { const e = G.map.e.find(e => e.id === id), v = evOf(e); ponder(v.name, `<img alt="" src="${spriteURL(...evPic(v))}">`, v.text, v.opts, e); }
+const MOMPIC = [['ponytail', 'human', 'apron'], ['#4a78c0', '#2f5188', '#fff', '#e9b48c', '#8a4a2a']];
+function phone() { sfx.ring(); const i = E.nextCall(G), c = E.callOf(G, i); save(); ponder('Mom is calling', `<img alt="" src="${spriteURL(npc(MOMPIC[0]), MOMPIC[1])}">`, c.text, c.opts); }
+/** The voice in the ceiling. At most one comment of each kind per floor. */
+const aired = {};
+function pa(k) { const at = G.seed + '/' + G.floor; if (aired[k] === at || !INTERCOM[k]) return; aired[k] = at; notes.push(['A voice in the ceiling', any(INTERCOM[k]), 1]); }
+
 function cot() {
-  if (!G.map.bed) return log('The cot has collapsed. One nap per floor.');
-  sheet('A folding cot', '<p>There is a cot with one of your mom’s old quilts on it. One nap per floor. It restores all of your health and juice, then collapses.</p>', `${closeBtn('Not yet')}<button class="mint" data-act="nap">Take a nap</button>`, { nap() { E.rest(G); sfx.hit('heal'); save(); refresh(); closeSheet(); log('You sleep for four minutes. It is the best sleep of your life.'); } });
+  if (!G.map.bed) return log('The cot has collapsed.');
+  sheet('A folding cot', '<p>There is a cot with one of your mom’s old quilts on it. It restores all of your health and juice, and it does not look like it will hold for long.</p>', `${closeBtn('Not yet')}<button class="mint" data-act="nap">Take a nap</button>`, { nap() { E.rest(G); sfx.hit('heal'); save(); refresh(); closeSheet(); log('You sleep for four minutes. It is the best sleep of your life.'); } });
 }
 function stairs() {
   const last = G.floor === FLOORS.length;
-  sheet(last ? 'One last thing' : 'Stairs down', `<p>${last ? 'The laundry is all here, stacked in perfect squares. Except the fitted sheet. You hold it out, and the whole dark leans in to look.' : `Floor ${G.floor + 1} is harder. You cannot come back up, so spend your gold and pick up what you need first.`}</p>${!last && G.map.bed ? '<p style="margin-top:10px">You have not used this floor’s nap.</p>' : ''}`, `${closeBtn('Not yet')}<button class="hot" data-act="go">${last ? 'Offer the sheet' : 'Go down'}</button>`, {
+  sheet(last ? 'One last thing' : 'Stairs down', `<p>${last ? 'The laundry is all here, stacked in perfect squares. Except the fitted sheet. You hold it out, and the whole dark leans in to look.' : `Floor ${G.floor + 1} is harder. You cannot come back up, so spend your gold and pick up what you need first.`}</p>${!last && G.map.bed ? '<p style="margin-top:10px">There is still a nap left on this floor.</p>' : ''}${last ? '' : '<button class="pick" style="margin-top:14px" data-act="hard"><b>Take the scary stairs</b><small>The next floor is tougher (+2 levels), with better loot and an extra chest.</small></button>'}`, `${closeBtn('Not yet')}<button class="hot" data-act="go">${last ? 'Offer the sheet' : 'Go down'}</button>`, {
+    hard() { E.descend(G, true); save(); theme(); cam = null; pa('hard'); refresh(); intro(); },
     go() { E.descend(G); if (G.won) { endRun(); $('sheet').hidden = true; refresh(); return play(FINALE, 0, settle); } save(); theme(); cam = null; refresh(); intro(); },
   });
 }
@@ -207,7 +254,7 @@ function settle() { // whatever needs the player's attention next
   if (G.pending.length) return choice();
   // Only on the open map, so pop-ups never cover a fight or a decision.
   for (const n of G.news.splice(0)) { toast(`${n.name}: ${BOXES[n.tier].name}`, `${n.how ? n.how + '. ' : ''}${n.line}`); sfx.loot(); }
-  for (const n of notes.splice(0)) { toast(...n); sfx.level(); }
+  for (const n of notes.splice(0)) { toast(...n); if (!n[2]) sfx.level(); }
   refresh(); save();
 }
 /* ---------- story scenes ---------- */
@@ -224,7 +271,7 @@ function frame() {
   const need = s.pick && G.pending.some(p => p.t === s.pick), more = tale.steps.length > tale.i + 1;
   $('story').hidden = false; $('story').className = need && s.pick === 'pet' ? 'choosing' : ''; tune(); stage(s.bg, s.who);
   $('say').innerHTML = `${s.who ? `<h2>${s.who}</h2>` : ''}<p>${fill(s.t)}</p>`;
-  $('tell').innerHTML = need && s.pick === 'pet' ? `<div class="pets">${Object.entries(PETS).map(([k, p]) => `<button data-act="adopt:${k}"><img alt="" src="${spriteURL(p.sprite)}"><b>${p.name} the ${p.kind}</b><small>${p.blurb}</small></button>`).join('')}</div>`
+  $('tell').innerHTML = need && s.pick === 'pet' ? `<div class="pets">${G.pending.find(p => p.t === 'pet').o.map(k => [k, PETS[k]]).map(([k, p]) => `<button data-act="adopt:${k}"><img alt="" src="${spriteURL(p.sprite)}"><b>${p.name} the ${p.kind}</b><small>${p.blurb}</small></button>`).join('')}</div>`
     : need ? '<button class="hot" data-act="career">Choose who you are</button>' : `<button data-act="skip">Skip</button><button class="hot" data-act="next">${more ? 'Next' : tale.steps === OPENING ? 'Go in' : 'The end'}</button>`;
 }
 Object.assign(main, {
@@ -274,8 +321,13 @@ function paint(bg, who, t) {
     const y = Math.round(sin(1.1) * 2), f = Math.round(sin(5) * 2); x.drawImage(sprite('folder', FLOORS[8].boss[2]), 52, 4 + y, 90, 90); R(66, 70 + y, 62, 18, '#fff4f8'); R(62, 66 + y + f, 12, 10, '#ffd9f0'); R(120, 80 + y - f, 13, 11, '#ffd9f0'); R(84, 74 + y, 30, 2, '#e3c3d8'); P(folk(FLOORS[8].guide), 118, 80, 1.9, talk('A Girl With a Basket')); kid(26, 80, 1.9);
   }
 }
+/** What this run was worth, and what it is getting you closer to. */
+function haul() {
+  const n = E.socks(G), next = Object.entries(DRAWER).filter(([k]) => !meta.drawer.includes(k)).sort((a, b) => a[1].cost - b[1].cost), can = next.filter(([, d]) => d.cost <= meta.socks), goal = next.find(([, d]) => d.cost > meta.socks);
+  return `<div class="twist"><b>You brought home ${n} sock${n === 1 ? '' : 's'}</b>${goal ? `<p>${goal[1].cost - meta.socks} more for: ${goal[1].name}</p>${bar('xp', meta.socks, goal[1].cost, `${meta.socks}/${goal[1].cost}`)}` : ''}${can.length ? `<button class="mint" style="margin-top:10px;width:100%" data-act="drawer">Open the Sock Drawer</button>` : ''}</div>${G.daily ? `<p>Daily score: <b>${E.score(G)}</b>. Your best today: <b>${meta.daily?.best || 0}</b></p>` : ''}${G.s.tricks || G.s.rooms ? '' : '<p><small>You never found a secret room, or a secret way to beat a boss. They were there.</small></p>'}`;
+}
 function ending(t, how, line, pic) {
-  sheet(t, `<img class="hero" alt="" src="${spriteURL(...pic)}"><p>${how}</p><p>${line}</p><div class="grid" style="margin-top:18px"><div><b>${G.floor}</b><small>floor</small></div><div><b>${G.hero.lvl}</b><small>level</small></div><div><b>${G.s.kills}</b><small>kills</small></div><div><b>${G.s.bosses}</b><small>bosses</small></div><div><b>${G.ach.length}</b><small>achievements</small></div><div><b>${G.s.maxHit}</b><small>biggest hit</small></div></div>`, '<button data-act="home">Title</button><button class="hot" data-act="again">New run</button>', { home() { $('sheet').hidden = true; title(); }, again() { G = null; main.fresh(); } });
+  sheet(t, `<img class="hero" alt="" src="${spriteURL(...pic)}"><p>${how}</p><p>${line}</p><div class="grid" style="margin-top:18px"><div><b>${G.floor}</b><small>floor</small></div><div><b>${G.hero.lvl}</b><small>level</small></div><div><b>${G.s.kills}</b><small>kills</small></div><div><b>${G.s.bosses}</b><small>bosses</small></div><div><b>${G.ach.length}</b><small>achievements</small></div><div><b>${G.s.maxHit}</b><small>biggest hit</small></div></div>${haul()}`, '<button data-act="home">Title</button><button class="hot" data-act="again">New run</button>', { drawer() { $('sheet').hidden = true; title(); main.drawer(); }, home() { $('sheet').hidden = true; title(); }, again() { G = null; main.fresh(); } });
 }
 function choice() {
   const p = G.pending[0], c = p.t === 'class';
@@ -288,11 +340,18 @@ const seenFoes = () => G.map.e.filter(e => ['mob', 'warden', 'boss'].includes(e.
 function move(dx, dy) {
   if (!canWalk()) return false; walking++; return doStep(dx, dy);
 }
+let still = 0;
+function clash() { // a fight has begun
+  $('toasts').replaceChildren(); menu = 'main'; target = 0; const b = G.battle, f = FLOORS[G.floor - 1]; log(b.tier === 'boss' ? `${b.foes[0].name}: “${f.boss[5]}”` : b.ambush ? `Ambush! ${b.foes[0].name} gets the first hit.` : b.tier === 'npc' ? `${b.foes[0].name} rolls up both sleeves.` : `You face ${b.foes.map(f => f.name).join(', ')}.`); sfx.voice(b.foes[0].spr, b.tier); tune(); meet(b.foes);  refresh();
+}
 function doStep(dx, dy) {
-  const r = E.step(G, dx, dy); save();
+  const r = E.step(G, dx, dy); save(); still = dx || dy ? 0 : still + 1; if (still === 6) { pa('wait'); settle(); }
   if (r.moved && !r.fight) sfx.step(); if (r.msg) { log(r.msg); if (r.loot) sfx.loot(); } else if (r.moved && $('log').textContent) log('');
-  if (r.open) ({ shop, lore: story, bed: cot, stairs })[r.open]();
-  if (r.fight) { $('toasts').replaceChildren(); menu = 'main'; target = 0; const b = G.battle, f = FLOORS[G.floor - 1]; log(b.tier === 'boss' ? `${b.foes[0].name}: “${f.boss[5]}”` : b.ambush ? `Ambush! ${b.foes[0].name} gets the first hit.` : `You face ${b.foes.map(f => f.name).join(', ')}.`); sfx.voice(b.foes[0].spr, b.tier); tune(); meet(b.foes); }
+  if (r.open) ({ shop, lore: story, bed: cot, stairs, npc: wanderer, event: oddity })[r.open](r.id);
+  if (r.call) { refresh(); phone(); return false; }
+  if (r.secret) { sfx.found(); pa('room'); }
+  if (r.got) { sfx.loot(); sheet('Hidden treasure', `<p>Somebody put this here so nobody would find it. ${r.gold} gold, and:</p>${r.got.map(i => row(i, i.kind === 'gear' && G.bag.includes(i) ? `<button class="mint" data-act="wear:${i.id}">Equip</button>` : '')).join('')}<p><small>Odd items can be tried on anyone you fight.</small></p>`, closeBtn('Take it all'), { wear: wearHere }); }
+  if (r.fight) clash();
   refresh(); if (G.news.length && !G.battle && $('sheet').hidden) settle();
   return r.moved && !r.fight;
 }
@@ -308,6 +367,7 @@ async function walk(next, ms = 80) {
 }
 const walkTo = (x, y) => walk(() => E.path(G, x, y));
 const walkEnt = id => walk(() => { const e = G.map.e.find(e => e.id === id); return e && E.path(G, e.x, e.y); });
+const walkCrack = () => walk(() => { const M = G.map, s = M.secret; return !s || s.open ? null : M.x === s.fx && M.y === s.fy ? [[s.x, s.y]] : E.path(G, s.fx, s.fy); });
 function walkRoom(k) {
   const r = G.map.rooms[k];
   return walk(() => { const M = G.map; if (E.inRoom(r, M.x, M.y)) return; const p = E.path(G, r.cx, r.cy, true); if (p && M.e.some(e => e.x === p[0][0] && e.y === p[0][1] && e.k !== 'chest')) { log('Something is in the way.'); return; } return p; }, 60);
@@ -316,35 +376,41 @@ function walkRoom(k) {
 let held = null;
 // Lifting off an arrow must not click whatever just appeared under the thumb (a shop button, Attack).
 let swallow = false;
-addEventListener('pointerdown', e => { swallow = !!e.target.closest?.('[data-act^="mv:"]'); }, true);
+addEventListener('pointerdown', e => { swallow = !!e.target.closest?.('.pad') && !e.target.closest('[data-act=wait]'); }, true);
 addEventListener('click', e => { if (swallow && e.detail) { swallow = false; e.stopPropagation(); e.preventDefault(); } }, true);
-const letGo = () => { held = null; };
+const letGo = () => { held = null; lit(-1); };
 for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, letGo);
 document.addEventListener('visibilitychange', letGo);
 $('controls').addEventListener('contextmenu', e => e.preventDefault());
 $('controls').addEventListener('pointerdown', async e => {
-  const b = e.target.closest('[data-act^="mv:"]'); if (!b || !canWalk()) return; if (b.hasPointerCapture?.(e.pointerId)) b.releasePointerCapture(e.pointerId);
-  const me = held = { d: +b.dataset.act.slice(3), id: e.pointerId }; let foes = seenFoes();
+  const b = e.target.closest('.pad'); if (!b || e.target.closest('[data-act=wait]') || !canWalk()) return; if (e.target.hasPointerCapture?.(e.pointerId)) e.target.releasePointerCapture(e.pointerId);
+  const q = b.getBoundingClientRect(), me = held = { id: e.pointerId, x: q.left + q.width / 2, y: q.top + q.height / 2, d: 0 }; aim(me, e); lit(me.d); let foes = seenFoes();
   for (let n = 0; held === me && canWalk(); n++) {
     const talk = $('log').textContent; move(...E.DIRS[me.d]); const now = seenFoes();
     if (now > foes) { if (!G.battle) log('Something is moving up ahead.'); break; } foes = now; if ($('log').textContent && $('log').textContent !== talk) break;
     const d = me.d; for (let t = 0, w = n ? 95 : 230; t < w && held === me && me.d === d; t += 15) await sleep(15);
   }
-  if (held === me) held = null;
+  if (held === me) held = null; if (!held) lit(-1);
 });
-addEventListener('pointermove', e => { if (held?.id !== e.pointerId) return; const b = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-act^="mv:"]'); if (b) held.d = +b.dataset.act.slice(3); });
+// The whole pad is one joystick: the direction is wherever your thumb is from its middle, even off the edge.
+const aim = (h, e) => { const x = e.clientX - h.x, y = e.clientY - h.y; if (Math.hypot(x, y) > 14) h.d = Math.abs(x) > Math.abs(y) ? (x > 0 ? 1 : 3) : y > 0 ? 2 : 0; };
+const lit = d => { for (const b of $('controls').querySelectorAll('[data-act^="mv:"]')) b.classList.toggle('on', b.dataset.act === 'mv:' + d); };
+addEventListener('pointermove', e => { if (held?.id !== e.pointerId) return; const was = held.d; aim(held, e); if (held.d !== was) lit(held.d); });
 
 /** One-tap buttons for everything in view, plus the rooms next door. */
 let nearHTML = '';
+const lvTag = f => `<i class="lv ${f.lvl >= G.hero.lvl + 3 ? 'hi' : f.lvl <= G.hero.lvl - 2 ? 'lo' : ''}">Lv ${f.lvl}</i>`;
 function near() {
   let h = '';
   if (!G.battle) {
     const f = FLOORS[G.floor - 1], M = G.map, dist = e => Math.abs(e.x - M.x) + Math.abs(e.y - M.y), chip = (act, pic, text, cls = '') => `<button class="${cls}" data-act="${act}">${pic}<span>${text}</span></button>`, im = (n, p) => `<img alt="" src="${spriteURL(n, p)}">`;
-    const what = { shop: [folk(f.keeper), 'Shop'], lore: [folk(f.guide), M.heard.length < 3 ? 'Talk' : f.guide.name], bed: [['bed'], 'Nap'], chest: [['chest'], 'Chest'], stairs: [['stairs'], 'Stairs down'] }, x = E.exits(G);
+    const what = { shop: [folk(f.keeper), 'Shop'], lore: [folk(f.guide), M.heard.length < 3 ? 'Talk' : f.guide.name], bed: [['bed'], 'Nap'], chest: [['chest'], 'Chest'], stairs: [['stairs'], 'Stairs down'], cache: [['chest', ['#fff']], 'Treasure!'] }, x = E.exits(G);
     for (const e of M.e.filter(e => E.visible(G, e.x, e.y) && !(e.k === 'bed' && !M.bed)).sort((a, b) => dist(a) - dist(b))) {
-      if (what[e.k]) h += chip(`near:${e.id}`, im(...what[e.k][0]), what[e.k][1]);
-      else { const m = e.foes[0], lock = e.k === 'boss' && E.wardensLeft(G); h += chip(`near:${e.id}`, im(m.spr, m.pal), lock ? `${m.name} (locked)` : `Fight ${m.name}${e.foes.length > 1 ? ` +${e.foes.length - 1}` : ''}`, lock ? '' : 'foe'); }
+      if (e.k === 'npc') h += chip(`near:${e.id}`, im(...folk(WANDERERS[e.w])), WANDERERS[e.w].name); else if (e.k === 'event') h += chip(`near:${e.id}`, im(...evPic(evOf(e))), evOf(e).name);
+      else if (what[e.k]) h += chip(`near:${e.id}`, im(...what[e.k][0]), what[e.k][1]);
+      else { const m = e.foes[0], lock = e.k === 'boss' && E.wardensLeft(G); h += chip(`near:${e.id}`, im(m.spr, m.pal), lock ? `${m.name} (locked)` : `${m.name}${e.foes.length > 1 ? ` +${e.foes.length - 1}` : ''} ${lvTag(m)}`, lock ? '' : 'foe'); }
     }
+    const s = M.secret; if (s && !s.open && M.seen[s.fy * W + s.fx] && (M.hint || (Math.hypot(s.x - M.x, s.y - M.y) < 3 && E.visible(G, s.fx, s.fy)))) h = chip('crack', '', 'Cracked wall', 'new') + h;
     if (x.room !== undefined && !x.inside) h += chip(`go:${x.room}`, '', x.known ? 'Nearest room' : 'Nearest room (new)', x.known ? '' : 'new');
     for (const o of x.list) h += chip(`go:${o.room}`, arrow(o.dir), o.known ? ['North', 'East', 'South', 'West'][o.dir] : 'New room', o.known ? '' : 'new');
   }
@@ -380,22 +446,24 @@ function draw() {
     if (!E.visible(G, x, y)) R(x, y, 1, 1, '#24172688');
   }
   const pic = (img, x, y, s = 1.1, lift = .12) => { cx.fillStyle = '#0004'; cx.beginPath(); cx.ellipse(ox + (x + .5) * T, oy + (y + .92) * T, T * .36 * s, T * .11, 0, 0, 7); cx.fill(); cx.drawImage(img, Math.round(ox + (x + .5 - s / 2) * T), Math.round(oy + (y + 1 - s - lift + .08) * T), Math.round(s * T), Math.round(s * T)); };
-  const fixed = { shop: folk(f.keeper), lore: folk(f.guide), bed: ['bed'], chest: ['chest'], stairs: ['stairs'] };
+  const fixed = { shop: folk(f.keeper), lore: folk(f.guide), bed: ['bed'], chest: ['chest'], stairs: ['stairs'], cache: ['chest'], npc: 1, event: 1 }, look = e => e.k === 'npc' ? folk(WANDERERS[e.w]) : e.k === 'event' ? evPic(evOf(e)) : fixed[e.k];
+  const hid = M.secret; if (hid && !hid.open && M.seen[hid.y * W + hid.x]) { const c = M.hint ? '#ffd166' : '#0007'; for (const [a, b, w, h] of [[.48, .08, .07, .22], [.38, .28, .16, .07], [.36, .32, .07, .2], [.42, .5, .2, .07], [.58, .54, .07, .26], [.48, .76, .14, .07], [.62, .24, .14, .07]]) R(hid.x + a, hid.y + b, w - 1 / T, h - 1 / T, c); }
   const me = () => { pic(sprite(my().sprite), cam.x - .62, cam.y + .12, .66, 0); pic(sprite(...heroPic()), cam.x, cam.y, 1.15); }; let drawn = false;
   for (const e of [...M.e].sort((a, b) => ['boss', 'warden'].includes(b.k) - ['boss', 'warden'].includes(a.k) || a.y - b.y)) {
     if (!drawn && e.y > M.y && !['boss', 'warden'].includes(e.k)) { me(); drawn = true; }
     const vis = E.visible(G, e.x, e.y); if (!vis && !(fixed[e.k] && M.seen[e.y * W + e.x])) { ghosts.delete(e.id); continue; }
     let g = ghosts.get(e.id); if (!g) ghosts.set(e.id, g = { x: e.x, y: e.y }); ease(g, e.x, e.y);
-    if (fixed[e.k]) { if (e.k === 'bed' && !M.bed) cx.globalAlpha = .45; pic(sprite(...fixed[e.k]), g.x, g.y, 1.05, .04); cx.globalAlpha = 1; if (e.k === 'lore' && M.heard.length < 3) label('…', g.x + .9, g.y - .02, '#ffd166'); continue; }
+    if (fixed[e.k]) { if (e.k === 'bed' && !M.bed) cx.globalAlpha = .45; pic(sprite(...look(e)), g.x, g.y, 1.05, .04); cx.globalAlpha = 1; if (e.k === 'event') label('?', g.x + .5, g.y - .1, '#e58bff'); if ((e.k === 'lore' && M.heard.length < 3) || (e.k === 'npc' && !e.told)) label('…', g.x + .9, g.y - .02, '#ffd166'); continue; }
     const m = e.foes[0], s = e.k === 'boss' ? 1.9 : e.k === 'warden' ? 1.45 : 1.05; pic(sprite(m.spr, m.pal), g.x, g.y, s);
-    if (e.foes.length > 1) label(String(e.foes.length), g.x + .9, g.y + .1, '#ff5a4e'); if (e.nap) label('z', g.x + .85, g.y - .1, '#fff'); if (e.k === 'boss' && E.wardensLeft(G)) label(`${E.wardensLeft(G)} wardens left`, g.x + .5, g.y - 1.15, '#ffd166');
+    label(`Lv ${m.lvl}`, g.x + .5, g.y + 1.12, m.lvl >= G.hero.lvl + 3 ? '#ff8a7a' : m.lvl <= G.hero.lvl - 2 ? '#9fe8b8' : '#fff'); if (e.foes.length > 1) label(String(e.foes.length), g.x + .9, g.y + .1, '#ff5a4e'); if (e.nap) label('z', g.x + .85, g.y - .1, '#fff'); if (e.k === 'boss' && E.wardensLeft(G)) label(`${E.wardensLeft(G)} wardens left`, g.x + .5, g.y - 1.15, '#ffd166');
   }
   function label(t, x, y, c) { cx.font = `700 ${Math.round(T * .36)}px "Pixelify Sans",monospace`; cx.textAlign = 'center'; cx.lineWidth = T * .1; cx.strokeStyle = '#1b1420'; cx.strokeText(t, ox + x * T, oy + y * T); cx.fillStyle = c; cx.fillText(t, ox + x * T, oy + y * T); }
   if (!drawn) me();
   const u = Math.max(2, Math.floor(cv.width / 190)), mx = cv.width - W * u - u * 4, top = u * 4; cx.fillStyle = '#1b1420cc'; cx.fillRect(mx - u * 2, top - u * 2, W * u + u * 4, H * u + u * 4); // minimap
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (M.seen[y * W + x] && M.t[y * W + x]) { cx.fillStyle = '#b9a6bd'; cx.fillRect(mx + x * u, top + y * u, u, u); }
   const smells = e => e.k === 'chest' || (e.k === 'warden' && G.pet.lvl >= 4);
-  for (const e of M.e) if (smells(e) || (M.seen[e.y * W + e.x] && (fixed[e.k] || E.visible(G, e.x, e.y)))) { cx.fillStyle = { shop: '#7fe0c3', lore: '#7fe0c3', bed: '#7fe0c3', chest: '#ffd166', stairs: '#fff' }[e.k] || '#ff5a4e'; cx.fillRect(mx + e.x * u - 1, top + e.y * u - 1, u + 2, u + 2); }
+  for (const e of M.e) if (smells(e) || (M.seen[e.y * W + e.x] && (fixed[e.k] || E.visible(G, e.x, e.y)))) { cx.fillStyle = { shop: '#7fe0c3', lore: '#7fe0c3', bed: '#7fe0c3', chest: '#ffd166', cache: '#ffd166', stairs: '#fff', npc: '#6fc3ff', event: '#e58bff' }[e.k] || '#ff5a4e'; cx.fillRect(mx + e.x * u - 1, top + e.y * u - 1, u + 2, u + 2); }
+  if (hid && !hid.open && M.hint) { cx.fillStyle = '#ffd166'; cx.fillRect(mx + hid.x * u - u, top + hid.y * u - u, u * 3, u * 3); cx.fillStyle = '#1b1420'; cx.fillRect(mx + hid.x * u, top + hid.y * u, u, u); }
   cx.fillStyle = '#fff'; cx.fillRect(mx + M.x * u - 1, top + M.y * u - 1, u + 2, u + 2);
   if (moving) kick();
 }
@@ -407,7 +475,7 @@ cv.addEventListener('click', e => {
 
 function hud(v = {}) {
   const s = E.stats(G), h = G.hero;
-  $('hud').innerHTML = `<div class="lift">${G.floor}</div><div class="nm">${FLOORS[G.floor - 1].name}</div><div class="gold">${G.gold} gold</div><div class="bars">${bar('', v.hp ?? h.hp, s.hp, `${v.hp ?? h.hp}/${s.hp}${v.sh || (v.sh === undefined && G.battle?.sh) ? ` +${v.sh ?? G.battle.sh}` : ''}`)}${bar('mp', v.mp ?? h.mp, s.mp)}${bar('xp', h.xp, E.xpNeed(h.lvl), `Lv ${h.lvl}`)}</div>`;
+  $('hud').innerHTML = `<div class="lift">${G.floor}</div><div class="nm"><b>Level ${h.lvl}</b> ${FLOORS[G.floor - 1].name}</div><div class="gold">${G.gold} gold</div><div class="bars">${bar('', v.hp ?? h.hp, s.hp, `${v.hp ?? h.hp}/${s.hp}${v.sh || (v.sh === undefined && G.battle?.sh) ? ` +${v.sh ?? G.battle.sh}` : ''}`)}${bar('mp', v.mp ?? h.mp, s.mp)}${bar('xp', h.xp, E.xpNeed(h.lvl), 'XP')}</div>`;
 }
 const arrow = d => `<svg viewBox="0 0 10 10" style="transform:rotate(${d * 90}deg)"><path d="M5 1 9 7H1z"/></svg>`;
 let lastControls = '';
@@ -416,30 +484,38 @@ function controls() {
   if (!G.battle && !busy) {
     const ups = Object.keys(SLOTS).filter(k => G.bag.some(i => i.slot === k && E.isUpgrade(G, i))).length;
     const b = (d, n) => `<button data-act="mv:${d}" aria-label="Move ${n}">${arrow(d)}</button>`;
-    c.innerHTML = `<div class="walk"><div class="pad"><i></i>${b(0, 'up')}<i></i>${b(3, 'left')}<button data-act="wait" aria-label="Wait a turn"><small>Wait</small></button>${b(1, 'right')}<i></i>${b(2, 'down')}<i></i></div><div class="side"><button data-act="gear">Gear${ups ? `<span class="count">${ups}</span>` : ''}</button><button data-act="bag">Items</button><button data-act="boxes">Boxes${G.boxes.length ? `<span class="count">${G.boxes.length}</span>` : ''}</button><button data-act="pet">${my().name}</button><button data-act="skills">Skills</button><button data-act="hero">Stats</button><button data-act="book">Monsters</button><button data-act="menu">Menu</button></div></div>`; return;
+    const n = ups + G.boxes.length;
+    c.innerHTML = `<div class="walk"><div class="pad"><i></i>${b(0, 'up')}<i></i>${b(3, 'left')}<button data-act="wait" aria-label="Wait a turn"><small>Wait</small></button>${b(1, 'right')}<i></i>${b(2, 'down')}<i></i></div><div class="side"><button class="tall" data-act="pack"><img alt="" src="${spriteURL('basket')}"><span>Bag</span>${n ? `<span class="count">${n}</span>` : ''}</button><button class="tall" data-act="me"><img alt="" src="${spriteURL(...heroPic())}"><span>You</span></button><div class="mini"><button data-act="book">Monsters</button><button data-act="menu">Menu</button></div></div></div>`; return;
   }
-  if (busy) { c.innerHTML = `<div class="cmd">${['Attack', 'Guard', 'Skills', 'Items'].map(t => `<button disabled>${t}</button>`).join('')}<button class="wide small" disabled>Tap the scene to speed up</button></div>`; return; }
-  const boss = G.battle.tier !== 'mob';
-  c.innerHTML = `<div class="cmd"><button class="hot" data-act="atk">Attack</button><button class="mint" data-act="guard">Guard</button><button data-act="skills">Skills</button><button data-act="items">Items</button><button class="small ${E.petReady(G) ? 'honk' : ''}" data-act="orders"><img alt="" src="${petURL()}"><span>${my().name} ${E.petReady(G) ? 'is ready!' : `${G.pet.charge}/${PET.charge}`}</span></button><button class="small" data-act="flee" ${boss ? 'disabled' : ''}>${boss ? 'No escape' : `Run (${Math.round(E.fleeChance(G) * 100)}%)`}</button></div>`;
+  if (busy) { c.innerHTML = `<div class="cmd">${['Attack', 'Guard'].map(t => `<button disabled>${t}</button>`).join('')}<button class="wide next" disabled>Tap to continue</button></div>`; return; }
+  const run = E.canFlee(G), quick = G.hero.skills.slice(0, 2), ready = E.petReady(G);
+  c.innerHTML = `<div class="cmd"><button class="hot" data-act="atk">Attack</button><button class="mint" data-act="guard" ${G.hero.perks.leash ? 'disabled' : ''}>Guard</button><div class="quick">${quick.map(k => { const s = E.skill(G, k); return `<button data-act="cast:${k}" ${G.hero.mp < s.mp ? 'disabled' : ''}><b>${s.name}</b><small>${s.mp} juice</small></button>`; }).join('')}${G.hero.skills.length > 2 ? '<button class="more" data-act="skills" aria-label="All skills"><b>All</b><small>skills</small></button>' : ''}</div><div class="four"><button data-act="items">Items</button><button data-act="talk">Talk</button><button class="${ready ? 'honk' : ''}" data-act="orders"><img alt="" src="${petURL()}">${ready ? 'Go!' : `${G.pet.charge}/${PET.charge}`}</button><button data-act="flee" ${run ? '' : 'disabled'}>Run${run ? `<small>${Math.round(E.fleeChance(G) * 100)}%</small>` : ''}</button></div></div>`;
 }
 main.skills = () => {
   const fight = !!G.battle, line = k => { // level, uses to go, and what it does
     const s = E.skill(G, k), n = G.hero.sk[k] || 0, next = SKILL_USES[s.lvl], from = SKILL_USES[s.lvl - 1];
     return `<b>${s.name}</b><small>${s.mp} juice. ${SKILLS[k].desc}</small>${bar('xp', next ? n - from : 1, next ? next - from : 1, next ? `Level ${s.lvl}: ${next - n} more use${next - n > 1 ? 's' : ''} to level ${s.lvl + 1}` : 'Level 5: mastered')}`;
   };
-  sheet('Skills', `<p style="margin-bottom:12px">${fight ? '' : 'Use these in a fight. '}Skills level up as you use them: 10% stronger each level, cheaper at 3 and 5, and ailments last longer from 4.</p>${G.hero.skills.map(k => fight ? `<button class="pick" ${G.hero.mp < E.skill(G, k).mp ? 'disabled' : ''} data-act="cast:${k}">${line(k)}</button>` : `<div class="pick card">${line(k)}</div>`).join('')}`, closeBtn(fight ? 'Back' : 'Close'), { cast(id) { $('sheet').hidden = true; battleAct({ t: 'skill', id, target }); } }, `<small>${G.hero.mp} juice</small>`);
+  sheet('Skills', `${fight ? '' : tabs('skills')}<p style="margin-bottom:12px">${fight ? '' : 'The first two get their own buttons in a fight. '}Skills level up as you use them: 10% stronger each level, cheaper at 3 and 5, and ailments last longer from 4.</p>${G.hero.skills.map((k, n) => fight ? `<button class="pick" ${G.hero.mp < E.skill(G, k).mp ? 'disabled' : ''} data-act="cast:${k}">${line(k)}</button>` : `<div class="pick card">${line(k)}${n > 1 ? `<button data-act="pin:${k}">Move to first</button>` : ''}</div>`).join('')}`, closeBtn(fight ? 'Back' : 'Close'), { pin(k) { E.pin(G, k); save(); resheet(main.skills); }, cast(id) { $('sheet').hidden = true; battleAct({ t: 'skill', id, target }); } }, `<small>${G.hero.mp} juice</small>`);
 };
+main.cast = id => battleAct({ t: 'skill', id, target });
+main.talk = () => { const f = G.battle.foes[target], m = meta.react[f.name] || {}; sheet(`Talk to ${esc(f.name)}`, `${E.talkOptions(G, f).map(o => `<button class="pick ${o.boss ? 'odd' : ''}" data-act="say:${o.id}"><b>${o.q}</b>${m['talk:' + o.id] ? `<small>You know this one: ${KIND[m['talk:' + o.id]]}.</small>` : ''}</button>`).join('')}<p><small>The right words cost a monster its turn, or make a friend. The wrong ones make it angry.</small></p>`, closeBtn('Back'), { say(...id) { $('sheet').hidden = true; battleAct({ t: 'talk', id: id.join(':'), target }); } }); };
 main.orders = () => sheet(my().name, `<p style="margin-bottom:12px">${E.petReady(G) ? 'Orders are free. You still get your turn.' : `The pet meter is at ${G.pet.charge} of ${PET.charge}. It fills by one each turn, or two if you guard.`}</p>${Object.entries(my().orders).map(([k, o]) => { const no = G.pet.lvl < o.lvl, spent = o.fx.fetch && G.battle.fetched; return `<button class="pick" ${no || spent || !E.petReady(G) ? 'disabled' : ''} data-act="cast:${k}"><b>${o.name}</b><small>${no ? `Unlocks at level ${o.lvl}. ` : spent ? 'Already used this fight. ' : ''}${o.desc}</small></button>`; }).join('')}`, closeBtn('Back'), { cast(k) { $('sheet').hidden = true; battleAct({ t: 'pet', id: k, target }); } }, `<small>Level ${G.pet.lvl}</small>`);
-main.items = () => sheet('Items', G.bag.filter(i => i.kind === 'use' && i.key !== 'manual' && !(i.key === 'smoke' && G.battle.tier !== 'mob')).map(i => row(i, `<button class="mint" data-act="use:${i.id}">Use</button>`)).join('') || '<p>Nothing useful in a fight.</p>', closeBtn('Back'), { use(id) { $('sheet').hidden = true; battleAct({ t: 'item', id: +id, target }); } });
+main.items = () => {
+  const f = G.battle.foes[target], seen = {}, m = meta.react[f.name] || {}, tricks = (SECRETS[f.name] || []).filter(s => (meta.tricks[f.name] || []).includes(s.id));
+  const all = G.bag.filter(i => i.kind !== 'gear' && (seen[i.key] = (seen[i.key] || 0) + 1) === 1).sort((a, b) => (b.kind === 'odd') - (a.kind === 'odd')), spare = G.bag.filter(i => i.kind === 'gear' && !E.isUpgrade(G, i)).sort((a, b) => E.power(a) - E.power(b)).slice(0, 4);
+  const hint = k => tricks.some(s => s.item === k) ? '<small class="up">You know what this does to it.</small>' : m[k] ? `<small class="up">You know this one: ${KIND[m[k]]}.</small>` : '', give = i => `<button class="odd" data-act="give:${i.id}">Try it</button>`;
+  sheet('Items', `<p style="margin-bottom:8px"><b>Use</b> it yourself, or <b>try it</b> on ${esc(f.name)} and see what happens. If nothing does, you keep it.</p>${all.map(i => `<div class="row"><img alt="" src="${icon(i)}"><div>${rar(i)}${seen[i.key] > 1 ? `<span class="qty">×${seen[i.key]}</span>` : ''}${describe(i)}${hint(i.key)}</div><div class="two">${i.kind === 'use' && i.key !== 'manual' && !(i.key === 'smoke' && !E.canFlee(G)) ? `<button class="mint" data-act="use:${i.id}">Use</button>` : ''}${give(i)}</div></div>`).join('') || '<p>Your pockets are empty.</p>'}${spare.length ? `<h3>Throw spare gear</h3>${spare.map(i => `<div class="row"><img alt="" src="${icon(i)}"><div>${rar(i)}<small>Hurts, once. You will not get it back.</small>${hint('gear')}</div><button class="odd" data-act="give:${i.id}">Throw</button></div>`).join('')}` : ''}`, closeBtn('Back'), { use(id) { $('sheet').hidden = true; battleAct({ t: 'item', id: +id, target }); }, give(id) { $('sheet').hidden = true; battleAct({ t: 'give', id: +id, target }); } });
+};
 
 const INTENT = { attack: 'Attack', slam: 'Huge hit', charge: 'Winding up', guard: 'Cover', heal: 'Regrow', poison: 'Poison', burn: 'Burn', stun: 'Stun', weak: 'Weaken', steal: 'Steal', drain: 'Drain', multi: 'Triple hit', lost: 'Confused' };
 const stText = st => ['poison', 'burn', 'stun', 'weak'].filter(k => st[k] > 0).map(k => ({ poison: 'Poisoned', burn: 'Burning', stun: 'Stunned', weak: 'Weak' }[k])).join(', ');
 function drawBattle(v) {
   const B = v?.B || G.battle; if (!B) return; $('battle').hidden = false;
   if (!(B.foes[target]?.hp > 0)) target = Math.max(0, B.foes.findIndex(f => f.hp > 0));
-  $('battle').innerHTML = `<div class="foes">${B.foes.map((f, i) => { const dmg = E.forecast(G, f); return `<button class="foe ${f.tier} ${i === target && B.foes.length > 1 ? 'sel' : ''} ${f.hp <= 0 ? 'dead' : ''}" data-act="foe:${i}" aria-label="Target ${esc(f.name)}"><span class="tag ${['charge', 'slam'].includes(f.intent) ? 'warn' : ''}">${INTENT[f.intent]}${dmg ? ` ${dmg}` : ''}</span><img alt="" src="${spriteURL(f.spr, f.pal)}"><span class="st">${stText(f.st)}</span><span class="nm">${esc(f.name)}</span>${bar('', f.hp, f.max)}</button>`; }).join('')}</div><div class="party"><img alt="" src="${spriteURL(...heroPic())}"><img alt="" src="${petURL()}">${stText(B.st) ? `<p>${stText(B.st)}</p>` : ''}<button data-act="about">About</button></div>`;
+  $('battle').innerHTML = `<div class="foes">${B.foes.map((f, i) => { const dmg = E.forecast(G, f); return `<button class="foe ${f.tier} ${i === target && B.foes.length > 1 ? 'sel' : ''} ${f.hp <= 0 ? 'dead' : ''}" data-act="foe:${i}" aria-label="Target ${esc(f.name)}"><span class="tag ${['charge', 'slam'].includes(f.intent) ? 'warn' : ''}">${INTENT[f.intent]}${dmg ? ` ${dmg}` : ''}</span><img alt="" src="${spriteURL(f.spr, f.pal)}"><span class="st">${stText(f.st)}</span><span class="nm">${lvTag(f)} ${esc(f.name)}</span>${bar('', f.hp, f.max)}</button>`; }).join('')}</div><div class="party"><img alt="" src="${spriteURL(...heroPic())}"><img alt="" src="${petURL()}">${stText(B.st) ? `<p>${stText(B.st)}</p>` : ''}<button data-act="about">About</button></div>`;
 }
-$('battle').addEventListener('pointerdown', () => { if (busy) skip = true; });
+for (const k of ['battle', 'controls', 'log']) $(k).addEventListener('pointerdown', () => { if (busy) skip = true; });
 function pop(el, text, cls = '') { if (!el) return; const r = el.getBoundingClientRect(), s = $('stage').getBoundingClientRect(), p = document.createElement('span'); p.className = 'pop ' + cls; p.textContent = text; p.style.left = r.left - s.left + r.width / 2 - 18 + Math.random() * 16 + 'px'; p.style.top = r.top - s.top + r.height * .25 + 'px'; $('stage').append(p); setTimeout(() => p.remove(), 850); }
 const jolt = (el, c) => { if (!el) return; const all = ['shake', 'lunge', 'strike']; el.classList.remove(...all); void el.offsetWidth; el.classList.add(c); el.onanimationend = () => el.classList.remove(...all); };
 
@@ -451,11 +527,19 @@ async function battleAct(a) {
   const show = (name, to, from, o) => { if (!to) return; sfx.hit(name); if (!calm) FX.play(name, spot(to), from ? spot(from) : undefined, o); };
   let mine = FX.ATTACK_FX[G.hero.cls] || 'slash', pets = FX.PET_FX[G.pet.kind].bite, own = false; // the look of the current action, and whether it was already shown on ourselves
   for (const e of r.ev) {
-    if (e.end) continue; log(e.m); if (e.hp !== undefined) hud(e);
+    if (e.end) continue; const read = (e.m || '').length > 64; if (read) skip = false; log(e.m); if (e.hp !== undefined) hud(e);
     const els = $('battle').querySelectorAll('.foe'), [me, pal] = $('battle').querySelectorAll('.party img');
     e.foes?.forEach((hp, i) => { const b = els[i]?.querySelector('.bar'); if (b) { b.firstChild.style.width = 100 * hp / B.foes[i].max + '%'; b.lastChild.textContent = `${hp}/${B.foes[i].max}`; } });
     const im = els[e.at]?.querySelector('img'), foe = els[e.from]?.querySelector('img'), aim = () => [...els].filter((el, i) => e.foes[i] > 0 && (a.all || i === target)).map(el => el.querySelector('img')), tint = { tint: G.pet.kind === 'frog' && e.pet ? 'poison' : 'water' };
-    if (e.die !== undefined) { els[e.die]?.classList.add('dead'); sfx.foeDie(); if (!calm) FX.play('smoke', spot(els[e.die].querySelector('img'))); meta.book[B.foes[e.die].name] = (meta.book[B.foes[e.die].name] || 0) + 1; }
+    if (e.learn) { (meta.react[e.learn[0]] ||= {})[e.learn[1]] = e.learn[2]; store.set('s9.meta', meta); }
+    if (e.soft) { els[e.die]?.classList.add('dead'); if (e.soft === 'friend') { sfx.hit('heal'); pa('friend'); } else sfx.miss(); }
+    else if (e.give) { jolt(me, 'lunge'); sfx.miss(); if (!calm && els[target]) FX.play('knives', spot(els[target].querySelector('img')), spot(me)); mine = 'smash'; }
+    else if (e.trick) { sfx.level(); show('stars', im); jolt(im, 'shake'); pa('trick'); }
+    else if (e.react) { show(FX.REACT_FX[e.react], im, me); jolt(im, 'shake'); if (e.n !== undefined) pop(im, e.n); if (e.react === 'grow') pa('grow'); }
+    else if (e.shrug) { sfx.miss(); jolt(im, 'shake'); if (e.m.length > 40) pa('shrug'); }
+    else if (e.hush) show('notes', im, me);
+    else if (e.said) { if (e.said === 'meh') sfx.miss(); else show(e.said === 'good' ? 'notes' : 'shout', im, me); jolt(im, 'shake'); }
+    else if (e.die !== undefined) { els[e.die]?.classList.add('dead'); sfx.foeDie(); if (!calm) FX.play('smoke', spot(els[e.die].querySelector('img'))); meta.book[B.foes[e.die].name] = (meta.book[B.foes[e.die].name] || 0) + 1; }
     else if (e.order) { const fx = my().orders[e.order].fx; pets = FX.PET_FX[G.pet.kind][e.order]; a.all = fx.all || fx.cancel === 'all'; sfx.pet(my().voice); log(`${e.m} ${any(my().lines)}`); jolt(pal, 'lunge'); if (FX.SELF_FX.includes(pets)) { own = true; show(pets, me); } else if (!fx.dmg) aim().forEach(t => show(pets, t, pal, tint)); }
     else if (e.cast) {
       jolt(me, 'lunge'); mine = e.skill ? FX.SKILL_FX[e.skill] : FX.ITEM_FX[e.item] || 'juice'; const s = SKILLS[e.skill]; a.all = s?.all;
@@ -470,17 +554,20 @@ async function battleAct(a) {
     else if (e.warn) { jolt(im, 'shake'); sfx.warn(); sfx.voice(B.foes[e.at].spr, B.foes[e.at].tier); }
     else if (e.regrow) show('heal', im); else if (e.cover) show('shield', im); else if (e.stolen) show('coins', me);
     else if ((e.heal || e.guard) && !own) show(e.guard ? 'shield' : 'heal', me);
-    await sleep(skip ? 60 : e.n !== undefined || e.miss ? 460 : 540);
+    if (e.crit && e.n > 40 * G.floor) pa('big');
+    for (let t = 0, w = read ? Math.min(6000, 900 + e.m.length * 32) : e.n !== undefined || e.miss ? 460 : 540; t < w && !skip; t += 40) await sleep(40); if (skip) await sleep(60);
   }
   busy = false; const end = r.ev.at(-1) || {};
   if (end.end) {
     await sleep(skip ? 100 : 350); $('battle').hidden = true;
     if (end.end === 'dead') { sfx.die(); tune(); refresh(); return settle(); }
-    if (end.end === 'fled') { tune(); log('You get away. They need a moment to regroup.'); return settle(); }
+    if (end.end === 'peace') { tune(); refresh(); log('No hard feelings.'); return settle(); }
+    if (end.end === 'fled') { pa('flee'); tune(); log('You get away. They need a moment to regroup.'); return settle(); }
     if (end.petUps) { const o = Object.values(my().orders).filter(o => o.lvl <= G.pet.lvl && o.lvl > G.pet.lvl - end.petUps).map(o => o.name); notes.push([`${my().name} is level ${G.pet.lvl}`, o.length ? `New order: ${o.join(' and ')}.` : 'Stronger hits and a bigger bonus for you.']); }
+    if (end.trick) { const l = meta.tricks[end.trick.foe] ||= []; if (!l.includes(end.trick.id)) l.push(end.trick.id); } if (G.hero.hp < E.stats(G).hp * .2) pa('low');
     store.set('s9.meta', meta); tune(); refresh(); sfx.loot();
     if (end.tier === 'mob' && !end.loot.length) { log(`Victory! +${end.gold} gold, +${end.xp} XP.`); return settle(); }
-    return sheet({ mob: 'Victory', warden: 'Warden down', boss: 'Boss defeated' }[end.tier], `<p><b style="color:var(--gold)">${end.gold} gold</b>, ${end.xp} XP${end.tier === 'boss' ? '. The stairs are open.' : end.tier === 'warden' ? `. ${E.wardensLeft(G) ? 'One warden left.' : 'The boss will see you now.'}` : ''}</p><div style="margin-top:10px">${end.loot.map(i => row(i, i.kind === 'gear' && G.bag.includes(i) ? `<button class="mint" data-act="wear:${i.id}">Equip</button>` : '')).join('')}</div>${end.tier !== 'mob' ? '<p>You also earned a box.</p>' : ''}`, closeBtn('Continue'), { wear(id) { E.equip(G, +id); save(); hud(); $('sheet').querySelector(`[data-act="wear:${id}"]`).outerHTML = '<small>Equipped</small>'; } });
+    return sheet(end.trick ? end.trick.name : { mob: 'Victory', warden: 'Warden down', boss: 'Boss defeated', npc: 'Well, that happened' }[end.tier], `${end.trick ? `<p class="tale">${end.trick.win}</p><p class="learned" style="margin:10px 0">Secret win ${meta.tricks[end.trick.foe].length} of ${SECRETS[end.trick.foe].length} against ${end.trick.foe}. Platinum box earned.</p>` : ''}<p><b style="color:var(--gold)">${end.gold} gold</b>, ${end.xp} XP${end.tier === 'boss' ? '. The stairs are open.' : end.tier === 'warden' ? `. ${E.wardensLeft(G) ? 'One warden left.' : 'The boss will see you now.'}` : ''}</p><div style="margin-top:10px">${end.loot.map(i => row(i, i.kind === 'gear' && G.bag.includes(i) ? `<button class="mint" data-act="wear:${i.id}">Equip</button>` : '')).join('')}</div>${['warden', 'boss'].includes(end.tier) ? '<p>You also earned a box.</p>' : ''}`, closeBtn('Continue'), { wear(id) { E.equip(G, +id); save(); hud(); $('sheet').querySelector(`[data-act="wear:${id}"]`).outerHTML = '<small>Equipped</small>'; } });
   }
   settle();
 }

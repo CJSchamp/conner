@@ -10,7 +10,7 @@ function tidy(G) {
   for (const i of [...G.bag]) if (i.kind === 'gear' && score(i) > score(G.hero.gear[i.slot])) E.equip(G, i.id);
   for (const i of G.bag.filter(i => i.key === 'manual')) E.useItem(G, i.id);
   for (const i of [...G.bag]) if (i.kind === 'gear' && i.rar < 2 && G.pet.lvl < 6) E.feed(G, i.id);
-  while (G.pending.length) { const o = G.pending[0].o, pref = ['bouncer', 'pyro', 'medic', 'juggler', 'hedge', 'mean', 'thick', 'beef', 'leech', 'sharp', 'goose', 'hydrate']; E.choose(G, pref.find(p => o.includes(p)) || o[0]); }
+  while (G.pending.length) { const o = G.pending[0].o, pref = ['bouncer', 'pyro', 'medic', 'juggler', 'hedge', 'mean', 'thick', 'beef', 'leech', 'sharp', 'goose', 'hydrate']; E.choose(G, pref.find(p => o.includes(p)) || o.find(k => !['leash', 'glass'].includes(k))); }
 }
 function heal(G, to = .6) { for (const k of ['snack', 'burrito']) while (G.hero.hp < E.stats(G).hp * to) { const i = G.bag.find(i => i.key === k); if (!i) break; E.useItem(G, i.id); } }
 export function fight(G) {

@@ -1,11 +1,14 @@
 // Pure game rules: no DOM. The whole run is one plain-JSON object `G`, so saving is JSON.stringify.
 import { did, SKILL_USES, PET, PETS, SLOTS, FLOORS, SKILLS, CLASSES, PERKS, GEAR, PREFIX, AFFIX, UNIQUES, CONSUMABLES, ACHIEVEMENTS, RARITY, BOXES } from './data.js';
+import { ODD, REACT, SHRUG, SECRETS, TALK, WANDERERS, EVENTS, ODDFOES, CALLS, MEANCALL, TWISTS, RUMOR } from './extras.js';
 
-export const VERSION = 1, BAG_MAX = 30, W = 27, H = 36, CELL = 9, COLS = 3, ROWS = 4;
+export const VERSION = 1, BAG_MAX = 40, W = 27, H = 36, CELL = 9, COLS = 3, ROWS = 4;
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
 /** Difficulty knobs. Check changes with `npm run sim`. Enemy stat on floor f = base + per*(f-1) + curve*(f-1)^2 */
-export const TUNE = { hp: [19, 20.5, 2.7], atk: [14, 9.8, .62], def: [3, 3.6, .15], xp: [28, 38], mob: [1, 1, 1], warden: [3.2, 1.6, 1.15], boss: [8, 2.1, 1.3] };
+export const TUNE = { hp: [19, 20.5, 2.7], atk: [14, 9.8, .62], def: [3, 3.6, .15], xp: [28, 38], mob: [1, 1, 1], warden: [3.2, 1.6, 1.15], boss: [8, 2.1, 1.3], npc: [3, 1.5, 1.1] };
+/** The level a typical player has on arriving at each floor. Monsters are around it. */
+const LEVELS = [1, 5, 7, 10, 12, 15, 17, 20, 22];
 
 /* ---------- random ---------- */
 export function rnd(G) {
@@ -21,27 +24,31 @@ const weighted = (G, o) => { let t = Object.values(o).reduce((a, b) => a + b, 0)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* ---------- new game ---------- */
-export function newGame(seed = (Math.random() * 2 ** 31) | 0) {
+/** extra: ids from the sock drawer (DRAWER in extras.js). daily: the date, for a shared daily run. */
+export function newGame(seed = (Math.random() * 2 ** 31) | 0, { extra = [], daily } = {}) {
   const G = {
-    v: VERSION, rng: seed, seed, floor: 1, gold: 15, bag: [], boxes: [], ach: [], pending: [], news: [], battle: null, dead: null, won: false, nextId: 1,
+    v: VERSION, rng: seed, seed, floor: 1, gold: 15, bag: [], boxes: [], ach: [], pending: [], news: [], extra, ...(daily && { daily }), battle: null, dead: null, won: false, nextId: 1,
     hero: { lvl: 1, xp: 0, hp: 1, mp: 1, cls: null, perks: {}, skills: ['haymaker'], sk: {}, gear: { weapon: null, hat: null, armor: null, trinket: null } },
     pet: { kind: null, lvl: 1, xp: 0, charge: 2 }, scene: 0,
-    s: { kills: 0, wardens: 0, bosses: 0, crits: 0, maxHit: 0, blocked: 0, close: 0, bought: 0, sold: 0, lore: 0, chests: 0, fled: 0, gooseKills: 0, noBed: 0, multi: 0, steps: 0, fed: 0, objected: 0 },
+    s: { kills: 0, wardens: 0, bosses: 0, crits: 0, maxHit: 0, blocked: 0, close: 0, bought: 0, sold: 0, lore: 0, chests: 0, fled: 0, gooseKills: 0, noBed: 0, multi: 0, steps: 0, fed: 0, objected: 0, friends: 0, reacts: 0, rooms: 0, tricks: 0, brawls: 0, hard: 0 }, tricks: [],
   };
   G.hero.gear.weapon = { id: G.nextId++, kind: 'gear', slot: 'weapon', name: 'Broom Handle', rar: 0, floor: 1, mods: { atk: 3 } };
   G.hero.gear.armor = { id: G.nextId++, kind: 'gear', slot: 'armor', name: 'School Hoodie', rar: 0, floor: 1, mods: { def: 1 } };
   G.bag.push(makeUse(G, 'snack'), makeUse(G, 'snack'));
-  makeFloor(G); askClass(G); G.pending.unshift({ t: 'pet', o: Object.keys(PETS) });
+  makeFloor(G); askClass(G); G.pending.unshift({ t: 'pet', o: unlocked(G, PETS) });
+  if (extra.includes('lunch')) G.bag.push(makeUse(G, 'burrito')); if (extra.includes('coins')) G.gold += 40; if (extra.includes('odd')) G.bag.push(oddFor(G), oddFor(G));
   const st = stats(G); G.hero.hp = st.hp; G.hero.mp = st.mp;
   return G;
 }
-const askClass = G => { if (!G.hero.cls && !G.pending.some(p => p.t === 'class')) G.pending.unshift({ t: 'class', o: Object.keys(CLASSES) }); else for (const p of G.pending) if (p.t === 'class') p.o = Object.keys(CLASSES); };
+const unlocked = (G, set) => Object.keys(set).filter(k => !set[k].lock || G.extra?.includes({ ghost: 'sheet', robot: 'bot', vacuum: 'vac' }[k]));
+const askClass = G => { if (!G.hero.cls && !G.pending.some(p => p.t === 'class')) G.pending.unshift({ t: 'class', o: unlocked(G, CLASSES) }); else for (const p of G.pending) if (p.t === 'class') p.o = unlocked(G, CLASSES); };
 /** Bring a run saved by an earlier build up to date. Safe to call on any valid save. */
 export function migrate(G) {
   G.pet ||= { lvl: 1, xp: 0, charge: 2 }; if (!PETS[G.pet.kind] && !G.pending.some(p => p.t === 'pet')) G.pet.kind = 'goose';
   for (const e of G.map.e) if (e.k === 'trade') e.k = 'lore'; delete G.map.offers; G.map.heard ||= []; G.s.lore ||= 0; G.s.fed ||= 0; G.hero.sk ||= {}; tidyRoom(G);
   for (const b of G.boxes) if (!b.how) { const a = ACHIEVEMENTS.find(a => a[1] === b.why); b.how = a ? did(a[0]) : b.why; b.title = a ? a[1] : ''; }
-  G.s.objected ||= 0; G.map.rooms ||= [];
+  G.s.objected ||= 0; G.map.rooms ||= []; G.extra ||= []; G.tricks ||= []; for (const k of ['friends', 'reacts', 'rooms', 'tricks', 'brawls', 'hard']) G.s[k] ||= 0;
+  if (G.battle) { G.battle.sec ||= {}; G.battle.quiet ||= 0; } for (const e of G.map.e) for (const f of e.foes || []) f.lvl ||= LEVELS[G.floor - 1] + ({ warden: 2, boss: 3 }[f.tier] || 0);
   const g = G.hero.gear; G.hero.gear = { weapon: g.weapon, hat: g.hat || null, armor: g.armor, trinket: g.trinket };
   askClass(G); capVitals(G); return G;
 }
@@ -54,13 +61,14 @@ export function stats(G) {
   if (h.cls) { add(CLASSES[h.cls].mods); add(CLASSES[h.cls].grow, l); }
   if (G.pet.kind) { add(PETS[G.pet.kind].mods); add(PETS[G.pet.kind].grow, G.pet.lvl - 1); }
   for (const p in h.perks) add(PERKS[p].mods, h.perks[p]);
-  for (const k in t) t[k] = Math.round(t[k]);
+  if (h.perks.glass) { t.atk *= 1.5; t.hp *= .65; }
+  for (const k in t) t[k] = Math.max(k === 'hp' ? 10 : 0, Math.round(t[k]));
   return t;
 }
 /** Skills improve with use: 10% stronger per level, cheaper at 3 and 5, longer effects at 4. */
 export const skillLevel = (G, k) => SKILL_USES.filter(n => (G.hero.sk[k] || 0) >= n).length;
 export function skill(G, k) {
-  const s = { ...SKILLS[k] }, n = skillLevel(G, k) - 1; s.lvl = n + 1; s.mp -= (n >= 2) + (n >= 4);
+  const s = { ...SKILLS[k] }, n = skillLevel(G, k) - 1; s.lvl = n + 1; s.mp = Math.max(1, s.mp - (n >= 2) - (n >= 4) - (G.map.twist === 'juice' ? 2 : 0));
   if (s.mult) s.mult *= 1 + .1 * n; if (s.heal) s.heal += .02 * n; if (s.shield) s.shield += .03 * n; if (s.drain) s.drain += .05 * n;
   if (s.st) s.st = [s.st[0], Math.min(1, s.st[1] + .06 * n), s.st[2] + (n >= 3 && s.st[0] !== 'stun' ? 1 : 0)];
   return s;
@@ -69,7 +77,7 @@ export const xpNeed = l => TUNE.xp[0] + TUNE.xp[1] * (l - 1);
 
 /* ---------- items ---------- */
 export function rollRarity(G, bonus = 0) {
-  const b = bonus + stats(G).luck / 100 + G.floor * .03;
+  const b = bonus + stats(G).luck / 100 + G.floor * .03 + (G.map?.hard ? .25 : 0);
   const r = rnd(G) * (1 + b) + b * .25;
   return r > 1.45 ? 4 : r > 1.12 ? 3 : r > .86 ? 2 : r > .5 ? 1 : 0;
 }
@@ -80,13 +88,27 @@ export function makeGear(G, rar = rollRarity(G), slot = pick(G, Object.keys(SLOT
   if (slot === 'hat') { add('def', (.6 + .6 * f) * m); add('mp', (1.5 + .8 * f) * m); }
   const n = RARITY[rar].affixes + (slot === 'trinket' ? 1 : 0);
   for (const k of shuffle(G, Object.keys(AFFIX)).slice(0, n)) add(k, (AFFIX[k][0] + AFFIX[k][1] * f) * (.8 + rnd(G) * .4) * (slot === 'trinket' ? 1.3 : 1));
-  return { id: G.nextId++, kind: 'gear', slot, rar, floor: f, name: pick(G, PREFIX[rar]) + ' ' + pick(G, GEAR[slot]), mods };
+  const i = { id: G.nextId++, kind: 'gear', slot, rar, floor: f, name: pick(G, PREFIX[rar]) + ' ' + pick(G, GEAR[slot]), mods };
+  return rar && f > 1 && rnd(G) < .09 ? curse(G, i) : i;
+}
+export const makeOdd = (G, key) => ({ id: G.nextId++, kind: 'odd', key, name: ODD[key].name, rar: 2 });
+/** An odd item, more often than not one that does something on this floor. */
+export function oddFor(G) {
+  const F = FLOORS[G.floor - 1], here = [...F.mobs, F.warden], good = Object.keys(ODD).filter(k => here.some(m => REACT[k][m[0]] || REACT[k][m[1]]) || SECRETS[F.boss[0]].some(s => s.item === k));
+  return makeOdd(G, pick(G, rnd(G) < .7 ? good : Object.keys(ODD)));
+}
+/** Cursed gear is much stronger, with a catch. */
+function curse(G, i) {
+  const f = G.floor, k = pick(G, ['hp', 'def', 'spd', 'luck']); for (const m in i.mods) i.mods[m] = Math.round(i.mods[m] * 1.5);
+  i.mods[k] = (i.mods[k] || 0) - Math.round({ hp: 8 + 5 * f, def: 2 + 1.2 * f, spd: 5 + .7 * f, luck: 12 }[k]); if (!i.mods[k]) i.mods[k] = -1;
+  i.cursed = 1; i.name = 'Cursed ' + i.name.replace(/^\S+ /, ''); return i;
 }
 export const makeUse = (G, key) => ({ id: G.nextId++, kind: 'use', key, name: CONSUMABLES[key].name, rar: key === 'manual' ? 2 : 0 });
 const randomUse = G => makeUse(G, weighted(G, Object.fromEntries(Object.entries(CONSUMABLES).map(([k, c]) => [k, c.w]))));
 const makeUnique = (G, f) => { const u = UNIQUES[f - 1]; return { id: G.nextId++, kind: 'gear', slot: u.slot, rar: 4, floor: f, name: u.name, mods: { ...u.mods }, lore: u.lore }; };
 export function price(G, i) {
   if (i.kind === 'use') return Math.round(CONSUMABLES[i.key].price * (1 + .22 * (G.floor - 1)));
+  if (i.kind === 'odd') return Math.round(24 * (1 + .22 * (G.floor - 1)));
   return Math.round((16 + 13 * i.floor) * [1, 1.7, 2.8, 4.5, 7][i.rar]);
 }
 export const sellPrice = (G, i) => Math.max(1, Math.floor(price(G, i) * .35));
@@ -160,15 +182,17 @@ export function checkAch(G) {
 /* ---------- floors ---------- */
 function makeEnemy(G, def, tier) {
   const f = G.floor, base = k => TUNE[k][0] + TUNE[k][1] * (f - 1) + TUNE[k][2] * (f - 1) ** 2, [name, spr, pal, special, tw = {}] = def, k = TUNE[tier];
-  const hp = Math.round(base('hp') * k[0] * (tw.hp || 1));
-  return { name, spr, pal, tier, sp: [].concat(special), hp, max: hp, atk: Math.round(base('atk') * k[1] * (tw.atk || 1)), def: Math.round(base('def') * k[2] * (tw.def || 1)), spd: Math.round((6 + 1.3 * f) * (tw.spd || 1)), st: {}, sh: 0, intent: null };
+  const d = tier === 'mob' ? int(G, 0, 2) : { warden: 2, npc: 2, boss: 3 }[tier], hard = G.map.hard ? 1 : 0, T = G.map.twist, grow = (tier === 'mob' ? .94 + .06 * d : 1), up = grow * (hard ? 1.12 : 1) * (T === 'payday' ? 1.1 : T === 'shrink' ? 1.12 : 1);
+  const hp = Math.round(base('hp') * k[0] * (tw.hp || 1) * grow * (hard ? 1.2 : 1) * (T === 'shrink' ? .75 : 1));
+  return { name, spr, pal, tier, lvl: LEVELS[f - 1] + d + 2 * hard, sp: [].concat(special), hp, max: hp, atk: Math.round(base('atk') * k[1] * (tw.atk || 1) * up), def: Math.round(base('def') * k[2] * (tw.def || 1)), spd: Math.round((6 + 1.3 * f) * (tw.spd || 1)), st: {}, sh: 0, intent: null };
 }
 export const at = (G, x, y) => G.map.t[y * W + x];
 const free = (G, x, y) => at(G, x, y) && !(x === G.map.x && y === G.map.y) && !G.map.e.some(e => e.x === x && e.y === y);
 
-export function makeFloor(G) {
+/** hard: the scary stairs. Tougher monsters, better loot. */
+export function makeFloor(G, hard = false) {
   const t = Array(W * H).fill(0), n = COLS * ROWS, rooms = [];
-  const M = G.map = { t, seen: Array(W * H).fill(0), e: [], x: 0, y: 0, px: 0, py: 0, bed: true };
+  const M = G.map = { t, seen: Array(W * H).fill(0), e: [], x: 0, y: 0, px: 0, py: 0, bed: G.extra?.includes('quilt') ? 2 : 1, twist: G.floor > 1 ? pick(G, Object.keys(TWISTS)) : null, ...(hard && { hard: 1 }) };
   const dig = (x, y) => t[y * W + x] = 1;
   for (let c = 0; c < n; c++) {
     const w = int(G, 4, 7), h = int(G, 4, 7), x = (c % COLS) * CELL + 1 + int(G, 0, 7 - w), y = Math.floor(c / COLS) * CELL + 1 + int(G, 0, 7 - h);
@@ -203,15 +227,40 @@ export function makeFloor(G) {
   const packs = 9 + Math.floor(G.floor / 3);
   for (let i = 0; i < packs; i++) {
     const r = rnd(G), f = G.floor, sz = f === 1 ? (r < .2 && i > 3 ? 2 : 1) : r < .12 + f * .025 ? 3 : r < .6 ? 2 : 1;
-    put(wild[i % wild.length], { k: 'mob', foes: Array.from({ length: sz }, () => makeEnemy(G, pick(G, F.mobs), 'mob')), nap: rnd(G) < .4 ? 1 : 0 });
+    put(wild[i % wild.length], { k: 'mob', foes: Array.from({ length: sz }, () => makeEnemy(G, pick(G, F.mobs), 'mob')), nap: M.twist !== 'restless' && rnd(G) < .4 ? 1 : 0 });
   }
-  for (let i = 0; i < 3; i++) put(pick(G, wild), { k: 'chest' });
-  M.shop = [makeUse(G, 'snack'), makeUse(G, 'burrito'), makeUse(G, 'soda'), randomUse(G), makeUse(G, 'manual'), makeGear(G, rollRarity(G, .25), 'weapon'), makeGear(G, rollRarity(G, .25), 'hat'), makeGear(G, rollRarity(G, .25), 'armor'), makeGear(G, rollRarity(G, .4), 'trinket')].map(i => ({ i, p: price(G, i) }));
+  for (let i = 0; i < 3 + (M.twist === 'lost' ? 2 : 0) + (hard ? 1 : 0); i++) put(pick(G, wild), { k: 'chest' });
+  // A hidden room, with something that works on this floor's boss.
+  const tricks = SECRETS[F.boss[0]].filter(s => s.item && ODD[s.item]), key = tricks.length ? pick(G, tricks) : null; M.secret = hide(G, order.filter(c => c !== boss)); if (M.secret) M.secret.item = key?.item || oddFor(G).key;
+  // People and peculiar things, standing where they are not in the way.
+  const stand = (c, e) => { const q = quiet(G, rooms[c]); if (q.length) { const s = pick(G, q); M.e.push({ id: G.nextId++, x: s.x, y: s.y, ...e }); } }, riddles = shuffle(G, SECRETS[F.boss[0]].filter(s => s !== key && (!s.order || s.order.startsWith(G.pet.kind + ':'))));
+  shuffle(G, [...WANDERERS.keys()].filter(w => !G.met?.includes(w))).slice(0, 2).forEach((w, i) => { stand(i ? pick(G, wild.slice(1)) : wild[0], { k: 'npc', w, tip: (i ? riddles[0] : key || riddles[1] || riddles[0])?.id }); (G.met ||= []).push(w); }); if (G.met.length > WANDERERS.length - 2) G.met = [];
+  const seenEv = G.seenEv ||= []; for (const c of shuffle(G, wild).slice(0, 2)) { let o = EVENTS.filter(e => !seenEv.includes(e.id)); if (!o.length) { seenEv.length = 0; o = EVENTS; } const ev = pick(G, o); seenEv.push(ev.id); stand(c, { k: 'event', ev: ev.id }); }
+  if (rnd(G) < .75) M.call = pick(G, wild);
+  M.shop = [makeUse(G, 'snack'), makeUse(G, 'burrito'), makeUse(G, 'soda'), randomUse(G), makeUse(G, 'manual'), makeGear(G, rollRarity(G, .25), 'weapon'), makeGear(G, rollRarity(G, .25), 'hat'), makeGear(G, rollRarity(G, .25), 'armor'), makeGear(G, rollRarity(G, .4), 'trinket'), oddFor(G), oddFor(G)].map(i => ({ i, p: Math.round(price(G, i) * (M.twist === 'sale' ? .6 : 1) * (1 + .25 * Math.min(4, G.s.brawls))) }));
   M.heard = [];
   see(G);
 }
 
-const FIXED = ['shop', 'lore', 'bed'];
+/** Find solid rock beside a room for a hidden one. Returns the cracked wall (x, y), the floor in front of it (fx, fy) and the room r. */
+function hide(G, rooms) {
+  const M = G.map, solid = (x0, y0, x1, y1) => { if (x0 < 0 || y0 < 0 || x1 >= W || y1 >= H) return false; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (at(G, x, y)) return false; return true; };
+  for (const [w, h] of [[3, 3], [3, 2], [2, 3], [2, 2]]) {
+    const all = []; for (const c of rooms) { const r = M.rooms[c]; for (const [dx, dy] of DIRS) for (let i = 0; i < (dx ? r.h : r.w); i++) {
+      const fx = dx ? (dx > 0 ? r.x + r.w - 1 : r.x) : r.x + i, fy = dy ? (dy > 0 ? r.y + r.h - 1 : r.y) : r.y + i, x = fx + dx, y = fy + dy, rx = dx ? (dx > 0 ? x + 1 : x - w) : x - (w >> 1), ry = dy ? (dy > 0 ? y + 1 : y - h) : y - (h >> 1);
+      const pad = dx ? [rx - (dx < 0), ry - 1, rx + w - 1 + (dx > 0), ry + h] : [rx - 1, ry - (dy < 0), rx + w, ry + h - 1 + (dy > 0)];
+      if (solid(...pad) && solid(x - (dy ? 1 : 0), y - (dx ? 1 : 0), x + (dy ? 1 : 0), y + (dx ? 1 : 0))) all.push({ x, y, fx, fy, r: { x: rx, y: ry, w, h } });
+    } } if (all.length) return pick(G, all);
+  }
+  return null;
+}
+/** What somebody would say about where the hidden room is, from where you stand. */
+export function whereSecret(G) {
+  const s = G.map.secret; if (!s || s.open) return null; const dx = s.x - G.map.x, dy = s.y - G.map.y, ns = dy < 0 ? 'north' : 'south', ew = dx < 0 ? 'west' : 'east';
+  return 'to the ' + (Math.abs(dx) > 2 * Math.abs(dy) ? ew : Math.abs(dy) > 2 * Math.abs(dx) ? ns : `${ns}${ew}`);
+}
+
+const FIXED = ['shop', 'lore', 'bed', 'npc', 'event'];
 /** Is (x, y) a spot where someone can stand forever without being in the way? Not in or beside a doorway, and not splitting the floor around it. */
 function clear(G, r, x, y) {
   const taken = (a, b) => G.map.e.some(e => FIXED.includes(e.k) && e.x === a && e.y === b), open = (a, b) => !!at(G, a, b) && !taken(a, b);
@@ -226,7 +275,7 @@ function quiet(G, r) {
 }
 /** Older saves may have someone standing in a doorway: move them aside. */
 function tidyRoom(G) {
-  for (const k of FIXED) { const e = G.map.e.find(e => e.k === k), r = G.map.safe; if (!e) continue; G.map.e.splice(G.map.e.indexOf(e), 1); if (!clear(G, r, e.x, e.y)) { const q = quiet(G, r)[0]; if (q) { e.x = q.x; e.y = q.y; } } G.map.e.push(e); }
+  for (const k of ['shop', 'lore', 'bed']) { const e = G.map.e.find(e => e.k === k), r = G.map.safe; if (!e) continue; G.map.e.splice(G.map.e.indexOf(e), 1); if (!clear(G, r, e.x, e.y)) { const q = quiet(G, r)[0]; if (q) { e.x = q.x; e.y = q.y; } } G.map.e.push(e); }
 }
 
 export function sight(G, x0, y0, x1, y1) {
@@ -249,7 +298,7 @@ const inSafe = (G, x, y) => { const s = G.map.safe; return x >= s.x - 1 && y >= 
 /** Shortest route over tiles you have seen: around other entities if possible, otherwise through them. */
 export const path = (G, tx, ty, all = false) => route(G, tx, ty, all, true) || route(G, tx, ty, all, false);
 function route(G, tx, ty, all, avoid) {
-  const s = G.map.y * W + G.map.x, g = ty * W + tx, prev = new Map([[s, -1]]), q = [s], block = new Set((avoid ? G.map.e : G.map.e.filter(e => ['shop', 'lore', 'bed'].includes(e.k))).map(e => e.y * W + e.x));
+  const s = G.map.y * W + G.map.x, g = ty * W + tx, prev = new Map([[s, -1]]), q = [s], block = new Set((avoid ? G.map.e : G.map.e.filter(e => FIXED.includes(e.k))).map(e => e.y * W + e.x));
   if (!G.map.t[g] || (!all && !G.map.seen[g])) return null;
   while (q.length) {
     const c = q.shift(); if (c === g) { const p = []; for (let k = c; k !== s; k = prev.get(k)) p.unshift([k % W, Math.floor(k / W)]); return p; }
@@ -264,17 +313,25 @@ export function step(G, dx, dy) {
   const M = G.map, x = M.x + dx, y = M.y + dy, e = (dx || dy) && M.e.find(e => e.x === x && e.y === y);
   if (e) switch (e.k) {
     case 'shop': case 'lore': case 'stairs': return { open: e.k };
-    case 'bed': return { open: 'bed' };
+    case 'bed': return { open: 'bed' }; case 'npc': case 'event': return { open: e.k, id: e.id };
+    case 'cache': {
+      M.e.splice(M.e.indexOf(e), 1); const got = [makeOdd(G, M.secret.item), oddFor(G), makeGear(G, Math.max(2, rollRarity(G, .8)))], g = int(G, 12, 20) * G.floor; got.forEach(i => give(G, i)); G.gold += g; checkAch(G); return { got, gold: g };
+    }
     case 'chest': {
       M.e.splice(M.e.indexOf(e), 1); G.s.chests++;
       const g = Math.round(int(G, 6, 14) * G.floor ** .8 * (1 + stats(G).gold / 100)), i = rnd(G) < .55 ? makeGear(G, rollRarity(G, .2)) : randomUse(G);
-      G.gold += g; const n = give(G, i); checkAch(G); return { msg: `Chest: ${g} gold and ${n}.`, loot: 1 };
+      G.gold += g; const n = give(G, i), o = rnd(G) < .4 && oddFor(G); if (o) give(G, o); checkAch(G); return { msg: `Chest: ${g} gold and ${n}${o ? `, plus something odd: ${o.name}` : ''}.`, loot: 1 };
     }
     case 'boss': if (wardensLeft(G)) return { msg: `${e.foes[0].name} ignores you. ${wardensLeft(G)} warden${wardensLeft(G) > 1 ? 's' : ''} left to beat first.` };
     default: startBattle(G, e, false); return { fight: 1 };
   }
-  if ((dx || dy) && !at(G, x, y)) return {};
+  if ((dx || dy) && !at(G, x, y)) {
+    const s = M.secret; if (!s || s.open || s.x !== x || s.y !== y) return {};
+    s.open = 1; G.s.rooms++; M.t[y * W + x] = 1; for (let j = 0; j < s.r.h; j++) for (let i = 0; i < s.r.w; i++) M.t[(s.r.y + j) * W + s.r.x + i] = 1;
+    M.e.push({ id: G.nextId++, x: s.r.x + (s.r.w >> 1), y: s.r.y + (s.r.h >> 1), k: 'cache' }); see(G); checkAch(G); return { msg: 'The wall gives way. There is a room back here!', secret: 1 };
+  }
   M.px = M.x; M.py = M.y; M.x = x; M.y = y; G.s.steps++; see(G);
+  if (M.call !== undefined && inRoom(M.rooms[M.call], x, y)) { delete M.call; return { moved: 1, call: 1 }; }
   for (const m of M.e) {
     if (m.k !== 'mob') continue;
     if (m.stun > 0) { m.stun--; continue; }
@@ -282,7 +339,7 @@ export function step(G, dx, dy) {
     if (m.nap) { if (d <= 3 && sight(G, m.x, m.y, M.x, M.y)) m.nap = 0; continue; }
     if (inSafe(G, M.x, M.y)) continue;
     const chase = d <= 6 && sight(G, m.x, m.y, M.x, M.y);
-    if (chase && d === 1) { startBattle(G, m, true); return { fight: 1, moved: 1 }; }
+    if (chase && d === 1) { startBattle(G, m, M.twist !== 'polite'); return { fight: 1, moved: 1 }; }
     if (chase ? rnd(G) < .25 : rnd(G) < .6) continue;
     const dirs = chase ? [[Math.sign(M.x - m.x), 0], [0, Math.sign(M.y - m.y)]].sort(() => Math.abs(M.x - m.x) > Math.abs(M.y - m.y) ? 0 : -1) : [pick(G, DIRS)];
     if (chase && Math.abs(M.x - m.x) < Math.abs(M.y - m.y)) dirs.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
@@ -291,14 +348,14 @@ export function step(G, dx, dy) {
   return { moved: 1 };
 }
 export function rest(G) {
-  if (!G.map.bed) return false; G.map.bed = false; const s = stats(G); G.hero.hp = s.hp; G.hero.mp = s.mp; return true;
+  if (!G.map.bed) return false; G.map.bed--; G.map.slept = 1; const s = stats(G); G.hero.hp = s.hp; G.hero.mp = s.mp; return true;
 }
-export function descend(G) {
+export function descend(G, hard = false) {
   if (!G.map.e.some(e => e.k === 'stairs')) return false;
-  if (G.map.bed) G.s.noBed++;
+  if (!G.map.slept && G.map.bed) G.s.noBed++;
   if (G.floor >= FLOORS.length) { G.won = true; return true; }
   G.floor++; const s = stats(G); G.hero.hp = Math.min(s.hp, G.hero.hp + Math.round(s.hp * .3)); G.hero.mp = s.mp;
-  makeFloor(G); checkAch(G); return true;
+  if (hard) G.s.hard++; makeFloor(G, hard); checkAch(G); return true;
 }
 
 /* ---------- commerce ---------- */
@@ -310,6 +367,45 @@ export function listen(G, n) {
   G.s.lore++; const gift = rnd(G) < .5 ? makeGear(G, Math.max(1, rollRarity(G, .2))) : randomUse(G); give(G, gift); checkAch(G); return gift;
 }
 
+/* ---------- strange rooms, phone calls and people ---------- */
+export const cost = (G, o) => (o.need || 0) * G.floor;
+/** Take one option of a strange room (ent) or phone call. Returns {say, got, notes, fight} or null if you cannot afford it. */
+export function decide(G, o, ent) {
+  const c = cost(G, o), S = stats(G), h = G.hero, M = G.map; if (G.gold < c || G.battle) return null; G.gold -= c;
+  const r = o.out[+weighted(G, Object.fromEntries(o.out.map((r, i) => [i, r.p || 1])))], got = [], notes = [];
+  if (r.gold) { const v = Math.max(-G.gold, Math.round(r.gold * G.floor ** .9)); G.gold += v; if (v) notes.push(`${v > 0 ? '+' : ''}${v} gold`); }
+  if (r.hp) { const b = h.hp; h.hp = clamp(h.hp + Math.round(S.hp * r.hp), 1, S.hp); if (h.hp !== b) notes.push(`${h.hp > b ? '+' : ''}${h.hp - b} health`); }
+  if (r.mp) { const b = h.mp; h.mp = Math.min(S.mp, h.mp + Math.round(S.mp * r.mp)); if (h.mp > b) notes.push(`+${h.mp - b} juice`); }
+  if (r.xp) { const v = Math.round(xpNeed(h.lvl) * r.xp); gainXP(G, v); notes.push(`+${v} XP`); }
+  if (r.pet) { const n = petGain(G, r.pet); notes.push(n ? `${PETS[G.pet.kind].name} is now level ${G.pet.lvl}!` : `${PETS[G.pet.kind].name} learned something (+${r.pet})`); }
+  for (const k of r.items || (r.item ? [r.item] : [])) got.push(k === 'odd' || (k === 'good' && rnd(G) < .5) ? oddFor(G) : k === 'gear' ? makeGear(G, Math.max(1, rollRarity(G, .3))) : k === 'good' ? makeGear(G, Math.max(2, rollRarity(G, .5))) : k === 'use' ? randomUse(G) : ODD[k] ? makeOdd(G, k) : makeUse(G, k));
+  got.forEach(i => give(G, i)); if (r.box) { giveBox(G, r.box, ent ? `Earned at ${EVENTS.find(e => e.id === ent.ev).name}` : 'A present from Mom'); notes.push(BOXES[r.box].name); }
+  if (r.skill) { const k = learnRandom(G); notes.push(k ? `You learned ${SKILLS[k].name}!` : 'You already know every skill. Show-off.'); }
+  if (r.forge) { const g = h.gear[r.forge], k = r.forge === 'weapon' ? 'atk' : 'def', v = 1 + Math.round(G.floor * (k === 'atk' ? 1.1 : .7)); if (g) { g.mods[k] = (g.mods[k] || 0) + v; notes.push(`${g.name}: +${v} ${k === 'atk' ? 'attack' : 'defense'}`); } else { G.gold += 10 * G.floor; notes.push(`+${10 * G.floor} gold`); } }
+  if (r.nap) for (const m of M.e) if (m.k === 'mob') m.stun = 25; if (r.hint) notes.push(revealSecret(G)); if (r.sorry) G.s.brawls = Math.max(0, G.s.brawls - 1);
+  let fight = false; if (ent) { if (r.fight) { ent.k = 'mob'; ent.foes = ODDFOES[r.fight].map(d => makeEnemy(G, d, 'mob')); G.pending.length || (startBattle(G, ent, false), fight = true); } else M.e.splice(M.e.indexOf(ent), 1); }
+  capVitals(G); checkAch(G); return { say: r.say, got, notes, fight };
+}
+export function revealSecret(G) { const w = whereSecret(G); if (!w) return 'There is nothing left to find on this floor'; G.map.hint = 1; return `There is a cracked wall ${w} of here`; }
+/** Ask a wanderer something: 'secret' or 'boss'. */
+export function askNpc(G, e, what) {
+  const n = WANDERERS[e.w], B = FLOORS[G.floor - 1].boss[0];
+  if (what === 'boss') { e.told = 1; return SECRETS[B].find(s => s.id === e.tip)?.hint || 'That one? Hit it until it stops. It is the classic for a reason.'; }
+  const w = whereSecret(G); if (!w) return 'You already found the hidden room. Now you are just showing off.'; G.map.hint = 1; return n.secret.replace('{d}', w).replace(/([.!?] )to the/, '$1To the');
+}
+export const nextCall = G => { if (G.s.brawls && !G.s.scolded) { G.s.scolded = 1; return -1; } const o = [...CALLS.keys()].filter(i => !G.rang?.includes(i)); if (!o.length) { G.rang = []; return 0; } const i = pick(G, o); (G.rang ||= []).push(i); return i; };
+export const callOf = (G, i) => i < 0 ? { ...MEANCALL, text: MEANCALL.text.replace('{who}', G.lastHit || 'somebody') } : CALLS[i];
+/** Pick a fight with somebody who was just standing there. */
+export function pickFight(G, e) {
+  if (G.battle || G.pending.length) return false; const F = FLOORS[G.floor - 1], n = e.k === 'shop' ? F.keeper : e.k === 'lore' ? F.guide : WANDERERS[e.w];
+  if (!e.foes?.length) e.foes = [makeEnemy(G, [n.name, 'npc-' + n.look.join('-'), n.pal, e.k === 'shop' ? 'steal' : e.k === 'lore' ? 'weak' : 'stun', e.k === 'npc' ? { hp: .75, atk: .85 } : {}], 'npc')];
+  startBattle(G, e, false); return true;
+}
+/** For the ending screen and the daily run. */
+export const score = G => G.floor * 1000 + G.s.kills * 10 + G.s.friends * 25 + G.s.bosses * 300 + G.s.tricks * 500 + G.s.rooms * 200 + G.hero.lvl * 50 + (G.won ? 5000 : 0);
+export const socks = G => Math.max(1, G.floor - 1 + G.s.bosses + 2 * G.s.tricks + G.s.rooms + (G.won ? 15 : 0));
+export function pin(G, k) { const s = G.hero.skills, i = s.indexOf(k); if (i > 0) { s.splice(i, 1); s.unshift(k); } }
+
 /* ---------- choices ---------- */
 export function choose(G, k) {
   const p = G.pending[0]; if (!p || !p.o.includes(k)) return false; G.pending.shift(); const before = stats(G);
@@ -320,7 +416,8 @@ function gainXP(G, n) {
   const h = G.hero; h.xp += n; let up = 0;
   while (h.xp >= xpNeed(h.lvl)) {
     h.xp -= xpNeed(h.lvl); h.lvl++; up++; const s = stats(G); h.hp = Math.min(s.hp, h.hp + Math.round(s.hp * .3)); h.mp = Math.min(s.mp, h.mp + Math.round(s.mp * .4));
-    G.pending.push({ t: 'perk', o: shuffle(G, Object.keys(PERKS)).slice(0, 3) });
+    const o = shuffle(G, Object.keys(PERKS).filter(k => !PERKS[k].rule)).slice(0, 3), rules = Object.keys(PERKS).filter(k => PERKS[k].rule && !h.perks[k] && !G.pending.some(p => p.o.includes(k))); if (h.lvl >= 4 && rules.length && rnd(G) < .4) o[2] = pick(G, rules);
+    G.pending.push({ t: 'perk', o });
     if (h.lvl === 3 || h.lvl === 7 || h.lvl === 12) learnRandom(G);
   }
   return up;
@@ -328,7 +425,7 @@ function gainXP(G, n) {
 
 /* ---------- battle ---------- */
 function startBattle(G, e, ambush) {
-  G.battle = { eid: e.id, tier: e.k, foes: e.foes, turn: 1, guard: false, st: {}, sh: 0, ambush, startHp: G.hero.hp };
+  G.battle = { eid: e.id, tier: e.foes[0].tier, sec: {}, quiet: 0, foes: e.foes, turn: 1, guard: false, st: {}, sh: 0, ambush, startHp: G.hero.hp };
   e.foes.forEach(f => { f.st = {}; f.sh = 0; f.next = null; plan(G, f); });
 }
 function plan(G, f) {
@@ -346,9 +443,15 @@ export function forecast(G, f) {
   const m = { attack: 1, slam: 2.3, poison: .6, burn: .7, stun: .6, weak: .6, steal: .7, drain: .9, multi: 1.35, lost: 0 }[f.intent] || 0;
   return Math.round(RES(f.atk * (f.st.weak ? .7 : 1) * (f.rage ? 1.2 : 1), stats(G).def) * m);
 }
-export const fleeChance = G => { const b = G.battle; if (b.tier !== 'mob') return 0; const s = Math.max(...b.foes.filter(f => f.hp > 0).map(f => f.spd)); return clamp(.55 + (stats(G).spd - s) * .02, .25, .95); };
+export const canFlee = G => ['mob', 'npc'].includes(G.battle.tier);
+export const fleeChance = G => { const b = G.battle; if (!canFlee(G)) return 0; const s = Math.max(...b.foes.filter(f => f.hp > 0).map(f => f.spd)); return clamp(.55 + (stats(G).spd - s) * .02, .25, .95); };
 
 /** a: {t:'attack'|'skill'|'item'|'guard'|'flee'|'pet', id?, target?}. 'pet' is free: enemies do not get a turn. Returns a list of events for the UI, or {err}. */
+/** The kind of talk each monster falls for, and the kind it hates. Always the same for the same monster. */
+export function mood(name) { const t = Object.keys(TALK), h = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7); return { good: t[h % 3], bad: t[(h % 3 + 1 + (h >>> 3) % 2) % 3] }; }
+/** Everything you could say to this enemy: [{id, q}] */
+export const talkOptions = (G, f) => [...(SECRETS[f.name] || []).filter(s => s.say).map(s => ({ id: 'sec:' + s.id, q: s.say, boss: 1 })), ...(f.tier === 'npc' ? [{ id: 'sorry', q: 'Apologize and mean it' }] : []), ...Object.entries(TALK).map(([id, t]) => ({ id, q: t.q }))];
+
 export function act(G, a) {
   const B = G.battle; if (!B || G.dead) return { err: 'No fight.' };
   const h = G.hero, S = stats(G), ev = [], alive = () => B.foes.filter(f => f.hp > 0);
@@ -359,15 +462,56 @@ export function act(G, a) {
   const afflict = (f, k, t) => { if (k === 'stun' && f.tier !== 'mob' && (f.tier === 'boss' || f.st.stunned)) k = 'weak', t = 2; if (k === 'stun') f.st.stunned = 1; f.st[k] = Math.max(f.st[k] || 0, t); return k; };
   const harm = (f, d, x = {}) => {
     d = Math.max(1, Math.round(d)); if (f.sh) { const b = Math.min(f.sh, d); f.sh -= b; d -= b; }
-    f.hp = Math.max(0, f.hp - d);
+    f.hp = Math.max(0, f.hp - d); if (!x.tick) B.hurt = 1;
     if (f.tier === 'boss' && !f.rage && f.hp > 0 && f.hp < f.max / 2) { f.rage = 1; x.rage = 1; }
     return { d, x: { at: idx(f), n: d, ...x } };
   };
-  const died = (f, by) => { killed++; G.s.kills++; if (by === 'pet') G.s.gooseKills++; say(`${f.name} is defeated.`, { die: idx(f) }); };
+  const died = (f, by) => { killed++; G.s.kills++; if (by === 'pet') G.s.gooseKills++; say(f.tier === 'npc' ? `${f.name} gives up and storms off.` : `${f.name} is defeated.`, { die: idx(f) }); };
+  const fillIn = (t, f, i) => t.replaceAll('{n}', f.name).replaceAll('{i}', i?.name.toLowerCase() || ''), use = i => G.bag.splice(G.bag.indexOf(i), 1);
+  const leave = (f, how) => { // it goes home instead of being beaten
+    f.hp = 0; killed++; if (how === 'friend') { G.s.friends++; if (h.perks.friendly) say(`Making friends feels good. +${heal(S.hp * .2)} health.`, { heal: 1 }); if (h.perks.friendly || rnd(G) < .35) (B.gifts ||= []).push(rnd(G) < .4 ? oddFor(G) : randomUse(G)); }
+    say(how === 'friend' ? `${f.name} leaves as a friend.` : `${f.name} is gone.`, { die: idx(f), soft: how });
+  };
+  /** One step of a secret way to beat a boss. */
+  const trick = (f, s, i) => {
+    if (s.below && f.hp > f.max * s.below) return say(i ? `${f.name} swats the ${i.name.toLowerCase()} away and it rolls back to you. It is still too fresh. Wear it down first.` : `${f.name} is not listening yet. Wear it down a little first.`, { at: idx(f), shrug: 1 });
+    if (s.luck && rnd(G) > s.luck) { const d = Math.min(h.hp - 1, Math.round(S.hp * .1)); h.hp -= d; return say(s.lose, { me: 1, n: d, tick: 'thorns' }); }
+    if (i) use(i); B.sec[s.id] = (B.sec[s.id] || 0) + 1; if (B.sec[s.id] < (s.n || 1)) return say(s.step, { at: idx(f), hush: 1 });
+    B.trick = { id: s.id, name: s.name, win: s.win, foe: f.name }; for (const o of B.foes) o.hp = 0; say(`${f.name} did not see that coming!`, { at: idx(f), trick: 1 });
+  };
+  /** Try an item on somebody and see what happens. */
+  const react = (f, i) => {
+    const key = i.kind === 'gear' ? 'gear' : i.key, s = (SECRETS[f.name] || []).find(s => s.item === key), R = REACT[key]?.[f.name] || REACT[key]?.[f.spr], big = f.tier !== 'mob', at = idx(f);
+    say(`You ${i.kind === 'gear' ? 'throw' : 'try'} the ${i.name.toLowerCase()} on ${f.name}.`, { cast: 1, give: 1 });
+    if (s) return trick(f, s, i);
+    if (f.tier === 'npc' && i.kind !== 'gear') { use(i); over = 'peace'; return say(`${f.name} takes the ${i.name.toLowerCase()}. “Fine. We are even.”`, { at, react: 'friend' }); }
+    if (!R) {
+      if (i.kind !== 'gear') return say(fillIn(pick(G, SHRUG), f, i), { at, shrug: 1 });
+      use(i); const r = harm(f, RES(S.atk + power(i), f.def) * 1.3); say(`It hits ${f.name} for ${r.d}. That was a perfectly good ${i.name.split(' ').pop().toLowerCase()}.`, r.x); if (f.hp <= 0) died(f); return;
+    }
+    const [kind, text] = R, ends = ['break', 'friend', 'scare'].includes(kind);
+    if (f.tier === 'warden' && ends && f.hp > f.max * .6) return say(`${f.name} notices the ${i.name.toLowerCase()} and hesitates. Something would happen, if it were a little more tired.`, { at, shrug: 1 });
+    use(i); G.s.reacts++; const learn = [f.name, key, kind];
+    if (f.tier === 'boss' && ends) { const r = harm(f, f.max * .1); say(`${f.name} really does not like the ${i.name.toLowerCase()}: ${r.d} damage.`, { ...r.x, react: 'break' }); if (f.hp <= 0) died(f); return; }
+    say(fillIn(text, f, i), { at, react: kind, learn });
+    if (kind === 'break') { f.hp = 0; died(f); } else if (ends) leave(f, kind);
+    else if (kind === 'sleep') { f.st.stun = f.tier === 'boss' ? 1 : big ? 2 : 3; f.next = null; }
+    else if (kind === 'grow') { f.max = Math.round(f.max * 1.15); f.hp = Math.min(f.max, f.hp + Math.round(f.max * .3)); f.atk = Math.round(f.atk * 1.12); (B.gifts ||= []).push(rnd(G) < .5 ? oddFor(G) : makeGear(G, Math.max(2, rollRarity(G, .4)))); say(`${f.name} grows. So does whatever it is carrying.`, { at, regrow: 1 }); }
+    else { const o = alive().find(o => o !== f), v = o || f, r = harm(v, o ? RES(f.atk * 1.8, o.def) : f.max * (f.tier === 'boss' ? .07 : .3)); f.intent = 'lost'; f.next = null; say(`${f.name} hits ${o ? o.name : 'itself'} for ${r.d}.`, r.x); if (v.hp <= 0) died(v); }
+  };
+  const talk = (f, id) => {
+    if (id === 'sorry') { if (f.tier === 'npc' && rnd(G) < .55) { over = 'peace'; return say(`“…Apology accepted,” says ${f.name}. “Weird kid.”`, { at: idx(f), react: 'friend' }); } return say(`“Sorry does not fix my hat,” says ${f.name}.`, { at: idx(f), shrug: 1 }); }
+    if (id.startsWith('sec:')) return trick(f, SECRETS[f.name].find(s => 'sec:' + s.id === id));
+    const T = TALK[id], m = mood(f.name), how = G.map.twist === 'polite' ? 'good' : m.good === id ? 'good' : m.bad === id ? 'bad' : 'meh', learn = G.map.twist === 'polite' ? undefined : [f.name, 'talk:' + id, how]; f.said = (f.said || 0) + 1; const x = { at: idx(f), said: how, learn };
+    if (f.said > 3) return say(`${f.name} has stopped listening to you.`, { at: idx(f), shrug: 1 }); say(fillIn(pick(G, T[how]), f), x);
+    if (how === 'good') { f.fond = (f.fond || 0) + 1; if (f.tier === 'mob' && (f.fond >= 2 || f.hp < f.max * .5)) leave(f, 'friend'); else { f.intent = 'lost'; f.next = null; } }
+    if (how === 'bad' && !f.mad) { f.mad = 1; f.atk = Math.round(f.atk * 1.15); f.def = Math.round(f.def * .75); say(`${f.name} is angry: it hits harder, but forgets to defend itself.`, { at: idx(f) }); }
+  };
+  const might = (G.map.twist === 'party' ? 1.2 : 1) * (h.perks.crunch && h.hp < S.hp * .35 ? 1.6 : 1) * (h.perks.rich ? 1 + Math.min(.5, G.gold / (400 + 150 * G.floor)) : 1);
   const hit = (f, mult, by = 'hero') => {
     if (f.hp <= 0) return 0;
-    if (rnd(G) < clamp((f.spd - S.spd) * .012 + .04, .02, .25) && by === 'hero') { say(`${f.name} dodges.`, { at: idx(f), miss: 1 }); return 0; }
-    const crit = rnd(G) * 100 < S.crit, d0 = RES(S.atk * (B.st.weak ? .7 : 1), f.def * (f.intent === 'guard' && f.up ? 1.8 : 1)) * mult * (.88 + rnd(G) * .24) * (crit ? 1.7 : 1);
+    if (rnd(G) < clamp((f.spd - S.spd) * .012 + .04, .02, .25) + (G.map.twist === 'wet' ? .1 : 0) && by === 'hero') { say(`${f.name} dodges.`, { at: idx(f), miss: 1 }); return 0; }
+    const crit = rnd(G) * 100 < S.crit, d0 = RES(S.atk * (B.st.weak ? .7 : 1), f.def * (f.intent === 'guard' && f.up ? 1.8 : 1)) * mult * (.88 + rnd(G) * .24) * (crit ? 1.7 : 1) * might;
     const r = harm(f, d0, { crit }); if (crit) G.s.crits++; G.s.maxHit = Math.max(G.s.maxHit, r.d);
     say(`${crit ? 'Critical! ' : ''}You hit ${f.name} for ${r.d}.`, r.x);
     if (r.x.rage) say(`${f.name} is furious now.`, { at: idx(f) });
@@ -382,8 +526,11 @@ export function act(G, a) {
   if (a.t === 'skill' && (!sk || !h.skills.includes(a.id))) return { err: 'You do not know that.' };
   if (sk && h.mp < sk.mp) return { err: 'Not enough juice.' };
   if (a.t === 'item' && (!c || c.teach)) return { err: 'No time to read that now.' };
-  if (c?.smoke && B.tier !== 'mob') return { err: 'There is no escape from this one.' };
-  if (a.t === 'flee' && B.tier !== 'mob') return { err: 'There is no escape from this one.' };
+  const gi = a.t === 'give' && G.bag.find(i => i.id === a.id); if (a.t === 'give' && !gi) return { err: 'You do not have that.' };
+  if (a.t === 'talk' && !talkOptions(G, tgt).some(o => o.id === a.id)) return { err: 'You cannot think of what to say.' };
+  if (a.t === 'guard' && h.perks.leash) return { err: `You cannot guard. ${PETS[G.pet.kind].name} has the leash now.` };
+  if (c?.smoke && !canFlee(G)) return { err: 'There is no escape from this one.' };
+  if (a.t === 'flee' && !canFlee(G)) return { err: 'There is no escape from this one.' };
 
   const free = a.t === 'pet', P = G.pet, me = PETS[P.kind], ord = free && me.orders[a.id];
   if (free && (!ord || P.lvl < ord.lvl)) return { err: `${me.name} does not know how to do that yet.` };
@@ -401,19 +548,20 @@ export function act(G, a) {
       if (x.st && f.hp > 0 && rnd(G) < (x.st[2] || 1)) say(`${f.name}: ${afflict(f, x.st[0], x.st[1])}.`, { at: idx(f) });
       if (f.hp <= 0) died(f, 'pet');
     }
+    const sc = tgt.hp > 0 && (SECRETS[tgt.name] || []).find(s => s.order === `${P.kind}:${a.id}` || (s.order === P.kind + ':*' && (x.dmg || x.st))); if (sc) trick(tgt, sc);
     if (x.cure) B.st = {};
     if (x.shield) { B.sh = Math.max(B.sh, Math.round(S.hp * x.shield)); say(`Shield up: ${B.sh}.`, { guard: 1 }); }
     if (x.mp) { h.mp = Math.min(S.mp, h.mp + Math.round(S.mp * x.mp)); say('Your juice returns.', { heal: 1 }); }
     if (x.heal) say(`You recover ${heal(S.hp * x.heal)} health.`, { heal: 1 });
     if (x.fetch) { B.fetched = 1; if (rnd(G) < .55) say(`${me.name} brings you: ${give(G, randomUse(G))}.`); else { const n = int(G, 5, 10) * G.floor; G.gold += n; say(`${me.name} brings you ${n} gold.`); } }
-  } else P.charge = Math.min(PET.charge, P.charge + 1 + (a.t === 'guard' ? 1 : 0) + (rnd(G) < .34 * S.goose ? 1 : 0));
+  } else P.charge = Math.min(PET.charge, P.charge + 1 + (a.t === 'guard' ? 1 : 0) + (G.map.twist === 'pets' ? 1 : 0) + (rnd(G) < .34 * S.goose ? 1 : 0));
 
   if (!free) B.guard = false; const stunned = B.st.stun > 0;
   const heroTurn = () => {
-    if (a.t === 'attack') hit(tgt, 1);
+    if (a.t === 'attack') hit(tgt, 1); if (gi) react(tgt, gi); if (a.t === 'talk') talk(tgt, a.id);
     if (a.t === 'guard') { B.guard = true; h.mp = Math.min(S.mp, h.mp + 3); say('You brace yourself. +3 juice.', { guard: 1 }); }
     if (sk) {
-      h.mp -= sk.mp; say(`${sk.name}!`, { cast: 1, skill: a.id }); h.sk[a.id] = (h.sk[a.id] || 0) + 1; if (skillLevel(G, a.id) > sk.lvl) say(`${sk.name} is now level ${sk.lvl + 1}!`, { up: 1 }); let dealt = 0;
+      const lucky = h.perks.echo && rnd(G) < .33; if (!lucky) h.mp -= sk.mp; say(`${sk.name}!`, { cast: 1, skill: a.id }); h.sk[a.id] = (h.sk[a.id] || 0) + 1; if (skillLevel(G, a.id) > sk.lvl) say(`${sk.name} is now level ${sk.lvl + 1}!`, { up: 1 }); let dealt = 0;
       const ts = sk.all ? alive() : [tgt];
       if (sk.mult) for (const f of ts) for (let n = 0; n < (sk.hits || 1) && f.hp > 0; n++) dealt += hit(f, sk.mult);
       if (sk.st) for (const f of ts) if (f.hp > 0 && rnd(G) < sk.st[1]) say(`${f.name}: ${afflict(f, sk.st[0], sk.st[2])}.`, { at: idx(f) });
@@ -444,8 +592,8 @@ export function act(G, a) {
     if (I === 'heal') { const v = Math.min(Math.round(f.max * .14), f.max - f.hp); f.hp += v; return say(`${f.name} regrows ${v} health.`, { at: idx(f), regrow: 1 }); }
     const hits = I === 'multi' ? 3 : 1; let got = 0;
     for (let n = 0; n < hits && h.hp > 0; n++) {
-      if (!B.guard && rnd(G) < clamp((S.spd - f.spd) * .012 + .05, .02, .3)) { say(`You dodge ${f.name}.`, { me: 1, miss: 1, from: idx(f) }); continue; }
-      let d = Math.max(1, Math.round(forecast(G, f) / hits * (.88 + rnd(G) * .24) * (B.guard ? .35 : 1)));
+      if (!B.guard && rnd(G) < clamp((S.spd - f.spd) * .012 + .05, .02, .3) + (G.map.twist === 'wet' ? .1 : 0)) { say(`You dodge ${f.name}.`, { me: 1, miss: 1, from: idx(f) }); continue; }
+      let d = Math.max(1, Math.round(forecast(G, f) / hits * (.88 + rnd(G) * .24) * (B.guard ? .35 : 1) * (G.map.twist === 'party' ? 1.2 : 1)));
       if (B.guard && I === 'slam') G.s.blocked++;
       const b = Math.min(B.sh, d); B.sh -= b; d -= b; h.hp = Math.max(0, h.hp - d); got += d + b; B.last = f.name;
       say(`${f.name} ${I === 'slam' ? 'slams' : 'hits'} you for ${d}${b ? ` (${b} shielded)` : ''}.`, { me: 1, n: d, big: I === 'slam', from: idx(f), move: I });
@@ -459,20 +607,26 @@ export function act(G, a) {
 
   if (!free && B.ambush && B.turn === 1) { say('Ambush! They strike first.'); const g = alive()[0]; if (['charge', 'guard'].includes(g.intent)) { g.intent = 'attack'; g.next = null; } foeTurn(g); g.acted = 1; }
   if (!free && h.hp > 0) stunned ? say('You are stunned and lose your turn.', { me: 1 }) : heroTurn();
-  if (!free && !over && alive().length && h.hp > 0 && rnd(G) < .12) {
-    const f = pick(G, alive()), r = harm(f, RES(S.atk, f.def) * (.3 + .05 * P.lvl)); say(`${me.name} ${me.verb} ${f.name} for ${r.d}.`, { ...r.x, pet: 1 }); if (f.hp <= 0) died(f, 'pet');
+  if (!free && !over && alive().length && h.hp > 0 && (h.perks.leash || (['attack', 'skill'].includes(a.t) && rnd(G) < .14))) {
+    const f = pick(G, alive()), r = harm(f, RES(S.atk, f.def) * (.3 + .05 * P.lvl) * (h.perks.leash ? 1.4 : 1)); say(`${me.name} ${me.verb} ${f.name} for ${r.d}.`, { ...r.x, pet: 1 }); if (f.hp <= 0) died(f, 'pet');
   }
   if (!free && !over) for (const f of B.foes) { if (f.acted) { f.acted = 0; continue; } foeTurn(f); }
   G.s.multi = Math.max(G.s.multi, killed);
   if (!free && !over && h.hp > 0) {
     for (const f of alive()) for (const k of ['poison', 'burn']) if (f.st[k] > 0 && f.hp > 0) { const r = harm(f, f.max * (f.tier === 'mob' ? .1 : .035) + 1, { tick: k }); say(`${f.name} takes ${r.d} from ${k}.`, r.x); if (f.hp <= 0) died(f); }
-    if (alive().length) for (const k of ['poison', 'burn']) if (B.st[k] > 0 && h.hp > 0) { const d = Math.max(1, Math.round(S.hp * .035)); h.hp = Math.max(0, h.hp - d); B.last = k === 'poison' ? 'poison' : 'being on fire'; say(`You take ${d} from ${k}.`, { me: 1, n: d, tick: k }); }
+    if (alive().length) for (const k of ['poison', 'burn']) if (B.st[k] > 0 && h.hp > 0) { const d = Math.max(1, Math.round(S.hp * .035)); if (k === 'poison' && h.perks.toxic) { say(`Mmm. Poison. +${heal(d)} health.`, { heal: 1 }); continue; } h.hp = Math.max(0, h.hp - d); B.last = k === 'poison' ? 'poison' : 'being on fire'; say(`You take ${d} from ${k}.`, { me: 1, n: d, tick: k }); }
   }
   if (!free) for (const s of [B.st, ...B.foes.map(f => f.st)]) for (const k in s) if (k !== 'stunned' && s[k] > 0 && !(k === 'stun' && s === B.st && !stunned)) s[k]--;
   if (!free) h.mp = Math.min(S.mp, h.mp + S.regen);
 
+  if (!free && !over) { // some bosses can be beaten by leaving them alone
+    if (B.hurt) B.quiet = 0; else B.quiet++; B.hurt = 0;
+    for (const f of alive()) for (const s of SECRETS[f.name] || []) if (s.quiet && h.hp > 0 && f.hp > 0) { if (B.quiet >= s.quiet) trick(f, { ...s, n: 1 }); else if (B.quiet >= 2) say(s.step, { at: idx(f), hush: 1 }); }
+  }
+  if (h.hp <= 0 && G.extra?.includes('note') && !G.s.note) { G.s.note = 1; h.hp = Math.round(S.hp * .35); say('A note falls out of your pocket. “Get up, sweetie. Love, Mom.” You get up.', { heal: 1 }); }
   const ent = G.map.e.find(e => e.id === B.eid);
   if (h.hp <= 0) { G.dead = { by: B.last || 'the dungeon', floor: G.floor, lvl: h.lvl }; G.battle = null; ev.push({ m: 'You collapse.', end: 'dead' }); }
+  else if (over === 'peace') { G.battle = null; delete ent.foes; ev.push({ m: 'You shake on it.', end: 'peace' }); }
   else if (over) {
     G.battle = null; G.s.fled++; ent.stun = 5; ent.foes = alive(); G.map.x = G.map.px; G.map.y = G.map.py;
     ev.push({ m: 'You get away.', end: 'fled' });
@@ -484,15 +638,19 @@ export function act(G, a) {
 
 function win(G, B, ent, S, ev) {
   const f = G.floor, loot = [], M = G.map; let gold = 0, xp = 0;
-  for (const e of B.foes) { const k = { mob: 1, warden: 4, boss: 9 }[e.tier]; xp += Math.round((5 + 5 * f) * k); gold += Math.round(int(G, 3, 6) * (.6 + .5 * f) * (e.tier === 'mob' ? 1 : k * .8)); }
+  for (const e of B.foes) { const k = { mob: 1, warden: 4, npc: 3, boss: 9 }[e.tier]; xp += Math.round((5 + 5 * f) * k); gold += Math.round(int(G, 3, 6) * (.6 + .5 * f) * (e.tier === 'mob' ? 1 : k * .8)); }
   gold = Math.round(gold * (1 + S.gold / 100)); G.gold += gold;
-  M.e.splice(M.e.indexOf(ent), 1);
-  if (B.tier === 'mob') for (const _ of B.foes) if (rnd(G) < .27 + S.luck / 150) loot.push(rnd(G) < .45 ? makeGear(G) : randomUse(G));
+  M.e.splice(M.e.indexOf(ent), 1); if (M.twist === 'payday') { G.gold += gold; gold *= 2; } if (M.twist === 'restless') xp = Math.round(xp * 1.4); loot.push(...(B.gifts || []));
+  if (B.tier === 'npc') { // everybody hears about it
+    G.s.brawls++; G.lastHit = B.foes[0].name; loot.push(makeGear(G, Math.max(ent.k === 'npc' ? 1 : 2, rollRarity(G, .5))), oddFor(G)); if (ent.k === 'shop') { loot.push(...shuffle(G, M.shop.map(o => o.i)).slice(0, 3)); M.shop = []; }
+  }
+  if (B.tier === 'mob') for (const _ of B.foes) if (rnd(G) < .27 + S.luck / 150) loot.push(rnd(G) < .45 ? makeGear(G) : randomUse(G)); else if (rnd(G) < .09) loot.push(oddFor(G));
   if (B.tier === 'warden') { G.s.wardens++; loot.push(makeGear(G, Math.max(1, rollRarity(G, .3))), randomUse(G)); giveBox(G, 'silver', `Defeated the warden ${B.foes[0].name}`); }
+  if (B.trick) { G.s.tricks++; G.tricks.push(B.trick.id); giveBox(G, 'platinum', `Beat ${B.trick.foe} in a secret way`, B.trick.name); }
   if (B.tier === 'boss') { G.s.bosses++; loot.push(makeUnique(G, f), makeUse(G, 'burrito')); giveBox(G, f >= 7 ? 'platinum' : 'gold', `Defeated the boss ${B.foes[0].name}`); M.e.push({ id: G.nextId++, x: ent.x, y: ent.y, k: 'stairs' }); }
   if (G.hero.hp < S.hp * .1) G.s.close++;
-  const petUps = petGain(G, { mob: 1, warden: 3, boss: 5 }[B.tier]), names = loot.map(i => give(G, i)); G.battle = null; const ups = gainXP(G, xp);
-  ev.push({ m: 'Victory!', end: 'win', gold, xp, loot, names, ups, petUps, tier: B.tier });
+  const petUps = petGain(G, { mob: 1, warden: 3, npc: 2, boss: 5 }[B.tier]), names = loot.map(i => give(G, i)); G.battle = null; const ups = gainXP(G, xp);
+  ev.push({ m: 'Victory!', end: 'win', gold, xp, loot, names, ups, petUps, tier: B.tier, trick: B.trick });
 }
 
 /* ---------- save codes ---------- */

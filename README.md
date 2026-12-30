@@ -1,6 +1,6 @@
 # Sublevel Nine
 
-A turn-based, permadeath dungeon crawler for phones. Mom asks you to get the laundry; the dryer has no back. Nine floors run from the laundry room down through the crawlspace and Hell to the ether and whatever is folding the universe. Each has roaming mobs, two wardens, a boss on the stairs, a shopkeeper and a storyteller. Plain HTML, CSS and JavaScript with no build step or dependencies.
+A turn-based, permadeath dungeon crawler for phones. Mom asks you to get the laundry; the dryer has no back. Nine floors run from the laundry room down through the crawlspace and Hell to the ether and whatever is folding the universe. Each has roaming mobs, two wardens, a boss on the stairs, a shopkeeper, a storyteller, two passers-by and a hidden room. Every boss can also be beaten without fighting it, if you try the right strange thing. Plain HTML, CSS and JavaScript with no build step or dependencies.
 
 ## Run it
 
@@ -9,12 +9,14 @@ A turn-based, permadeath dungeon crawler for phones. Mom asks you to get the lau
     npm run sim 200  # a bot plays 200 full runs and reports deaths per floor
     CLASS=medic PET=frog npm run sim 100   # the same, for one class or pet
     node tests/ui.cjs [screenshot-folder]   # browser test on an emulated iPhone (needs Playwright)
+                   # PART=play and PART=sound run its two halves separately
 
 ## Where things are
 
 | File | What it holds |
 |---|---|
 | `js/data.js` | All content: story scenes, floors, townsfolk and their dialogue, monsters, pets and their orders, skills, classes, perks, gear, items, achievements, the Monster Book, and the score for every floor and boss |
+| `js/extras.js` | More content: odd items and what each does to each monster, secret ways to beat bosses, wandering people, strange rooms, Mom's phone calls, floor twists, the announcer, and the Sock Drawer unlocks |
 | `js/engine.js` | All rules, with no UI. Difficulty is the `TUNE` line at the top |
 | `js/sprites.js` | Pixel art, drawn as text. Townsfolk are built from hat, face and body parts |
 | `js/audio.js` | Music and sound effects, all synthesised live. No audio files |

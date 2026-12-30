@@ -1,6 +1,159 @@
 // Pixel art as text. Each row is the LEFT half (mirrored), unless the sprite is listed in FULL.
 // a main, b shade, c light, w white, k black, r red, g gold, n skin, u blue. Outlines are automatic.
 const S = {
+oddbox: `
+........
+........
+........
+........
+.bbbbbbb
+.baaaaaa
+.baaaaaa
+.baacccc
+.baaccaa
+.baacccc
+.baaaaaa
+.baaaaaa
+.bbbbbbb
+........
+........
+........`,
+oddtool: `
+................
+...........aaaa.
+..........aaaaaa
+..........aaaaaa
+..........aabaaa
+..........baaaab
+.........ccbbbb.
+........ccc.....
+.......ccc......
+......ccc.......
+.....ccc........
+....ccc.........
+...ccc..........
+...cc...........
+................
+................`,
+oddround: `
+........
+.......b
+......bb
+.......b
+.....aaa
+...aaaaa
+..aacaaa
+..accaaa
+..aaaaaa
+..aaaaaa
+..baaaaa
+...baaaa
+....bbbb
+........
+........
+........`,
+oddsock: `
+................
+.....cccccc.....
+.....aaaaaa.....
+.....cccccc.....
+.....aaaaaa.....
+.....aaaaaa.....
+.....aaaaab.....
+.....aaaaab.....
+....aaaaaab.....
+..aaaaaaaab.....
+.ccaaaaaab......
+.cccaaaab.......
+..cccbbb........
+................
+................
+................`,
+basket: `
+........
+........
+.....www
+...wwwww
+..wwuuww
+..wrrwww
+.wwrwwww
+dddddddd
+dgkwkwkw
+ddkkkkkk
+.dgdgdgd
+.ddddddd
+.dgdgdgd
+.ddddddd
+..dddddd
+........`,
+gooddrain: `
+........
+........
+........
+........
+........
+.....bbb
+...bbbbb
+..bbkkbb
+.bbkgkkb
+.bbkkkgk
+.bbkgkkk
+..bbkkkg
+...bbbbb
+.....bbb
+........
+........`,
+ironing: `
+......uu
+.....uuu
+.....u..
+....uuuu
+...uuuuu
+...wwwww
+aaaaaaaa
+.ccccccc
+.....b..
+....b...
+...b...b
+..b...b.
+.b...b..
+.b..b...
+........
+........`,
+doorway: `
+..dddddd
+.ddddddd
+.ddaaaaa
+.ddaaaaa
+.ddawwww
+.ddawrrr
+.ddawwww
+.ddaaaaa
+.ddaaaaa
+.ddagaaa
+.ddagaaa
+.ddaaaaa
+.ddaaaaa
+.ddaaaaa
+.ddddddd
+........`,
+mirrorframe: `
+.....ggg
+...ggggg
+..ggllll
+..glllww
+..gllwwl
+..gllwll
+..glllll
+..glllll
+..glllll
+..glllll
+..glllll
+..ggllll
+...ggggg
+.....ggg
+....gggg
+...ggggg`,
 hero: `
 ....kkkk
 ...kkkkk
@@ -740,6 +893,24 @@ goat: `
 // Townsfolk are layered from parts: body, then face (from row 3), then hat (from row 0). n skin, h hat or hair.
 export const PARTS = {
 body: {
+mime: `
+.....nnn
+..aacccc
+.ccaaaaa
+.aaccccc
+.nacaaaa
+.nnccccc
+...ccccc
+..cccc..`,
+boxbody: `
+.....nnn
+.aaaaaaa
+.abaaaaa
+naaacrgr
+naaacccc
+nnaaaaaa
+.abbbbbb
+..kkkk..`,
 suit: `
 .....nnn
 ..aaaaww
@@ -939,6 +1110,18 @@ cyclops: `
 ...nnnnk`,
 },
 hat: {
+beanie: `
+........
+.....hhh
+...hhhhh
+..hhhhhh
+..cccccc`,
+boxhat: `
+.......r
+...hhhhh
+..hhhhhh
+..hbhhhh
+..h.....`,
 shades: `
 ........
 ....hhhh
@@ -1098,12 +1281,13 @@ export function npc([hat, face, body]) {
   for (const [part, top] of [[PARTS.body[body], 8], [PARTS.face[face], 3], [PARTS.hat[hat], 0]]) part.trim().split('\n').forEach((l, y) => [...l].forEach((c, x) => { if (c !== '.' && g[top + y]) g[top + y][x] = c; }));
   S[id] = g.map(l => l.join('')).join('\n'); return id;
 }
-const FULL = ['goose', 'bowl', 'goat'];
+const FULL = ['goose', 'bowl', 'goat', 'oddtool', 'oddsock'];
 const BASE = { w: '#ffffff', k: '#1b1420', r: '#e8443a', g: '#ffc93c', n: '#e9b48c', u: '#4a78c0', e: '#5b9a4b', d: '#8a5a33', l: '#dff4ff', o: '#ff8a2c', h: '#5a3522' };
 const DEF = { hero: ['#ff5a4e', '#b8352f', '#ffd9b0'], goose: ['#fff', '#cfd6dc', '#fff'], goat: ['#fff', '#8a7a6a', '#d9c9b0'], frog: ['#6fbf4a', '#43802a', '#f0f3b0'], bowl: ['#fff', '#fff', '#fff'], stairs: ['#fff', '#a79bb0', '#d5cbdb'] };
 const cache = {};
 
 export function sprite(name, pal) {
+  if (!S[name]) { const [, h, f, b] = name.split('-'); name = PARTS.hat[h] && PARTS.face[f] && PARTS.body[b] ? npc([h, f, b]) : 'blob'; } // people in saved fights
   const p = pal || DEF[name] || ['#aaa', '#777', '#fff'], key = name + p;
   if (cache[key]) return cache[key];
   const rows = S[name].trim().split('\n').map(r => FULL.includes(name) ? r : r + [...r].reverse().join(''));

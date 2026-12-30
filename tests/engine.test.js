@@ -4,10 +4,11 @@ import * as E from '../js/engine.js';
 import { BESTIARY, HOW, did, ACHIEVEMENTS, MUSIC, BOSS_MUSIC, SKILL_USES, FLOORS, UNIQUES, SKILLS, CLASSES, PETS, OPENING } from '../js/data.js';
 import { SPRITES, PARTS, npc } from '../js/sprites.js';
 import { SKILL_FX, ATTACK_FX, foeFx, FX } from '../js/fx.js';
+import { ODD, REACT, SECRETS, WANDERERS, EVENTS, ODDFOES, CALLS, MEANCALL, DRAWER, TALK, TWISTS } from '../js/extras.js';
 import { run } from './sim.js';
 
 const reach = G => { const { t, x, y } = G.map, s = new Set([y * E.W + x]), q = [...s]; while (q.length) { const c = q.pop(); for (const [a, b] of E.DIRS) { const k = c + a + b * E.W; if (t[k] && !s.has(k)) { s.add(k); q.push(k); } } } return s; };
-const start = (s, c = 'bouncer', p = 'goose') => { const G = E.newGame(s); E.choose(G, p); E.choose(G, c); return G; };
+const start = (s, c = 'bouncer', p = 'goose') => { const G = E.newGame(s, { extra: ['sheet', 'bot', 'vac'] }); E.choose(G, p); E.choose(G, c); return G; };
 const force = (G, k) => { const e = G.map.e.find(e => e.k === k), d = E.DIRS.find(([a, b]) => E.at(G, e.x - a, e.y - b)); G.map.x = e.x - d[0]; G.map.y = e.y - d[1]; G.map.e = G.map.e.filter(o => o === e || o.x !== G.map.x || o.y !== G.map.y); return E.step(G, ...d); };
 
 test('content is complete', () => {
@@ -17,7 +18,7 @@ test('content is complete', () => {
   assert.equal(new Set(looks).size, 18, 'every townsperson looks different'); for (const f of FLOORS) assert.equal(f.guide.talk.length, 3);
   for (const p of Object.values(PETS)) { assert.ok(SPRITES[p.sprite]); assert.equal(Object.keys(p.orders).length, 4); } assert.deepEqual(OPENING.filter(s => s.pick).map(s => s.pick), ['pet', 'class']);
   for (const c of Object.values(CLASSES)) assert.ok(SKILLS[c.skill]);
-  for (const [k, v] of Object.entries(SPRITES)) { const r = v.trim().split('\n'); assert.ok(r.length === 16 && r.every(l => l.length === (['goose', 'bowl', 'goat'].includes(k) ? 16 : 8)), k); }
+  for (const [k, v] of Object.entries(SPRITES)) { const r = v.trim().split('\n'); assert.ok(r.length === 16 && r.every(l => l.length === (['goose', 'bowl', 'goat', 'oddtool', 'oddsock'].includes(k) ? 16 : 8)), k); }
 });
 test('every floor is fully reachable, with fixtures as obstacles', () => {
   for (let s = 1; s <= 60; s++) for (let f = 1; f <= 9; f++) {
@@ -105,7 +106,7 @@ test('nobody stands in a doorway or splits a room, on any floor, even in older s
 test('every monster has an entry, every box a reason, every attack an effect', () => {
   const names = FLOORS.flatMap(f => [...f.mobs, f.warden, f.boss]); assert.equal(new Set(names.map(m => m[0])).size, 45); for (const m of names) { assert.ok(BESTIARY[m[0]]?.length > 60, m[0]); assert.ok(FX.includes(foeFx(m[1], 'attack'))); }
   for (const a of ACHIEVEMENTS) { assert.ok(HOW[a[0]], a[0]); assert.ok(!did(a[0]).startsWith('undefined') && did(a[0]) !== HOW[a[0]], a[0]); }
-  for (const k in SKILLS) assert.ok(SKILL_FX[k], k); for (const k in CLASSES) { assert.ok(ATTACK_FX[k]); assert.ok(CLASSES[k].costume); npc(CLASSES[k].look); } assert.equal(new Set(Object.values(CLASSES).map(c => c.look + c.pal)).size, 6);
+  for (const k in SKILLS) assert.ok(SKILL_FX[k], k); for (const k in CLASSES) { assert.ok(ATTACK_FX[k]); assert.ok(CLASSES[k].costume); npc(CLASSES[k].look); } assert.equal(new Set(Object.values(CLASSES).map(c => c.look + c.pal)).size, 8);
   assert.equal(MUSIC.length, 9); assert.equal(BOSS_MUSIC.length, 9); for (const m of BOSS_MUSIC) for (const k of ['riff', 'drum', 'hook']) assert.equal(m[k].length, 16);
 });
 test('skills level up with use, and get stronger and cheaper', () => {
@@ -117,4 +118,74 @@ test('pets grow from winning, and boxes say what earned them', () => {
   const G = start(32); G.map.e = G.map.e.filter(e => e.k !== 'mob'); force(G, 'warden'); G.battle.foes = [G.battle.foes[0]]; const n = G.battle.foes[0].name; G.battle.foes[0].hp = 1; G.battle.foes[0].spd = -99; G.battle.ambush = false; const x = G.pet.xp; assert.equal(E.act(G, { t: 'attack', target: 0 }).ev.at(-1).end, 'win'); assert.equal(G.pet.xp, x + 3);
   assert.ok(G.boxes.some(b => b.how === 'Defeated the warden ' + n)); assert.ok(G.boxes.some(b => b.how === 'Defeated your first monster' && b.title));
   G.boxes = [{ tier: 'bronze', why: ACHIEVEMENTS[0][1], floor: 1 }, { tier: 'gold', why: 'Boss defeated', floor: 1 }]; E.migrate(G); assert.equal(G.boxes[0].how, did(ACHIEVEMENTS[0][0])); assert.equal(G.boxes[1].how, 'Boss defeated');
+});
+/** A fight with one named monster, on the floor it belongs to. */
+const meet = (name, seed = 40, c = 'medic', p = 'goose') => {
+  const G = start(seed, c, p), f = FLOORS.findIndex(F => [...F.mobs, F.warden, F.boss].some(m => m[0] === name)); G.floor = f + 1; E.makeFloor(G); G.map.twist = null; const F = FLOORS[f], tier = F.boss[0] === name ? 'boss' : F.warden[0] === name ? 'warden' : 'mob';
+  if (tier === 'boss') G.map.e = G.map.e.filter(e => e.k !== 'warden'); force(G, tier); if (!G.battle) throw Error('no fight with ' + name); const t = G.battle.foes[0]; Object.assign(t, { name, spr: [...F.mobs, F.warden, F.boss].find(m => m[0] === name)[1], spd: -99, atk: 1 }); G.battle.foes = [t]; G.battle.ambush = false; G.hero.hp = 9999; return [G, t];
+};
+const odd = (G, k) => { const i = ODD[k] ? E.makeOdd(G, k) : E.makeUse(G, k); G.bag.push(i); return i; };
+test('new content points at things that exist', () => {
+  const look = l => assert.ok(PARTS.hat[l[0]] && PARTS.face[l[1]] && PARTS.body[l[2]], String(l));
+  for (const o of Object.values(ODD)) assert.ok(SPRITES[o.pic[0]], o.name); for (const w of WANDERERS) look(w.look); for (const e of EVENTS) e.pic.look ? look(e.pic.look) : assert.ok(SPRITES[e.pic.spr], e.id); for (const l of Object.values(ODDFOES)) for (const m of l) assert.ok(SPRITES[m[1]], m[0]);
+  assert.deepEqual(Object.keys(SECRETS).sort(), FLOORS.map(f => f.boss[0]).sort()); for (const [b, l] of Object.entries(SECRETS)) for (const x of l) assert.ok(x.id && x.name && x.win && x.hint && ((x.n || 1) < 2 || x.step) && (x.item || x.order || x.say || x.quiet), b + ' ' + x.id);
+  for (const d of Object.values(DRAWER)) { if (d.cls) assert.ok(CLASSES[d.cls].lock); if (d.pet) assert.ok(PETS[d.pet].lock); }
+});
+test('every floor hides one room, with a boss item in it, and its wall opens', () => {
+  for (let s = 1; s <= 30; s++) for (let f = 1; f <= 9; f++) {
+    const G = start(s); G.floor = f; E.makeFloor(G); const S = G.map.secret; assert.ok(S, `seed ${s} floor ${f}`); assert.equal(G.map.t[S.y * E.W + S.x], 0); assert.ok(ODD[S.item]); assert.match(E.whereSecret(G), /^to the (north|south|east|west)/);
+    G.map.x = S.fx; G.map.y = S.fy; G.map.e = G.map.e.filter(e => e.x !== S.fx || e.y !== S.fy); assert.ok(E.step(G, S.x - S.fx, S.y - S.fy).secret); assert.equal(G.s.rooms, 1); const c = G.map.e.find(e => e.k === 'cache'); assert.ok(E.path(G, c.x, c.y, true)); assert.equal(force(G, 'cache').got[0].key, S.item); assert.equal(E.whereSecret(G), null);
+  }
+});
+test('two people and two strange rooms per floor, none in a doorway', () => {
+  for (let s = 1; s <= 40; s++) for (const f of [1, 4, 8]) { const G = start(s); G.floor = f; E.makeFloor(G); for (const k of ['npc', 'event']) assert.equal(G.map.e.filter(e => e.k === k).length, 2);
+    for (const e of G.map.e.filter(e => ['npc', 'event'].includes(e.k))) { const r = G.map.rooms.find(r => E.inRoom(r, e.x, e.y)); assert.ok(r); assert.ok(!E.DIRS.some(([a, b]) => E.at(G, e.x + a, e.y + b) && !E.inRoom(r, e.x + a, e.y + b))); } }
+});
+test('items do things to monsters: every written reaction works on ordinary ones', () => {
+  for (const F of FLOORS) for (const [name, spr] of F.mobs) for (const k in REACT) { const R = REACT[k][name] || REACT[k][spr]; if (!R || k === 'gear') continue;
+    const [G, f] = meet(name), i = odd(G, k), r = E.act(G, { t: 'give', id: i.id, target: 0 }), e = r.ev.find(e => e.react); assert.ok(e, name + ' ' + k); assert.equal(e.react, R[0]); assert.deepEqual(e.learn, [name, k, R[0]]); assert.ok(!G.bag.includes(i)); assert.ok(!/[{}]|undefined/.test(r.ev.map(e => e.m || '').join()), e.m);
+    if (['break', 'friend', 'scare'].includes(R[0])) assert.equal(r.ev.at(-1).end, 'win'); if (R[0] === 'friend') assert.equal(G.s.friends, 1); }
+});
+test('an item that does nothing is kept, and spare gear can be thrown', () => {
+  const name = FLOORS[0].mobs[0][0], [G, f] = meet(name), k = Object.keys(ODD).find(k => !REACT[k][name] && !REACT[k][f.spr]), i = odd(G, k); f.hp = f.max = 9999; assert.ok(E.act(G, { t: 'give', id: i.id, target: 0 }).ev.some(e => e.shrug)); assert.ok(G.bag.includes(i)); assert.equal(G.battle.turn, 2);
+  const g = E.makeGear(G, 2, 'weapon'); G.bag.push(g); E.act(G, { t: 'give', id: g.id, target: 0 }); assert.ok(!G.bag.includes(g)); assert.ok(E.act(G, { t: 'give', id: 98765, target: 0 }).err);
+});
+test('every boss can be beaten in every secret way', () => {
+  for (const [name, l] of Object.entries(SECRETS)) for (const x of l) {
+    const pet = x.order?.split(':')[0] || 'goose', [G, f] = meet(name, 41, 'medic', pet); G.pet.lvl = 5; f.max = f.hp = 1e5; if (x.below) f.hp = Math.floor(f.max * x.below) - 9; f.def = 1e6; let end;
+    for (let n = 0; n < 60 && !end; n++) { G.hero.hp = 9999; let a = { t: 'guard' };
+      if (x.item) a = { t: 'give', target: 0, id: odd(G, x.item === 'gear' ? 'snack' : x.item).id }; if (x.item === 'gear') { const g = E.makeGear(G, 1, 'hat'); G.bag.push(g); a.id = g.id; }
+      if (x.say) a = { t: 'talk', id: 'sec:' + x.id, target: 0 }; if (x.order) { G.pet.charge = 5; const o = x.order.split(':')[1]; a = { t: 'pet', target: 0, id: o === '*' ? Object.keys(PETS[pet].orders).find(k => PETS[pet].orders[k].fx.dmg) : o }; }
+      const r = E.act(G, a); if (r.err && /[Oo]nce/.test(r.err)) G.battle.fetched = false; else assert.ok(!r.err, `${name} ${x.id}: ${r.err}`); const q = r.ev?.at(-1); if (q?.end) end = q; }
+    assert.equal(end?.end, 'win', `${name}: ${x.id}`); assert.equal(end.trick.id, x.id); assert.equal(G.s.tricks, 1); assert.ok(G.map.e.some(e => e.k === 'stairs')); assert.ok(G.boxes.some(b => b.tier === 'platinum'));
+  }
+});
+test('talking: each monster likes one thing and hates another', () => {
+  for (const m of FLOORS.flatMap(F => F.mobs)) { const o = E.mood(m[0]); assert.ok(TALK[o.good] && TALK[o.bad] && o.good !== o.bad); }
+  const name = FLOORS[0].mobs[0][0], [G, f] = meet(name), o = E.mood(name); f.hp = f.max = 500; E.act(G, { t: 'talk', id: o.good, target: 0 }); assert.equal(E.act(G, { t: 'talk', id: o.good, target: 0 }).ev.at(-1).end, 'win'); assert.equal(G.s.friends, 1);
+  const [H, g] = meet(name), a = g.atk = 100; E.act(H, { t: 'talk', id: o.bad, target: 0 }); assert.ok(g.atk > a);
+});
+test('levels are shown and rise with depth', () => {
+  let last = 0; for (let f = 1; f <= 9; f++) { const G = start(50); G.floor = f; E.makeFloor(G); const l = k => G.map.e.find(e => e.k === k).foes[0].lvl; for (const e of G.map.e) for (const x of e.foes || []) assert.ok(Number.isInteger(x.lvl) && x.lvl > 0); assert.ok(l('boss') > last && l('boss') > l('mob') - 1); last = l('boss'); }
+});
+test('people can be fought, run from, and made up with, and it raises prices', () => {
+  const G = start(51); G.map.twist = null; const e = G.map.e.find(e => e.k === 'shop'), p = G.map.shop.length; assert.ok(E.pickFight(G, e)); assert.equal(G.battle.tier, 'npc'); assert.ok(E.fleeChance(G) > 0); const f = G.battle.foes[0]; f.hp = 1; f.spd = -99; f.def = 0; G.hero.hp = 9999;
+  let r; for (let i = 0; i < 9 && G.battle; i++) r = E.act(G, { t: 'attack', target: 0 }); assert.equal(r.ev.at(-1).end, 'win'); assert.equal(G.map.shop.length, 0); assert.ok(p > 0); assert.ok(!G.map.e.includes(e)); assert.equal(G.s.brawls, 1); assert.equal(E.nextCall(G), -1); assert.ok(E.callOf(G, -1).text.includes(f.name));
+  const w = G.map.e.find(e => e.k === 'npc'); G.pending = []; assert.ok(E.pickFight(G, w)); for (let i = 0; i < 40 && G.battle; i++) { G.hero.hp = 9999; r = E.act(G, { t: 'talk', id: 'sorry', target: 0 }); } assert.equal(r.ev.at(-1).end, 'peace'); assert.ok(G.map.e.includes(w)); assert.ok(E.valid(JSON.parse(JSON.stringify(G)))); assert.ok(E.decode(E.encode(G)));
+});
+test('every strange room and phone call resolves, whatever you pick', () => {
+  for (const [v, opts] of [...EVENTS.map(v => [v, v.opts]), ...[...CALLS, MEANCALL].map(c => [null, c.opts])]) for (const o of opts) for (let s = 1; s < 12; s++) {
+    const G = start(s); G.pending = []; G.gold = 999; let e; if (v) { e = G.map.e.find(e => e.k === 'event'); e.ev = v.id; } const r = E.decide(G, o, e); assert.ok(r.say); assert.ok(!/undefined|NaN|[{}]/.test(r.say + r.notes.join() + r.got.map(i => i.name).join()), v?.id); assert.ok(G.hero.hp >= 1 && G.gold >= 0); if (r.fight) assert.ok(G.battle); else if (e) assert.ok(!G.map.e.includes(e)); assert.ok(E.decode(E.encode(G)), 'still saves');
+  }
+  const G = start(1); G.gold = 0; const paid = EVENTS.flatMap(v => v.opts).find(o => o.need); assert.equal(E.decide(G, paid, G.map.e.find(e => e.k === 'event')), null);
+});
+test('scary stairs, twists, unlocks and daily runs', () => {
+  const G = start(52), H = JSON.parse(JSON.stringify(G)); for (const [g, hard] of [[G, false], [H, true]]) { g.map.e.push({ id: 9999, k: 'stairs', x: 1, y: 1 }); g.map.e = g.map.e.filter(e => e.k !== 'boss'); E.descend(g, hard); } const lv = g => g.map.e.find(e => e.k === 'boss').foes[0]; assert.ok(H.map.hard && !G.map.hard); assert.equal(lv(H).lvl, lv(G).lvl + 2); assert.equal(H.s.hard, 1); assert.ok(TWISTS[G.map.twist]);
+  const plain = E.newGame(1); assert.ok(!plain.pending[0].o.includes('vacuum') && !plain.pending[1].o.includes('ghost')); const all = E.newGame(1, { extra: Object.keys(DRAWER) }); assert.ok(all.pending[0].o.includes('vacuum') && all.pending[1].o.includes('robot') && all.pending[1].o.includes('ghost')); assert.ok(all.bag.length > plain.bag.length);
+  assert.equal(JSON.stringify(E.newGame(7, { daily: '2026-1-1' })), JSON.stringify(E.newGame(7, { daily: '2026-1-1' }))); assert.ok(E.socks(plain) >= 1 && E.score(plain) > 0);
+  const N = start(53); N.extra = ['note']; force(N, 'mob'); N.hero.hp = 1; N.battle.foes[0].hp = 9999; N.battle.foes[0].atk = 999; for (let i = 0; i < 9 && !N.s.note; i++) E.act(N, { t: 'attack', target: 0 }); assert.ok(N.s.note && !N.dead);
+});
+test('rule perks change the rules', () => {
+  const [G] = meet(FLOORS[0].mobs[0][0]); G.hero.perks.leash = 1; assert.ok(E.act(G, { t: 'guard' }).err); G.hero.hp = 20; G.battle.foes[0].hp = 9999; G.hero.perks.toxic = 1; G.battle.st = { poison: 3 }; G.battle.foes[0].st.stun = 3; E.act(G, { t: 'attack', target: 0 }); assert.ok(G.hero.hp > 20);
+  const a = start(54), b = E.stats(a); a.hero.perks.glass = 1; const c = E.stats(a); assert.ok(c.atk > b.atk && c.hp < b.hp);
 });
