@@ -1,0 +1,53 @@
+// Plays whole runs with a sensible-but-not-brilliant bot, for balance tuning: node tests/sim.js [runs]
+import * as E from '../js/engine.js';
+import { SKILLS, CONSUMABLES } from '../js/data.js';
+import { pathToFileURL } from 'node:url';
+
+const score = i => i ? Object.entries(i.mods).reduce((t, [k, v]) => t + v * ({ atk: 2, def: 1.8, hp: .35, crit: .6, steal: 1.2, spd: .5, mp: .4, regen: 3, burn: .3, thorns: .2, luck: .3, gold: .05 }[k] || 0), 0) : 0;
+const count = (G, k) => G.bag.filter(i => i.key === k).length;
+function tidy(G) {
+  while (G.boxes.length) E.openBox(G, 0);
+  for (const i of [...G.bag]) if (i.kind === 'gear' && score(i) > score(G.hero.gear[i.slot])) E.equip(G, i.id);
+  for (const i of G.bag.filter(i => i.key === 'manual')) E.useItem(G, i.id);
+  while (G.pending.length) { const o = G.pending[0].o, pref = ['bouncer', 'pyro', 'medic', 'juggler', 'hedge', 'mean', 'thick', 'beef', 'leech', 'sharp', 'goose', 'hydrate']; E.choose(G, pref.find(p => o.includes(p)) || o[0]); }
+}
+function heal(G, to = .6) { for (const k of ['snack', 'burrito']) while (G.hero.hp < E.stats(G).hp * to) { const i = G.bag.find(i => i.key === k); if (!i) break; E.useItem(G, i.id); } }
+export function fight(G) {
+  for (let n = 0; G.battle && !G.dead; n++) {
+    if (n > 400) throw Error('endless battle');
+    const B = G.battle, S = E.stats(G), h = G.hero, alive = B.foes.map((f, i) => [f, i]).filter(([f]) => f.hp > 0), target = alive.sort((a, b) => a[0].hp - b[0].hp)[0][1];
+    const inc = alive.reduce((t, [f]) => t + E.forecast(G, f), 0), slam = alive.some(([f]) => f.intent === 'slam');
+    let a = { t: 'attack', target };
+    const food = G.bag.find(i => i.key === 'burrito') || G.bag.find(i => i.key === 'snack'), can = k => h.skills.includes(k) && h.mp >= SKILLS[k].mp;
+    const best = h.skills.filter(k => can(k) && SKILLS[k].mult).map(k => [k, SKILLS[k].mult * (SKILLS[k].hits || 1) * (SKILLS[k].all ? alive.length : 1)]).sort((x, y) => y[1] - x[1])[0];
+    if (best && best[1] > 1.2) a = { t: 'skill', id: best[0], target };
+    if (B.tier !== 'mob' && alive.length && G.bag.some(i => i.key === 'bomb')) a = { t: 'item', id: G.bag.find(i => i.key === 'bomb').id };
+    if (h.hp < Math.max(S.hp * .35, inc * 1.2)) { if (can('triage')) a = { t: 'skill', id: 'triage' }; else if (can('bandage')) a = { t: 'skill', id: 'bandage' }; else if (food) a = { t: 'item', id: food.id }; else if (B.tier === 'mob' && h.hp < S.hp * .2) a = { t: 'flee' }; }
+    if (slam) a = { t: 'guard' };
+    const r = E.act(G, a); if (r.err) throw Error(r.err + JSON.stringify(a));
+  }
+}
+const goTo = (G, e) => { for (let k = 0; k < 300; k++) { if (G.battle) { fight(G); if (G.dead) return; tidy(G); } if (!G.map.e.includes(e)) return; const p = E.path(G, e.x, e.y, true); if (!p) return E.step(G, 0, 0); const r = E.step(G, p[0][0] - G.map.x, p[0][1] - G.map.y); if (r.open || r.msg) return r; if (G.battle) { fight(G); if (G.dead) return; tidy(G); } } };
+export function run(seed, maxFloor = 9) {
+  const G = E.newGame(seed), log = [];
+  for (let guard = 0; !G.dead && !G.won; guard++) {
+    if (guard > 2000) throw Error('stuck on floor ' + G.floor + ' seed ' + seed);
+    tidy(G); const f = G.floor, M = G.map, S = E.stats(G), near = k => M.e.filter(e => e.k === k).map(e => [e, E.path(G, e.x, e.y, true)?.length ?? 999]).sort((a, b) => a[1] - b[1])[0]?.[0];
+    const shopping = () => { const s = near('shop'); goTo(G, s); if (G.dead) return; for (const i of [...G.bag]) if (i.kind === 'gear') E.sell(G, i.id);
+      for (const want of ['gear', 'use']) for (let n = M.shop.length - 1; n >= 0; n--) { const o = M.shop[n]; if (o && G.gold >= o.p && (want === 'gear' ? o.i.kind === 'gear' && score(o.i) > score(G.hero.gear[o.i.slot]) * 1.1 : ['snack', 'burrito', 'manual'].includes(o.i.key))) E.buy(G, n); } tidy(G); };
+    heal(G, .5);
+    if (G.hero.hp < S.hp * .45 && M.bed) { goTo(G, near('bed')); if (!G.dead) E.rest(G); continue; }
+    const t = near('chest') || near('mob') || near('warden');
+    if (t) { goTo(G, t); continue; }
+    if (near('boss')) { shopping(); if (G.dead) break; if (M.bed) { goTo(G, near('bed')); if (!G.dead) E.rest(G); } heal(G, .85); if (!G.dead) goTo(G, near('boss')); continue; }
+    log.push({ f, lvl: G.hero.lvl, gold: G.gold }); goTo(G, near('stairs')); E.descend(G); if (G.floor > maxFloor) break;
+  }
+  return { G, log };
+}
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (process.env.TUNE) Object.assign(E.TUNE, JSON.parse(process.env.TUNE));
+  const n = +process.argv[2] || 120, d = Array(11).fill(0), by = {}, lv = {}; let wins = 0;
+  for (let i = 0; i < n; i++) { const { G, log } = run(i * 7919 + 1); for (const l of log) (lv[l.f] ||= []).push(l.lvl); if (G.won) wins++; else { d[G.dead.floor]++; const k = G.dead.floor + ' ' + G.dead.by; by[k] = (by[k] || 0) + 1; } }
+  let left = n; for (let f = 1; f <= 9; f++) { console.log(`floor ${f}: reached ${left}, died ${d[f]} (${(100 * d[f] / left || 0).toFixed(0)}%), avg level leaving ${(lv[f]?.reduce((a, b) => a + b, 0) / lv[f]?.length || 0).toFixed(1)}`); left -= d[f]; }
+  console.log('wins', wins, '/', n); console.log(Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 10));
+}

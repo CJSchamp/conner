@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sublevel Nine</title>
+<meta name="claude:search" content="Sublevel Nine is a turn-based pixel-art dungeon crawler RPG for phones. The player explores nine themed underground floors, fights mobs, wardens and bosses, opens achievement loot boxes, and buys, sells and trades with shopkeepers. Death ends the run. Also known as a roguelike, a permadeath RPG or a dungeon game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sublevel 9">
+<meta name="theme-color" content="#241726">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="app">
+  <section id="title" hidden></section>
+  <section id="game" hidden>
+    <header id="hud"></header>
+    <div id="stage">
+      <canvas id="map" aria-label="Dungeon map. Tap a tile to walk there."></canvas>
+      <div id="battle" hidden></div>
+    </div>
+    <p id="log" aria-live="polite"></p>
+    <footer id="controls"></footer>
+  </section>
+</main>
+<div id="toasts" aria-live="polite"></div>
+<div id="sheet" role="dialog" aria-modal="true" hidden></div>
+<script type="module" src="js/ui.js"></script>
+</body>
+</html>

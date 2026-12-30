@@ -1,0 +1,10 @@
+{
+  "name": "sublevel-nine",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test tests/engine.test.js",
+    "sim": "node tests/sim.js"
+  }
+}
