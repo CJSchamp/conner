@@ -44,7 +44,7 @@ const EVENTS = {
   hum: (t, o) => many(5, .5, (d, i) => tone(t + d, hz(62 + [0, 3, 7, 6, 3][i]), .6, { v: .045, a: .12, vib: 4, ...o })),
   bell: (t, o) => [1, 2.01, 2.76, 5.4].forEach((k, i) => tone(t, 147 * k, 3.2 / (i + 1), { v: .09 / (i + 1), ...o })),
   rattle: (t, o) => many(8, .055, d => tone(t + d, R(700, 1300), .035, { type: 'square', v: .04, ...o })),
-  whisper: (t, o) => many(6, .19, d => hiss(t + d, R(.09, .2), { f: R(1800, 4200), q: 3, v: .08, a: .03, ...o })),
+  whisper: (t, o) => many(6, .19, d => hiss(t + d, R(.09, .2), { f: R(1800, 4200), q: 3, v: .11, a: .03, ...o })),
   ding: (t, o) => [1318, 1046].forEach((f, i) => tone(t + i * .35, f, 1, { v: .07, ...o })),
   chuckle: (t, o) => many(5, .17, (d, i) => tone(t + d, 130 - i * 9, .13, { type: 'sawtooth', to: 85, v: .09, cut: 700, ...o })),
   wail: (t, o) => tone(t, 520, 2.2, { to: 260, v: .06, a: .6, vib: 14, rate: 6, type: 'triangle', ...o }),
@@ -178,6 +178,7 @@ export const sfx = {
   die: S(t => { chord(t, [64, 62, 60, 56, 52], .28, { type: 'triangle', v: .13, d: .9, wet: .6 }); tone(t + 1.3, 60, 2, { to: 28, type: 'sawtooth', v: .22, cut: 300 }); }), foeDie: S(t => { tone(t, 330, .5, { to: 45, type: 'square', v: .11, cut: 1500 }); hiss(t + .1, .4, { f: 1200, to: 150, v: .16 }); }),
   crit: S(t => { tone(t, 1600, .2, { to: 2400, type: 'triangle', v: .1 }); tone(t, 120, .22, { to: 40, v: .32 }); }), warn: S(t => { tone(t, 82, .7, { to: 185, type: 'sawtooth', v: .2, a: .3, cut: 800 }); hiss(t, .7, { f: 200, to: 1500, v: .1, a: .5 }); }),
   miss: S(t => hiss(t, .16, { f: 1100, to: 2900, v: .1, a: .05 })), pet: S((t, [a, b]) => { tone(t, a, .13, { to: (a + b) / 2, type: 'sawtooth', v: .11, cut: 3000 }); tone(t + .14, (a + b) / 2, .18, { to: b, type: 'sawtooth', v: .11, cut: 3000 }); }),
+  note: S((t, n) => tone(t, hz([64, 67, 71, 74][n]), .42, { type: 'triangle', v: .2, a: .01, wet: .35 })), splash: S(t => { hiss(t, .35, { f: 1400, to: 500, v: .28 }); tone(t, 420, .18, { to: 140, v: .14 }); }),
   ring: S(t => many(2, 1.1, d => many(14, .045, (e, i) => tone(t + d + e, i % 2 ? 1180 : 940, .05, { type: 'square', v: .06, cut: 3500 })))), found: S(t => { HITS.rocks(t); chord(t + .5, [67, 71, 74, 79, 83], .1, { type: 'triangle', v: .1, d: .6, wet: .5 }); }),
   hit: S((t, name) => (HITS[name] || HITS.slash)(t)), voice: S((t, spr, tier) => (VOICES[spr] || VOICES[spr.startsWith('npc') || spr === 'hero' ? 'lord' : 'blob'])(t, { warden: .75, boss: .55 }[tier] || 1)), event: S((t, name) => EVENTS[name]?.(t, { wet: .5 })), step: S(t => hiss(t, .03, { f: 320, v: .05, kind: 'lowpass' })),
 };

@@ -9,7 +9,7 @@ A turn-based, permadeath dungeon crawler for phones. Mom asks you to get the lau
     npm run sim 200  # a bot plays 200 full runs and reports deaths per floor
     CLASS=medic PET=frog npm run sim 100   # the same, for one class or pet
     node tests/ui.cjs [screenshot-folder]   # browser test on an emulated iPhone (needs Playwright)
-                   # PART=play and PART=sound run its two halves separately
+                   # PART=play, sound, games, rooms or allies runs one part
 
 ## Where things are
 
@@ -17,6 +17,9 @@ A turn-based, permadeath dungeon crawler for phones. Mom asks you to get the lau
 |---|---|
 | `js/data.js` | All content: story scenes, floors, townsfolk and their dialogue, monsters, pets and their orders, skills, classes, perks, gear, items, achievements, the Monster Book, and the score for every floor and boss |
 | `js/extras.js` | More content: odd items and what each does to each monster, secret ways to beat bosses, wandering people, strange rooms, Mom's phone calls, floor twists, the announcer, and the Sock Drawer unlocks |
+| `js/games.js` | Mini games and puzzles: hosts, rules, the checkers opponent, escape rooms and prizes |
+| `js/arcade.js` | The mini games on screen |
+| `js/allies.js` | People who can join you, what they want first, and how they leave |
 | `js/engine.js` | All rules, with no UI. Difficulty is the `TUNE` line at the top |
 | `js/sprites.js` | Pixel art, drawn as text. Townsfolk are built from hat, face and body parts |
 | `js/audio.js` | Music and sound effects, all synthesised live. No audio files |

@@ -17,10 +17,29 @@ export const ODD = {
   pen: { name: 'Red Pen', desc: 'For corrections. It has never once been wrong.', pic: ['oddtool', ['#e8443a', '#9c2a26', '#e8443a']] },
   photo: { name: 'Family Photo', desc: 'Everyone is smiling except one person nobody can name.', pic: ['oddbox', ['#e9d3a0', '#a5793f', '#7ec8f0']] },
   cheese: { name: 'Powerful Cheese', desc: 'It is not looking at you. It just smells that way.', pic: ['oddbox', ['#ffd166', '#c4912a', '#fff3b0']] },
+  // Prizes and catches that are no use at all. Almost. A few monsters feel strongly about them.
+  boot: { junk: 1, name: 'Wet Boot', desc: 'Left foot. Full of water. Not your size.', pic: ['oddboot', ['#7a5a40', '#4d3826', '#a9854f']] },
+  can: { junk: 1, name: 'Empty Can', desc: 'Contains air, and regret.', pic: ['can', ['#b8c0c8', '#7d858e', '#e8443a']] },
+  plate: { junk: 1, name: 'License Plate', desc: 'OHIO. It says “L8 4 LNDRY.”', pic: ['oddbox', ['#e8ecf2', '#7d8fb0', '#4a78c0']] },
+  homework: { junk: 1, name: 'Soggy Homework', desc: 'Long division. Somebody gave up halfway and drew a horse.', pic: ['oddbox', ['#f4f0e6', '#b8b09a', '#e8443a']] },
+  spoon: { junk: 1, name: 'Bent Spoon', desc: 'Bent by the power of the mind, or a drawer.', pic: ['oddtool', ['#dfe5ea', '#9aa3ad', '#c3cad0']] },
+  trophy: { junk: 1, name: 'Participation Trophy', desc: 'It says “YOU WERE THERE.”', pic: ['cup', ['#d9b98a', '#a9854f', '#fff']] },
+  coupon: { junk: 1, name: 'Expired Coupon', desc: 'Ten cents off. Expired 1987. You will ask anyway.', pic: ['oddbox', ['#ffd9e0', '#c97a8a', '#5fbf5a']] },
+  rock: { junk: 1, name: 'Rock With a Face', desc: 'You drew the face. You will never leave him. His name is Greg.', pic: ['oddround', ['#9aa0a8', '#666c75', '#1b1420']] },
+  feather: { junk: 1, name: 'Suspicious Feather', desc: 'It is still warm.', pic: ['oddtool', ['#c9d2e3', '#8f9bb3', '#f4f0e6']] },
+  fuse: { junk: 1, name: 'Blown Fuse', desc: 'It blew. You were near it at the time. Nobody saw.', pic: ['can', ['#4a4d56', '#2b2d33', '#ffd166']] },
+  key: { junk: 1, name: 'Key to Nothing', desc: 'You have tried it on everything. You will keep trying.', pic: ['oddtool', ['#ffd166', '#c4912a', '#ffd166']] },
+  ball: { junk: 1, name: 'The Little Red Ball', desc: 'From the cup game. It was up his sleeve.', pic: ['oddround', ['#e8443a', '#9c2a26', '#ffb0a0']] },
 };
 // What an item does to a kind of creature, by sprite, or by name for exceptions.
 // break: ruins it. friend: it leaves happy. scare: it runs. sleep: it misses turns. charm: it hits its friends. grow: you have made this worse, but it will drop more.
 export const REACT = {
+  boot: { 'Gutter Toad': ['friend', '{n} climbs into the boot. {n} has been looking for a place in this area for YEARS.'], golem: ['grow', '{n} puts the boot on. {n} is now taller, and very pleased.'] },
+  homework: { 'Pitchfork Imp': ['sleep', '{n} starts correcting your long division. This will take a while.'], imp: ['scare', '{n} sees homework and remembers it has some of its own, due today.'] },
+  coupon: { 'Unpaid Soul': ['friend', '{n} reads the coupon. Ten cents off. That was EXACTLY what it owed. It is free.'] },
+  rock: { 'Very Small God': ['friend', '{n} looks at Greg. Greg looks at {n}. “Finally,” says {n}, “a follower.” They leave together.'], crab: ['charm', '{n} thinks Greg is another crab, and is showing off.'] },
+  feather: { bat: ['scare', '{n} sees the feather and thinks a much bigger bird was here first.'] },
+  ball: { rat: ['friend', '{n} chases the ball down the hall and does not come back. You hear tiny happy noises.'] },
   brick: { machine: ['break', 'You put the brick in the drum and close the door. CLUNK. CLUNK. CLUNK. {n} shakes itself to pieces.'], crab: ['break', 'You drop the brick on the can. The can loses.'], beetle: ['break', 'Crunch. You apologize to the brick.'], golem: ['grow', '{n} adds the brick to itself, delighted. There is now more {n}.'], skeleton: ['break', '{n} catches the brick with a hand it needed.'], seraph: ['sleep', '{n} stares at the brick. It has never seen anything so finished.'], star: ['grow', '{n} eats the brick. It is a rocky planet now.'] },
   magnet: { knight: ['break', 'CLANG. {n} is now a permanent part of a pipe.'], machine: ['sleep', 'The magnet scrambles its settings. {n} is stuck on Delicate.'], crab: ['sleep', '{n} sticks to the floor and pretends it meant to.'], beetle: ['scare', '{n} feels its nails moving on their own and leaves very quickly.'], golem: ['charm', 'The magnet swings one enormous arm the wrong way.'], serpent: ['sleep', 'You have reversed its poles. {n} swims in place.'], eye: ['sleep', 'It cannot look away from the lobster.'] },
   plunger: { octopus: ['break', 'Eight suckers meet one bigger sucker. It is no contest.'], eye: ['break', 'POP. You would rather not talk about it.'], blob: ['break', 'Two good pumps and {n} goes down the nearest drain.'], toad: ['scare', '{n} takes the plunger personally and leaves.'], serpent: ['sleep', 'The plunger is on its face. {n} needs a moment.'], doll: ['charm', '{n} thinks it is a hat. {n} looks incredible and stops paying attention to its aim.'] },
@@ -214,6 +233,8 @@ export const TWISTS = {
 
 /* ---------- the voice in the ceiling ---------- */
 export const INTERCOM = {
+  zap: ['That is not allowed. Is that allowed? We are checking.', 'We would like everyone to know that we paid for that monster.'],
+  slip: ['Clean-up on every aisle.', 'There was a SIGN. There was a sign RIGHT THERE.', 'And that is why we have the wet floor meeting.'],
   low: ['Our youngest visitor is leaking. Clean up, hallway.', 'You are at “technically fine.” Would you like a pamphlet?', 'We have started a small betting pool. Please do not look at the odds.'],
   big: ['Oh! Oh, that was unnecessary. Do it again.', 'The review board has asked us to describe that hit. We used the word “moist.”'],
   flee: ['And there they go. Lovely running form.', 'Bravely, tactically, and at top speed.'],
