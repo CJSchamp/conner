@@ -1,6 +1,6 @@
 // Plays whole runs with a sensible-but-not-brilliant bot, for balance tuning: node tests/sim.js [runs]
 import * as E from '../js/engine.js';
-import { SKILLS, CLASSES, PETS } from '../js/data.js';
+import { CLASSES, PETS } from '../js/data.js';
 import { pathToFileURL } from 'node:url';
 
 const score = E.power;
@@ -19,8 +19,8 @@ export function fight(G) {
     const B = G.battle, S = E.stats(G), h = G.hero, alive = B.foes.map((f, i) => [f, i]).filter(([f]) => f.hp > 0), target = alive.sort((a, b) => a[0].hp - b[0].hp)[0][1];
     const inc = alive.reduce((t, [f]) => t + E.forecast(G, f), 0), slam = alive.some(([f]) => f.intent === 'slam');
     let a = { t: 'attack', target };
-    const food = G.bag.find(i => i.key === 'burrito') || G.bag.find(i => i.key === 'snack'), can = k => h.skills.includes(k) && h.mp >= SKILLS[k].mp;
-    const best = h.skills.filter(k => can(k) && SKILLS[k].mult).map(k => [k, SKILLS[k].mult * (SKILLS[k].hits || 1) * (SKILLS[k].all ? alive.length : 1)]).sort((x, y) => y[1] - x[1])[0];
+    const food = G.bag.find(i => i.key === 'burrito') || G.bag.find(i => i.key === 'snack'), can = k => h.skills.includes(k) && h.mp >= E.skill(G, k).mp;
+    const best = h.skills.filter(k => can(k) && E.skill(G, k).mult).map(k => [k, E.skill(G, k).mult * (E.skill(G, k).hits || 1) * (E.skill(G, k).all ? alive.length : 1)]).sort((x, y) => y[1] - x[1])[0];
     if (best && best[1] > 1.2) a = { t: 'skill', id: best[0], target };
     if (B.tier !== 'mob' && alive.length && G.bag.some(i => i.key === 'bomb')) a = { t: 'item', id: G.bag.find(i => i.key === 'bomb').id };
     if (h.hp < Math.max(S.hp * .35, inc * 1.2)) { if (can('triage')) a = { t: 'skill', id: 'triage' }; else if (can('bandage')) a = { t: 'skill', id: 'bandage' }; else if (food) a = { t: 'item', id: food.id }; else if (B.tier === 'mob' && h.hp < S.hp * .2) a = { t: 'flee' }; }

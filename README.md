@@ -14,10 +14,12 @@ A turn-based, permadeath dungeon crawler for phones. Mom asks you to get the lau
 
 | File | What it holds |
 |---|---|
-| `js/data.js` | All content: story scenes, floors, townsfolk and their dialogue, monsters, pets and their orders, skills, classes, perks, gear, items, achievements |
+| `js/data.js` | All content: story scenes, floors, townsfolk and their dialogue, monsters, pets and their orders, skills, classes, perks, gear, items, achievements, the Monster Book, and the score for every floor and boss |
 | `js/engine.js` | All rules, with no UI. Difficulty is the `TUNE` line at the top |
 | `js/sprites.js` | Pixel art, drawn as text. Townsfolk are built from hat, face and body parts |
-| `js/ui.js` | Screens, map drawing, controls, sound, saving |
+| `js/audio.js` | Music and sound effects, all synthesised live. No audio files |
+| `js/fx.js` | Attack animations, and which attack uses which |
+| `js/ui.js` | Screens, story scenes, map drawing, controls, saving |
 
 A run is one plain JSON object. When its shape changes, extend `migrate()` in `js/engine.js` so existing saves keep working. Bumping `VERSION` discards old saves, so keep that for changes that cannot be converted.
 

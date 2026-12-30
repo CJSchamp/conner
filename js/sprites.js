@@ -740,6 +740,51 @@ goat: `
 // Townsfolk are layered from parts: body, then face (from row 3), then hat (from row 0). n skin, h hat or hair.
 export const PARTS = {
 body: {
+suit: `
+.....nnn
+..aaaaww
+.aaaaawk
+.aabaakk
+.nabaaaa
+.nnbaaaa
+...bbbbb
+..kkkk..`,
+tie: `
+.....nnn
+..aaaacc
+.aaaaacc
+.aabaaac
+.nabaaac
+.nnbaaac
+...uuuuu
+..kkkk..`,
+motley: `
+.....ccc
+..aaacca
+.aaaabbb
+.aabbbbb
+.nabbaaa
+.nnaaacc
+...bbbbb
+..cccc..`,
+scrubs: `
+.....nnn
+..aaaaan
+.aaaaaaa
+.aabaacc
+.nabaaac
+.nnbaaaa
+..aaaaaa
+..kkkk..`,
+sack: `
+.....nnn
+..aaaaaa
+.aabaaaa
+.naaaacc
+.naaaacb
+.nnaaacc
+..aababa
+..nnn...`,
 apron: `
 .....nnn
 ..aaaccc
@@ -894,6 +939,45 @@ cyclops: `
 ...nnnnk`,
 },
 hat: {
+shades: `
+........
+....hhhh
+...hhhhh
+...hnnnn
+...n....
+...kkkkk
+...nkkkn`,
+wizard: `
+.......h
+......hh
+.....hhh
+....hchh
+.hhhhhhh`,
+flame: `
+....h..g
+..h.hhhg
+..hhhggg
+...hhhgg
+...h....`,
+jester: `
+.c...a..
+.aa.aaab
+..aaaabb
+..aaabbb
+...ccccc`,
+medcap: `
+........
+...hhhrr
+...hhhhr
+...hhhhh
+...kk...`,
+goblin: `
+........
+...hhhhh
+...hhhhh
+n..hhhhh
+nnnh....
+.nnn....`,
 curlers: `
 ...hh.hh
 ..hhchhc

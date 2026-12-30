@@ -130,6 +130,8 @@ export const FLOORS = [
       ['How do we stop it?', 'It can fold stars. It can fold time. There is one thing in the universe it has never managed to fold, and it is in our laundry. Go get the fitted sheet.']] } },
 ];
 
+// Total uses needed for skill levels 1 to 5.
+export const SKILL_USES = [0, 10, 30, 60, 100];
 // Skill: mult is damage relative to a basic attack. st: [status, chance, turns]
 export const SKILLS = {
   haymaker: { name: 'Haymaker', mp: 4, mult: 1.8, desc: 'One big swing at one enemy.' },
@@ -152,14 +154,14 @@ export const SKILLS = {
   pocket: { name: 'Five Finger Discount', mp: 5, mult: 1.5, gold: 1, desc: 'Hit one enemy and shake out gold.' },
 };
 
-// mods apply from level 1, grow is added every level after that. pal is the shirt colour.
+// mods apply from level 1, grow is added every level after that. look and pal are the costume.
 export const CLASSES = {
-  bouncer: { name: 'Bouncer', desc: 'Tough and slow. Hits back when hit. Good first pick.', mods: { hp: 10, def: 2, thorns: 12 }, grow: { hp: 1.8, def: .35 }, skill: 'bouncer', weapon: 'Velvet Rope Post', pal: ['#4a4a5e', '#2e2e40', '#fff'] },
-  hedge: { name: 'Hedge Wizard', desc: 'Skills hit every enemy, with juice to spare.', mods: { mp: 6, regen: 1, atk: 1 }, grow: { mp: 1, atk: .55, hp: .8 }, skill: 'hedge', weapon: 'Enchanted Pruner', pal: ['#5b9a4b', '#3a6a30', '#fff'] },
-  pyro: { name: 'Pyro-Accountant', desc: 'Big single hits that keep burning.', mods: { atk: 2, burn: 15 }, grow: { atk: .5, burn: .8, hp: .5 }, skill: 'itemize', weapon: 'Flammable Ledger', pal: ['#ff8a3c', '#c04a16', '#fff'] },
-  juggler: { name: 'Knife Juggler', desc: 'Fast, dodgy, lots of critical hits.', mods: { spd: 4, crit: 10, atk: 1 }, grow: { spd: .4, atk: .25, crit: .3 }, skill: 'juggle', weapon: 'Three Butter Knives', pal: ['#c04fb0', '#803078', '#fff'] },
-  medic: { name: 'Hall Medic', desc: 'Heals mid-fight and drains health from hits.', mods: { hp: 6, mp: 4, steal: 4 }, grow: { hp: .9, mp: .4, steal: .08 }, skill: 'triage', weapon: 'Expired Defibrillator', pal: ['#f4f0e6', '#b8b09a', '#fff'] },
-  goblin: { name: 'Loot Goblin', desc: 'More gold and better drops. Harder start.', mods: { luck: 10, gold: 40, atk: 1 }, grow: { luck: .6, atk: .5, hp: .8 }, skill: 'pocket', weapon: 'Someone’s Umbrella', pal: ['#e0b23c', '#977016', '#fff'] },
+  bouncer: { name: 'Bouncer', desc: 'Tough and slow. Hits back when hit. Good first pick.', mods: { hp: 10, def: 2, thorns: 12 }, grow: { hp: 1.8, def: .35 }, skill: 'bouncer', weapon: 'Velvet Rope Post', look: ['shades', 'human', 'suit'], pal: ['#2f2f3d', '#1d1d28', '#fff', '#e9b48c', '#1b1420'], costume: 'Dad’s sunglasses and a very serious black suit.' },
+  hedge: { name: 'Hedge Wizard', desc: 'Skills hit every enemy, with juice to spare.', mods: { mp: 6, regen: 1, atk: 1 }, grow: { mp: 1, atk: .55, hp: .8 }, skill: 'hedge', weapon: 'Enchanted Pruner', look: ['wizard', 'human', 'robe'], pal: ['#5b9a4b', '#3a6a30', '#ffd166', '#e9b48c', '#3a6a30'], costume: 'A pointy hat and a bathrobe covered in leaves.' },
+  pyro: { name: 'Pyro-Accountant', desc: 'Big single hits that keep burning.', mods: { atk: 2, burn: 15 }, grow: { atk: .5, burn: .8, hp: .5 }, skill: 'itemize', weapon: 'Flammable Ledger', look: ['flame', 'glasses', 'tie'], pal: ['#f4f0e6', '#b8b09a', '#d8334a', '#e9b48c', '#ff8a2c'], costume: 'Office shirt, red tie, and hair gelled into flames.' },
+  juggler: { name: 'Knife Juggler', desc: 'Fast, dodgy, lots of critical hits.', mods: { spd: 4, crit: 10, atk: 1 }, grow: { spd: .4, atk: .25, crit: .3 }, skill: 'juggle', weapon: 'Three Butter Knives', look: ['jester', 'human', 'motley'], pal: ['#c04fb0', '#5a4ad0', '#ffd166', '#e9b48c', '#c04fb0'], costume: 'A jester’s hat with bells and mismatched everything.' },
+  medic: { name: 'Hall Medic', desc: 'Heals mid-fight and drains health from hits.', mods: { hp: 4, mp: 3, steal: 3 }, grow: { hp: .2, mp: .2, steal: .05 }, skill: 'triage', weapon: 'Expired Defibrillator', look: ['medcap', 'human', 'scrubs'], pal: ['#eef4f5', '#a9bcc2', '#e8443a', '#e9b48c', '#eef4f5'], costume: 'A white coat and a nurse’s cap with a red cross.' },
+  goblin: { name: 'Loot Goblin', desc: 'More gold and better drops. Harder start.', mods: { luck: 10, gold: 40, atk: 1 }, grow: { luck: .6, atk: .7, hp: 1.2 }, skill: 'pocket', weapon: 'Someone’s Umbrella', look: ['goblin', 'human', 'sack'], pal: ['#a5793f', '#73522a', '#ffc93c', '#8fbf5a', '#6f9a3e'], costume: 'Green face paint, big ears, and a sack for the loot.' },
 };
 
 // Companions. Feed them spare gear to level up. Orders are free actions once the meter is full.
@@ -177,7 +179,7 @@ export const PETS = {
     mom: 'The fish. You are taking the fish. …Keep the lid on, please.', sense: 'The water in Kevin’s bowl is trembling. You are standing perfectly still.', voice: [900, 1400],
     lines: ['Blub.', 'Blub. With menace.', 'The bowl connects.'],
     orders: { bite: { lvl: 1, name: 'Splash', desc: 'Hits every enemy with a wall of cold bowl water.', fx: { dmg: .8, all: 1 } }, bubble: { lvl: 2, name: 'Bubble', desc: 'Shields you for 25% of your max health.', fx: { shield: .25 } }, wet: { lvl: 3, name: 'Wet Floor', desc: 'Your target slips and loses its next move. Works on bosses.', fx: { cancel: 1 } }, deep: { lvl: 5, name: 'Deep Breath', desc: 'Restores 70% juice and 15% health, and cures ailments.', fx: { mp: .7, heal: .15, cure: 1 } } } },
-  goat: { name: 'Brenda', kind: 'goat', sprite: 'goat', verb: 'butts', blurb: 'Sturdy. Screams. Will eat absolutely anything.', trait: 'Makes you tougher', mods: { hp: 4, def: 1 }, grow: { hp: 1.5, def: .4 },
+  goat: { name: 'Brenda', kind: 'goat', sprite: 'goat', verb: 'butts', blurb: 'Sturdy. Screams. Will eat absolutely anything.', trait: 'Makes you tougher', mods: { hp: 4, def: 1 }, grow: { hp: 1, def: .25 },
     mom: 'If Brenda eats one more bath mat, she is going to live with your father.', sense: 'Brenda, who once ate a car battery, takes one careful step backward.', voice: [420, 610],
     lines: ['MEHHHH.', 'MEHHHH. No remorse.', 'Horns first, questions never.'],
     orders: { bite: { lvl: 1, name: 'Headbutt', desc: 'A heavy hit on your target that can stun.', fx: { dmg: 1.1, st: ['stun', 1, .35] } }, chew: { lvl: 2, name: 'Eat Its Armor', desc: 'Halves your target’s defense for the fight.', fx: { shred: .5 } }, scream: { lvl: 4, name: 'Scream', desc: 'Every enemy loses its next move. Works on bosses.', fx: { cancel: 'all' } }, milk: { lvl: 5, name: 'Goat Milk', desc: 'Heals 30% of your health and cures ailments.', fx: { heal: .3, cure: 1 } } } },
@@ -274,6 +276,7 @@ export const ACHIEVEMENTS = [
   ['nobed', 'Up Past Bedtime', 'gold', 'You cleared a floor without using the cot.', s => s.noBed >= 1],
   ['trio', 'Bulk Load', 'silver', 'Three enemies down in one turn. Efficient. Upsetting.', s => s.multi >= 3],
   ['skill5', 'Gifted Program', 'silver', 'You know five skills. Your teachers would be concerned.', (s, g) => g.hero.skills.length >= 5],
+  ['master', 'Ten Thousand Hours', 'gold', 'You mastered a skill. It took a hundred swings and no homework.', (s, g) => Object.keys(g.hero.sk || {}).some(k => g.hero.sk[k] >= SKILL_USES[4])],
   ['epic', 'Dress for Success', 'bronze', 'You equipped something Epic or better. Look at you.', (s, g) => Object.values(g.hero.gear).some(i => i && i.rar >= 3)],
   ['deep', 'Below the Below', 'gold', 'You reached floor five. Dinner is getting cold.', (s, g) => g.floor >= 5],
   ['last', 'The End of the Load', 'platinum', 'You reached floor nine. Something has noticed you are not put away.', (s, g) => g.floor >= 9],
@@ -289,8 +292,8 @@ export const OPENING = [
   { bg: 'kitchen', who: 'You', t: 'Can I bring my pet?' },
   { bg: 'kitchen', who: 'Mom', t: 'Which one?', pick: 'pet' },
   { bg: 'kitchen', who: 'Mom', t: '{mom}' },
-  { bg: 'kitchen', who: 'Mom', t: 'It helps to pretend you are somebody brave. So, who are you today?', pick: 'class' },
-  { bg: 'kitchen', who: 'Mom', t: 'Perfect. Be quick. And honey? Do not look behind the dryer.' },
+  { bg: 'kitchen', who: 'Mom', t: 'And take something from the costume box. It helps to be somebody brave.', pick: 'class' },
+  { bg: 'kitchen', who: 'Mom', t: 'Oh, look at you. Very brave. Be quick! And honey? Do not look behind the dryer.' },
   { bg: 'stairs', who: '', t: 'You have never liked these stairs. There are thirteen going down. There are always more coming up.' },
   { bg: 'laundry', who: '', t: 'The light switch clicks. The light does not. In the dark, the dryer is running. The laundry basket next to it is empty.' },
   { bg: 'laundry', who: '', t: '{sense}' },
@@ -306,4 +309,104 @@ export const FINALE = [
   { bg: 'kitchen', who: 'Mom', t: 'There you are! That took a while. Did you get everything?' },
   { bg: 'kitchen', who: 'You', t: 'Everything but the fitted sheet.' },
   { bg: 'kitchen', who: 'Mom', t: '…Good. Thank you, sweetie. Dinner is ready. Yes, {name} can have some too.' },
+];
+
+// Plain-language reason for each achievement, shown on its box and in the list of ways to earn more.
+export const HOW = {
+  first: 'Defeat your first monster', k10: 'Defeat 10 monsters', k50: 'Defeat 50 monsters', k120: 'Defeat 120 monsters', ward: 'Defeat a warden', boss1: 'Defeat a boss', boss5: 'Defeat 5 bosses',
+  crit: 'Land 10 critical hits', big: 'Deal 100 damage in one hit', block: 'Guard against a huge hit', block10: 'Guard against 10 huge hits', close: 'Win a fight with less than 10% health left',
+  rich: 'Carry 200 gold at once', rich2: 'Carry 800 gold at once', buy: 'Buy something from a shop', sell: 'Sell 10 items', lore: 'Hear one storyteller’s whole story', lore5: 'Hear 5 storytellers’ whole stories',
+  chest: 'Open 5 chests', flee: 'Run away from 3 fights', goose: 'Have your pet land a finishing blow', fed: 'Feed your pet 5 pieces of gear', object: 'Have your pet cancel a huge hit', nobed: 'Leave a floor without using its cot',
+  trio: 'Defeat 3 monsters in one turn', skill5: 'Learn 5 skills', epic: 'Equip an Epic or Legendary item', deep: 'Reach floor 5', last: 'Reach floor 9', master: 'Raise a skill to level 5',
+};
+
+const PAST = { Defeat: 'Defeated', Land: 'Landed', Deal: 'Dealt', Guard: 'Guarded', Win: 'Won', Carry: 'Carried', Buy: 'Bought', Sell: 'Sold', Hear: 'Heard', Open: 'Opened', Run: 'Ran', Have: 'Had', Feed: 'Fed', Leave: 'Left', Learn: 'Learned', Equip: 'Equipped', Reach: 'Reached', Raise: 'Raised' };
+/** 'Defeat 10 monsters' -> 'Defeated 10 monsters' */
+export const did = id => HOW[id].replace(/^\w+/, w => PAST[w]);
+
+// The Monster Book. One entry per monster, in the voice of whatever is keeping records down here.
+export const BESTIARY = {
+  // 1
+  'Sock Rat': 'It does not eat socks. It wears them, four at a time, and never a matching set. It will go through your pockets while maintaining eye contact. Its mother is very proud.',
+  'Lint Lurker': 'Everything you have ever washed left a little of itself behind. This is all of it, together, with feelings. Mostly it wants a hug. The hug is the problem.',
+  'Angry Dryer': 'Rated for eighteen pounds of laundry or one medium child. It has been set to High for eleven years and has had time to think about who did that.',
+  'Folding Machine': 'Built to fold one shirt every four seconds. Has never met a shirt with bones in it, but is excited to learn. Warranty void if screaming.',
+  'The Spin Cycle': 'An enormous eye that has watched your underwear go around since you were born. It knows things. It has opinions about the ones with the dinosaurs.',
+  // 2
+  'Box Spider': 'Lives in the box marked FRAGILE. Is not fragile. Lays its eggs in the holiday decorations because it, too, believes in the magic of the season.',
+  'Paint Can Crab': 'A soft, shy creature that found a hard metal can and decided never to be vulnerable again. We should all be so lucky. The color is called Autumn Regret.',
+  'Porcelain Doll': 'Was on the shelf when you went to bed. Was on a different shelf when you woke up. Would like to play. The rules keep changing and you keep losing.',
+  'Golem of Old Boxes': 'Eight hundred pounds of things your family might need someday. Contains three fondue sets, a broken lamp, and rage. You are not allowed to throw any of it away.',
+  'The Furnace': 'It has kept your family warm for forty winters and not one of you has said thank you. That clanking at night? That was it, asking nicely.',
+  // 3
+  'Insulation Slime': 'Pink, fluffy, and delicious-looking. Do NOT lick it. We are legally required to mention that. Somebody always licks it. It itches forever, even after.',
+  'Rafter Bat': 'Drinks blood, but only socially. Sleeps upside down so that when you turn on your flashlight, its face is already the right way up for yours.',
+  'Nail Beetle': 'Eats carpentry. The reason your floor creaks in one spot is that this fellow is directly below it, chewing, and waiting for you to put on a little weight.',
+  'The Raccoon Regent': 'Sovereign of all he can carry. Washes his hands before every meal, which is more than we can say for you. Taxes are collected at night, from the bins.',
+  'Mother of Legs': 'Has ten thousand children and remembers every birthday. She has always wanted one more, ideally with a good strong name and only two legs. She can fix the legs.',
+  // 4
+  'Drain Eel': 'You know that gurgle at the end of a bath? That is him, saying “again.” Slightly electric. Extremely lonely. Has read every shampoo bottle.',
+  'Gutter Toad': 'Weighs forty pounds and secretes a mild poison that tastes, reportedly, like pennies and Tuesday. Do not kiss it. It is not a prince. We checked, at some cost.',
+  'Hairball': 'Your sister’s. Your cousin’s. Yours. Nineteen years of shedding, braided by the current into a single wet animal that calls everyone “family.”',
+  'The Grout Knight': 'Sworn to defend the space between the tiles. Has not been scrubbed since the Crusades and considers bleach to be a war crime.',
+  'The Clog': 'It began as one wad of paper towel. Someone said, “It will probably be fine.” It has eight arms now. It would like to speak to whoever said that.',
+  // 5
+  'Restless Relative': 'Technically your great-uncle. Will ask how school is going, whether you are seeing anyone, and for roughly a pint of your life force. Pretend to remember him.',
+  'Candle Ghost': 'Died waiting for the power to come back on. Still warm, still flickering, still insisting everybody stay calm. Everybody is on fire.',
+  'Coffin Beetle': 'Knocks three times on the lid. It is not an omen, it is manners. If somebody knocks back, that is when we all leave.',
+  'The Crypt Knight': 'Buried in his armor by request. Has regretted it every summer since. Fights slowly, sighs loudly, and will absolutely tell you about his knees.',
+  'Great-Great-Grandfather': 'Built the house by hand, on a crease in reality, against the advice of the surveyor. Walked uphill to his own funeral. Thinks you have had it easy, and he is about to fix that.',
+  // 6
+  'Greeter Imp': 'Hi! Welcome to Hell! Do you have a rewards number? He gets paid per smile and has not been told that yours needs to still be attached.',
+  'Porch Hound': 'Who is a good boy? Not him. That is the whole reason he is here. He bites in threes because he used to have two more heads and refuses to talk about it.',
+  'Tar Slime': 'Made of every road paved with good intentions, warmed to a gentle boil. Will apologize the entire time it is dissolving your shoes.',
+  'The Toll Collector': 'Exact change only. Accepts coins, teeth, and childhood memories. If you ask for a receipt, he will cry, because in nine hundred years no one has.',
+  'The Welcome Committee': 'Has baked you a casserole. The casserole is also on the committee. There will be name tags, an icebreaker, and an eternity of parking lot conversation.',
+  // 7
+  'Pitchfork Imp': 'Unionized, fully vested, and strictly nine-to-five. It is currently 4:52, and you are the only thing standing between him and going home.',
+  'Flame Serpent': 'Tempted one couple with one apple, one time, and has been typecast ever since. Went to school for dance. Would rather not discuss it. Will burn you instead.',
+  'Unpaid Soul': 'Sold itself for concert tickets. The band canceled. It drifts now, clinging to strangers and explaining the refund policy in a very small voice.',
+  'Middle Management': 'Does not torture anyone personally. Schedules the torture. Then schedules a meeting to discuss why the torture is behind. You have been added as optional.',
+  'The Devil You Know': 'Charming, well dressed, and has your mother’s handwriting on a sticky note in his wallet. It says NICE TRY. He has never been so happy or so afraid.',
+  // 8
+  'Dream Moth': 'Eats holes in dreams the way ordinary moths eat holes in sweaters. That nightmare where you are late and cannot find the room? It ate the room.',
+  'Forgotten Thought': 'You walked into the kitchen and could not remember why. This is why. It has been waiting for you ever since, and it is a little bit upset.',
+  'Drifting Eye': 'It is not looking at you. It is looking at the version of you that turned left this morning. That one is doing great. Sorry.',
+  'An Unfinished Angel': 'All wings and one eye. The budget ran out before the mercy went in. Says BE NOT AFRAID in a tone that suggests it has read the statistics.',
+  'The Sleeper': 'The ether is what it is dreaming, and you are a strange part near the end. It does not want to hurt you. It just wants five more minutes, and you are standing in them.',
+  // 9
+  'Star Mite': 'Lives in the warm fur of dying suns. Nine hundred degrees, no bigger than a dog, and it wants, with its entire burning heart, to sit on your lap.',
+  'Void Eel': 'There is nothing inside it. We do not mean that it is hungry. We mean we sent somebody in to check, and there was nothing, and now there is less.',
+  'Very Small God': 'Created one puddle, one ant, and one commandment, which is “Ow.” Demands worship. Will accept a nod. Hits like the end of the world, because for the ant, it was.',
+  'The Choir That Watches': 'It sings the note that everything else is an echo of. The song has no words. If you begin to understand the words, sit down and think very hard about soup.',
+  'The One Who Folds': 'It was here before down was a direction. It is not angry. It is TIDY. Every lost sock, every lost key, every lost hour of your life is squared away in the dark, corners matched. You are the last thing left out.',
+};
+
+// Sound of each floor. root: MIDI note. scale: semitones. lead: motif voice. perc: one letter per eighth note (see audio.js). events: things in the dark.
+export const HOME_MUSIC = { root: 60, scale: [0, 2, 4, 5, 7, 9, 11], bpm: 92, lead: 'box', rest: .1, perc: '................', bass: 'warm', events: [], odds: 0 };
+export const DREAD_MUSIC = { root: 45, scale: [0, 1, 3, 6, 7, 8, 11], bpm: 52, lead: 'box', rest: .55, perc: 't.......t.......', bass: 'drone', events: ['creak', 'buzz', 'breath'], odds: .07 };
+export const MUSIC = [
+  { root: 57, scale: [0, 2, 3, 5, 7, 8, 10], bpm: 84, lead: 'box', rest: .25, perc: 't..r..t.t..r.rt.', bass: 'pulse', events: ['buzz', 'creak', 'drum'], odds: .05 },
+  { root: 50, scale: [0, 2, 3, 5, 7, 8, 11], bpm: 66, lead: 'piano', rest: .35, perc: 't.......t..k....', bass: 'drone', events: ['creak', 'knock', 'fire', 'giggle'], odds: .06 },
+  { root: 47, scale: [0, 1, 3, 5, 6, 8, 10], bpm: 74, lead: 'pluck', rest: .5, perc: '..s.ss....s..sss', bass: 'drone', events: ['scratch', 'breath', 'knock', 'scuttle'], odds: .08 },
+  { root: 48, scale: [0, 2, 3, 6, 7, 8, 11], bpm: 60, lead: 'glass', rest: .4, perc: 'd.....d...d.....', bass: 'drone', events: ['drip', 'gurgle', 'hum', 'drip'], odds: .1 },
+  { root: 45, scale: [0, 2, 3, 5, 7, 8, 11], bpm: 58, lead: 'organ', rest: .3, perc: 't...k...t...k.k.', bass: 'organ', events: ['bell', 'rattle', 'whisper'], odds: .06 },
+  { root: 53, scale: [0, 2, 4, 6, 7, 9, 10], bpm: 108, lead: 'organ', rest: .3, perc: 't.st.st.t.st.sts', bass: 'walk', events: ['ding', 'chuckle', 'fire'], odds: .05 },
+  { root: 40, scale: [0, 1, 4, 5, 7, 8, 10], bpm: 96, lead: 'reed', rest: .4, perc: 't.k.t.kkt.k.tkk.', bass: 'growl', events: ['wail', 'fire', 'clank', 'chuckle'], odds: .08 },
+  { root: 57, scale: [0, 2, 4, 6, 7, 9, 11], bpm: 46, lead: 'swell', rest: .35, perc: '................', bass: 'choir', events: ['swell', 'whisper', 'chime', 'breath'], odds: .09 },
+  { root: 42, scale: [0, 1, 4, 6, 7, 10, 11], bpm: 50, lead: 'glass', rest: .3, perc: 'h.h.....h.h.....', bass: 'choir', events: ['deep', 'chime', 'swell', 'whisper', 'fold'], odds: .1 },
+];
+
+// One theme per boss. riff: bass line. hook: melody on top. turn: where the third bar moves to. cry: how it opens. All in steps of the floor's own scale.
+const o = null;
+export const BOSS_MUSIC = [
+  { bpm: 138, riff: [0, 0, o, 0, 2, 0, o, 4, 0, 0, o, 0, 5, 4, 2, 1], turn: 3, drum: 't.s.x.s.t.t.x.s.', lead: 'box', hook: [7, o, 6, 4, o, 4, 2, o, 4, o, 5, 4, o, 2, 1, o], cry: 'drum' }, // The Spin Cycle: round and round
+  { bpm: 116, riff: [0, o, o, 0, o, o, 3, o, 0, o, o, 0, 1, o, 6, o], turn: 5, drum: 't..kx..kt.tkx.k.', lead: 'reed', hook: [0, o, o, 2, o, o, 4, o, 3, o, o, 1, o, o, o, o], cry: 'fire' }, // The Furnace: stoking
+  { bpm: 152, riff: [0, 1, 0, o, 0, 1, 3, o, 0, 1, 0, o, 4, 3, 1, o], turn: 1, drum: 'tsssxssststsxsss', lead: 'pluck', hook: [7, 8, 7, o, 4, o, 7, 8, 10, o, 8, 7, o, 4, 3, o], cry: 'scuttle' }, // Mother of Legs: many feet
+  { bpm: 104, riff: [0, o, 0, 3, o, o, 0, o, 4, o, 3, o, 0, o, o, o], turn: 2, drum: 't...x..dt.t.x.d.', lead: 'glass', hook: [4, o, o, 3, o, o, 0, o, o, o, 3, o, 4, o, 6, o], cry: 'gurgle' }, // The Clog
+  { bpm: 126, riff: [0, o, 4, o, 2, o, 4, o, 0, o, 4, o, 6, o, 4, o], turn: 3, drum: 't.k.x.k.t.k.x.kk', lead: 'organ', hook: [7, 6, 7, o, 4, o, 2, o, 5, 4, 5, o, 2, o, 0, o], cry: 'bell' }, // Great-Great-Grandfather: a haunted waltz in a hurry
+  { bpm: 148, riff: [0, o, 2, 4, 0, o, 2, 5, 0, o, 2, 4, 6, 5, 4, 2], turn: 4, drum: 't.stx.stt.stx.ss', lead: 'organ', hook: [4, o, 4, 5, o, 4, o, 2, 4, o, 6, 7, o, o, 4, o], cry: 'chuckle' }, // The Welcome Committee: far too cheerful
+  { bpm: 160, riff: [0, 0, 1, 0, 0, 0, 3, 0, 0, 0, 1, 0, 5, 4, 3, 1], turn: 2, drum: 't.txt.x.t.txttxs', lead: 'reed', hook: [7, o, 8, 7, o, 5, 4, o, 7, o, 8, 10, o, o, 8, o], cry: 'wail' }, // The Devil You Know
+  { bpm: 92, riff: [0, o, o, o, 4, o, o, o, 6, o, o, o, 4, o, 2, o], turn: 5, drum: 'h...x...h.h.x...', lead: 'glass', hook: [6, o, 4, o, o, o, 2, o, 3, o, o, o, 4, o, o, o], cry: 'swell' }, // The Sleeper: a lullaby with teeth
+  { bpm: 132, riff: [0, o, 0, 1, o, 0, 6, o, 0, o, 0, 1, 4, o, 3, o], turn: 1, drum: 'h.tsx.h.t.tsx.xx', lead: 'box', hook: [4, o, 2, o, 0, o, 2, o, 4, o, 4, o, 5, o, 4, o], cry: 'deep' }, // The One Who Folds: it knows the tune your mom hums
 ];

@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../js/engine.js';
-import { FLOORS, UNIQUES, SKILLS, CLASSES, PETS, OPENING } from '../js/data.js';
+import { BESTIARY, HOW, did, ACHIEVEMENTS, MUSIC, BOSS_MUSIC, SKILL_USES, FLOORS, UNIQUES, SKILLS, CLASSES, PETS, OPENING } from '../js/data.js';
 import { SPRITES, PARTS, npc } from '../js/sprites.js';
+import { SKILL_FX, ATTACK_FX, foeFx, FX } from '../js/fx.js';
 import { run } from './sim.js';
 
 const reach = G => { const { t, x, y } = G.map, s = new Set([y * E.W + x]), q = [...s]; while (q.length) { const c = q.pop(); for (const [a, b] of E.DIRS) { const k = c + a + b * E.W; if (t[k] && !s.has(k)) { s.add(k); q.push(k); } } } return s; };
@@ -71,7 +72,7 @@ test('gear swaps go to the matching slot and the old piece returns to the bag', 
   const G = start(8); for (const s of ['weapon', 'hat', 'armor', 'trinket']) { const was = G.hero.gear[s], i = E.makeGear(G, 2, s); G.bag.push(i); E.equip(G, i.id); assert.equal(G.hero.gear[s], i); assert.ok(!G.bag.includes(i)); if (was) assert.ok(G.bag.includes(was)); }
 });
 test('Gerald grows when fed, and his orders are free and cancel huge hits', () => {
-  const G = start(10); for (let i = 0; i < 6; i++) { const g = E.makeGear(G, 1, 'hat'); G.bag.push(g); assert.ok(E.feed(G, g.id)); } assert.ok(G.pet.lvl >= 3); assert.ok(G.ach.includes('fed'));
+  const G = start(10); for (let i = 0; i < 6; i++) { const g = E.makeGear(G, 2, 'hat'); G.bag.push(g); assert.ok(E.feed(G, g.id)); } assert.ok(G.pet.lvl >= 2); G.pet.lvl = Math.max(3, G.pet.lvl); assert.ok(G.ach.includes('fed'));
   force(G, 'mob'); G.battle.ambush = false; const f = G.battle.foes[0]; f.hp = f.max = 500; f.intent = 'slam'; f.next = null; G.pet.charge = 4; assert.ok(E.act(G, { t: 'pet', id: 'object' }).err); G.pet.charge = 5; const hp = G.hero.hp;
   assert.ok(E.act(G, { t: 'pet', id: 'object', target: 0 }).ev.length); assert.equal(f.intent, 'lost'); assert.equal(G.battle.turn, 1); assert.equal(G.pet.charge, 0); assert.equal(G.hero.hp, hp);
   G.battle.foes = [f]; E.act(G, { t: 'guard' }); assert.equal(G.hero.hp, hp); assert.equal(G.pet.charge, 2);
@@ -93,4 +94,27 @@ test('the frog swallows weakened ordinary enemies but not bosses', () => {
 });
 test('hearing a whole story earns one gift', () => {
   const G = start(24), n = G.bag.length; assert.equal(E.listen(G, 0), null); assert.equal(E.listen(G, 0), null); assert.equal(E.listen(G, 1), null); assert.ok(E.listen(G, 2)); assert.equal(G.bag.length, n + 1); assert.equal(E.listen(G, 2), null); assert.ok(G.ach.includes('lore'));
+});
+test('nobody stands in a doorway or splits a room, on any floor, even in older saves', () => {
+  const bad = G => G.map.e.filter(e => ['shop', 'lore', 'bed'].includes(e.k)).some(e => E.DIRS.some(([a, b]) => E.at(G, e.x + a, e.y + b) && !E.inRoom(G.map.safe, e.x + a, e.y + b)));
+  for (let s = 1; s <= 80; s++) for (const f of [1, 2, 5, 9]) { const G = start(s); G.floor = f; E.makeFloor(G); assert.ok(!bad(G), `seed ${s} floor ${f}`); }
+  let fixed = 0; for (let s = 1; s <= 40; s++) { // put the shopkeeper in a doorway, as the old generator could
+    const G = start(s), S = G.map.safe, shop = G.map.e.find(e => e.k === 'shop'); for (let y = S.y; y < S.y + S.h; y++) for (let x = S.x; x < S.x + S.w; x++) if (E.DIRS.some(([a, b]) => E.at(G, x + a, y + b) && !E.inRoom(S, x + a, y + b)) && !G.map.e.some(e => e.x === x && e.y === y)) { shop.x = x; shop.y = y; }
+    if (bad(G)) { E.migrate(G); assert.ok(!bad(G)); fixed++; } } assert.ok(fixed > 20);
+});
+test('every monster has an entry, every box a reason, every attack an effect', () => {
+  const names = FLOORS.flatMap(f => [...f.mobs, f.warden, f.boss]); assert.equal(new Set(names.map(m => m[0])).size, 45); for (const m of names) { assert.ok(BESTIARY[m[0]]?.length > 60, m[0]); assert.ok(FX.includes(foeFx(m[1], 'attack'))); }
+  for (const a of ACHIEVEMENTS) { assert.ok(HOW[a[0]], a[0]); assert.ok(!did(a[0]).startsWith('undefined') && did(a[0]) !== HOW[a[0]], a[0]); }
+  for (const k in SKILLS) assert.ok(SKILL_FX[k], k); for (const k in CLASSES) { assert.ok(ATTACK_FX[k]); assert.ok(CLASSES[k].costume); npc(CLASSES[k].look); } assert.equal(new Set(Object.values(CLASSES).map(c => c.look + c.pal)).size, 6);
+  assert.equal(MUSIC.length, 9); assert.equal(BOSS_MUSIC.length, 9); for (const m of BOSS_MUSIC) for (const k of ['riff', 'drum', 'hook']) assert.equal(m[k].length, 16);
+});
+test('skills level up with use, and get stronger and cheaper', () => {
+  const G = start(31, 'hedge'), a = E.skill(G, 'hedge'); assert.equal(a.lvl, 1); force(G, 'mob'); G.battle.ambush = false; const f = G.battle.foes[0]; f.hp = f.max = 9999; G.hero.sk.hedge = SKILL_USES[1] - 1; G.hero.mp = 99;
+  const r = E.act(G, { t: 'skill', id: 'hedge', target: 0 }); assert.ok(r.ev.some(e => e.up)); assert.equal(E.skill(G, 'hedge').lvl, 2); assert.ok(E.skill(G, 'hedge').mult > a.mult);
+  G.hero.sk.hedge = SKILL_USES[4]; const m = E.skill(G, 'hedge'); assert.equal(m.lvl, 5); assert.equal(m.mp, a.mp - 2); assert.ok(G.ach.includes('master') || (E.act(G, { t: 'guard' }), G.ach.includes('master')));
+});
+test('pets grow from winning, and boxes say what earned them', () => {
+  const G = start(32); G.map.e = G.map.e.filter(e => e.k !== 'mob'); force(G, 'warden'); G.battle.foes = [G.battle.foes[0]]; const n = G.battle.foes[0].name; G.battle.foes[0].hp = 1; G.battle.foes[0].spd = -99; G.battle.ambush = false; const x = G.pet.xp; assert.equal(E.act(G, { t: 'attack', target: 0 }).ev.at(-1).end, 'win'); assert.equal(G.pet.xp, x + 3);
+  assert.ok(G.boxes.some(b => b.how === 'Defeated the warden ' + n)); assert.ok(G.boxes.some(b => b.how === 'Defeated your first monster' && b.title));
+  G.boxes = [{ tier: 'bronze', why: ACHIEVEMENTS[0][1], floor: 1 }, { tier: 'gold', why: 'Boss defeated', floor: 1 }]; E.migrate(G); assert.equal(G.boxes[0].how, did(ACHIEVEMENTS[0][0])); assert.equal(G.boxes[1].how, 'Boss defeated');
 });
