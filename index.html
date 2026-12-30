@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Sublevel Nine</title>
-<meta name="claude:search" content="Sublevel Nine is a turn-based pixel-art dungeon crawler RPG for phones. The player explores nine themed underground floors, fights mobs, wardens and bosses with a pet goose that fights on command, picks a class, swaps gear in four slots, opens achievement loot boxes, and buys, sells and trades with shopkeepers. Death ends the run. Also known as a roguelike, a permadeath RPG or a dungeon game.">
+<meta name="claude:search" content="Sublevel Nine is a turn-based pixel-art dungeon crawler RPG for phones. A kid sent to fetch the laundry picks a pet frog, fish, goat or goose and descends nine floors, from the laundry room through the crawlspace and Hell to the ether and a cosmic being. Players fight mobs, wardens and bosses, swap gear, shop, and hear each floor's story. Death ends the run. Also known as a roguelike or a permadeath dungeon game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -27,6 +27,11 @@
     </div>
     <p id="log" aria-live="polite"></p>
     <footer id="controls"></footer>
+  </section>
+  <section id="story" hidden>
+    <canvas id="scene" width="160" height="120" aria-hidden="true"></canvas>
+    <div id="say" aria-live="polite"></div>
+    <div id="tell"></div>
   </section>
 </main>
 <div id="toasts" aria-live="polite"></div>

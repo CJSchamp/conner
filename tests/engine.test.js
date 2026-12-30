@@ -1,19 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../js/engine.js';
-import { FLOORS, UNIQUES, SKILLS, CLASSES } from '../js/data.js';
-import { SPRITES } from '../js/sprites.js';
+import { FLOORS, UNIQUES, SKILLS, CLASSES, PETS, OPENING } from '../js/data.js';
+import { SPRITES, PARTS, npc } from '../js/sprites.js';
 import { run } from './sim.js';
 
 const reach = G => { const { t, x, y } = G.map, s = new Set([y * E.W + x]), q = [...s]; while (q.length) { const c = q.pop(); for (const [a, b] of E.DIRS) { const k = c + a + b * E.W; if (t[k] && !s.has(k)) { s.add(k); q.push(k); } } } return s; };
-const start = (s, c = 'bouncer') => { const G = E.newGame(s); E.choose(G, c); return G; };
+const start = (s, c = 'bouncer', p = 'goose') => { const G = E.newGame(s); E.choose(G, p); E.choose(G, c); return G; };
 const force = (G, k) => { const e = G.map.e.find(e => e.k === k), d = E.DIRS.find(([a, b]) => E.at(G, e.x - a, e.y - b)); G.map.x = e.x - d[0]; G.map.y = e.y - d[1]; G.map.e = G.map.e.filter(o => o === e || o.x !== G.map.x || o.y !== G.map.y); return E.step(G, ...d); };
 
 test('content is complete', () => {
   assert.equal(FLOORS.length, 9); assert.equal(UNIQUES.length, 9);
   for (const f of FLOORS) for (const m of [...f.mobs, f.warden, f.boss]) assert.ok(SPRITES[m[1]], m[0]);
+  const looks = FLOORS.flatMap(f => [f.keeper, f.guide]).map(n => { assert.ok(PARTS.hat[n.look[0]] && PARTS.face[n.look[1]] && PARTS.body[n.look[2]], n.name); npc(n.look); return n.look + '|' + n.pal; });
+  assert.equal(new Set(looks).size, 18, 'every townsperson looks different'); for (const f of FLOORS) assert.equal(f.guide.talk.length, 3);
+  for (const p of Object.values(PETS)) { assert.ok(SPRITES[p.sprite]); assert.equal(Object.keys(p.orders).length, 4); } assert.deepEqual(OPENING.filter(s => s.pick).map(s => s.pick), ['pet', 'class']);
   for (const c of Object.values(CLASSES)) assert.ok(SKILLS[c.skill]);
-  for (const [k, v] of Object.entries(SPRITES)) { const r = v.trim().split('\n'); assert.ok(r.length === 16 && r.every(l => l.length === (k === 'goose' ? 16 : 8)), k); }
+  for (const [k, v] of Object.entries(SPRITES)) { const r = v.trim().split('\n'); assert.ok(r.length === 16 && r.every(l => l.length === (['goose', 'bowl', 'goat'].includes(k) ? 16 : 8)), k); }
 });
 test('every floor is fully reachable, with fixtures as obstacles', () => {
   for (let s = 1; s <= 60; s++) for (let f = 1; f <= 9; f++) {
@@ -40,10 +43,9 @@ test('invalid actions do not cost a turn', () => {
   const G = start(3); force(G, 'mob'); G.hero.mp = 0; const b = JSON.stringify(G);
   assert.ok(E.act(G, { t: 'skill', id: 'haymaker' }).err); assert.ok(E.act(G, { t: 'skill', id: 'meteor' }).err); assert.ok(E.act(G, { t: 'item', id: 999 }).err); assert.equal(JSON.stringify(G), b);
 });
-test('buying, selling and trading balance', () => {
+test('buying and selling balance', () => {
   const G = start(11); G.gold = 1e4; const o = G.map.shop[0], n = G.bag.length; assert.ok(E.buy(G, 0)); assert.equal(G.gold, 1e4 - o.p); assert.equal(G.bag.length, n + 1);
   const g = G.gold, v = E.sell(G, o.i.id); assert.equal(G.gold, g + v); assert.ok(v < o.p); assert.equal(E.sell(G, o.i.id), 0);
-  const of = G.map.offers[0], it = E.makeGear(G, 3, of.slot); G.bag.push(it); assert.ok(E.trade(G, 0, it.id)); assert.ok(G.bag.includes(of.get)); assert.ok(!G.bag.includes(it)); assert.equal(E.trade(G, 0, it.id), false);
   G.gold = 0; assert.equal(E.buy(G, 0), false);
 });
 test('achievements pay out boxes, and boxes pay out loot', () => {
@@ -57,12 +59,12 @@ test('save codes round-trip mid-battle and reject junk', () => {
 test('the same seed gives the same run, and full runs finish', () => {
   assert.equal(JSON.stringify(run(77).G), JSON.stringify(run(77).G)); for (let i = 0; i < 25; i++) { const { G } = run(i + 500); assert.ok(G.dead || G.won); assert.ok(G.gold >= 0 && Number.isFinite(G.hero.xp)); }
 });
-test('class is the first choice and blocks play until made', () => {
-  const G = E.newGame(2); assert.equal(G.pending[0].o.length, 6); assert.deepEqual(E.step(G, 0, 0), {}); const a = E.stats(G).hp; E.choose(G, 'bouncer'); assert.ok(E.stats(G).hp > a); assert.equal(G.hero.skills[0], 'bouncer');
+test('pet then class are the first choices and blocks play until made', () => {
+  const G = E.newGame(2); assert.deepEqual(G.pending.map(p => p.t), ['pet', 'class']); assert.deepEqual(G.pending[0].o, ['frog', 'fish', 'goat', 'goose']); assert.deepEqual(E.step(G, 0, 0), {}); E.choose(G, 'goat'); assert.equal(G.pet.kind, 'goat'); assert.equal(G.pending[0].o.length, 6); assert.deepEqual(E.step(G, 0, 0), {}); const a = E.stats(G).hp; E.choose(G, 'bouncer'); assert.ok(E.stats(G).hp > a); assert.equal(G.hero.skills[0], 'bouncer');
 });
 test('saves from the first version still load', () => {
-  const G = start(6); force(G, 'mob'); const old = JSON.parse(JSON.stringify(G)); delete old.pet; delete old.map.rooms; delete old.hero.gear.hat; delete old.s.fed; delete old.s.objected; old.hero.cls = null; old.hero.skills = ['haymaker'];
-  assert.ok(E.valid(old)); E.migrate(old); assert.equal(old.pending.filter(p => p.t === 'class').length, 1); E.migrate(old); assert.equal(old.pending.length, 1); assert.deepEqual(E.exits(old).list, []);
+  const G = start(6); force(G, 'mob'); const old = JSON.parse(JSON.stringify(G)); delete old.pet; delete old.scene; delete old.map.heard; delete old.s.lore; old.map.offers = []; old.map.e.find(e => e.k === 'lore').k = 'trade'; delete old.map.rooms; delete old.hero.gear.hat; delete old.s.fed; delete old.s.objected; old.hero.cls = null; old.hero.skills = ['haymaker'];
+  assert.ok(E.valid(old)); E.migrate(old); assert.equal(old.pet.kind, 'goose'); assert.ok(old.map.e.some(e => e.k === 'lore') && !old.map.e.some(e => e.k === 'trade')); assert.equal(old.pending.filter(p => p.t === 'class').length, 1); E.migrate(old); assert.equal(old.pending.length, 1); assert.deepEqual(E.exits(old).list, []);
   E.choose(old, 'medic'); assert.ok(!E.act(old, { t: 'attack' }).err); const hat = E.makeGear(old, 2, 'hat'); old.battle = null; old.bag.push(hat); assert.ok(E.equip(old, hat.id)); assert.equal(old.hero.gear.hat, hat);
 });
 test('gear swaps go to the matching slot and the old piece returns to the bag', () => {
@@ -77,4 +79,18 @@ test('Gerald grows when fed, and his orders are free and cancel huge hits', () =
 });
 test('every room next door can be reached', () => {
   for (let s = 1; s < 40; s++) { const G = start(s); const x = E.exits(G); assert.ok(x.inside && x.list.length); for (const o of x.list) { const r = G.map.rooms[o.room]; assert.ok(E.path(G, r.cx, r.cy, true)); } }
+});
+test('every order of every pet works, for free, and never on an empty meter', () => {
+  for (const [k, p] of Object.entries(PETS)) for (const id of Object.keys(p.orders)) {
+    const G = start(21, 'medic', k); G.pet.lvl = 5; force(G, 'mob'); const f = G.battle.foes[0]; G.battle.foes = [f]; f.hp = f.max = 900; f.def = 40; f.sh = 0; f.intent = 'slam'; f.next = null; G.battle.st = { poison: 3 }; G.hero.hp = 10; G.hero.mp = 0; G.pet.charge = 5;
+    const x = p.orders[id].fx, r = E.act(G, { t: 'pet', id, target: 0 }); assert.ok(r.ev?.length, k + id); assert.equal(G.battle.turn, 1); assert.ok(E.act(G, { t: 'pet', id, target: 0 }).err);
+    if (x.dmg) assert.ok(f.hp < 900); if (x.cancel) assert.equal(f.intent, 'lost'); if (x.shred) assert.equal(f.def, 20); if (x.heal) assert.ok(G.hero.hp > 10); if (x.cure) assert.deepEqual(G.battle.st, {}); if (x.shield) assert.ok(G.battle.sh > 0); if (x.mp) assert.ok(G.hero.mp > 0);
+  }
+});
+test('the frog swallows weakened ordinary enemies but not bosses', () => {
+  const G = start(22, 'medic', 'frog'); G.pet.lvl = 3; force(G, 'mob'); const f = G.battle.foes[0]; G.battle.foes = [f]; f.max = 1000; f.hp = 390; G.pet.charge = 5; assert.equal(E.act(G, { t: 'pet', id: 'gulp', target: 0 }).ev.at(-1).end, 'win');
+  const B = start(23, 'medic', 'frog'); B.pet.lvl = 3; B.map.e = B.map.e.filter(e => e.k !== 'warden'); force(B, 'boss'); const b = B.battle.foes[0]; b.max = 1000; b.hp = 100; B.pet.charge = 5; E.act(B, { t: 'pet', id: 'gulp', target: 0 }); assert.ok(b.hp > 0);
+});
+test('hearing a whole story earns one gift', () => {
+  const G = start(24), n = G.bag.length; assert.equal(E.listen(G, 0), null); assert.equal(E.listen(G, 0), null); assert.equal(E.listen(G, 1), null); assert.ok(E.listen(G, 2)); assert.equal(G.bag.length, n + 1); assert.equal(E.listen(G, 2), null); assert.ok(G.ach.includes('lore'));
 });

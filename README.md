@@ -1,27 +1,27 @@
 # Sublevel Nine
 
-A turn-based, permadeath dungeon crawler for phones. Nine floors, each with roaming mobs, two wardens and a boss standing on the stairs down. Plain HTML, CSS and JavaScript with no build step or dependencies.
+A turn-based, permadeath dungeon crawler for phones. Mom asks you to get the laundry; the dryer has no back. Nine floors run from the laundry room down through the crawlspace and Hell to the ether and whatever is folding the universe. Each has roaming mobs, two wardens, a boss on the stairs, a shopkeeper and a storyteller. Plain HTML, CSS and JavaScript with no build step or dependencies.
 
 ## Run it
 
     npm start        # http://localhost:8080
     npm test         # rules tests
     npm run sim 200  # a bot plays 200 full runs and reports deaths per floor
-    CLASS=medic npm run sim 100   # the same, for one class
+    CLASS=medic PET=frog npm run sim 100   # the same, for one class or pet
     node tests/ui.cjs [screenshot-folder]   # browser test on an emulated iPhone (needs Playwright)
 
 ## Where things are
 
 | File | What it holds |
 |---|---|
-| `js/data.js` | All content: floors, monsters, skills, classes, perks, gear slots, Gerald's orders, items, achievements, jokes |
+| `js/data.js` | All content: story scenes, floors, townsfolk and their dialogue, monsters, pets and their orders, skills, classes, perks, gear, items, achievements |
 | `js/engine.js` | All rules, with no UI. Difficulty is the `TUNE` line at the top |
-| `js/sprites.js` | Pixel art, drawn as text |
+| `js/sprites.js` | Pixel art, drawn as text. Townsfolk are built from hat, face and body parts |
 | `js/ui.js` | Screens, map drawing, controls, sound, saving |
 
 A run is one plain JSON object. When its shape changes, extend `migrate()` in `js/engine.js` so existing saves keep working. Bumping `VERSION` discards old saves, so keep that for changes that cannot be converted.
 
-After changing anything that affects combat or loot, run `npm run sim`. The current settings let the bot win roughly 5 to 30% of runs, depending on class.
+After changing anything that affects combat or loot, run `npm run sim`. The current settings let the bot win roughly 5 to 35% of runs, depending on class and pet.
 
 ## Home Screen app
 

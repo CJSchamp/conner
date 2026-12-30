@@ -341,40 +341,6 @@ bbbbb...
 ..a..bbb
 .cc....c
 ........`,
-keeper: `
-....eeee
-...eeeee
-..eeeeee
-.eeennnn
-...nnknn
-...nnnnn
-...wwnnn
-...wwwww
-..eewwww
-.eeeewww
-.eebeeww
-.eebeeee
-nn.eeeeg
-...eeeee
-...bbbbb
-...kkk..`,
-trader: `
-.....uuu
-....uuuu
-...uuuuu
-...ukkkk
-..uukgkk
-..uukkkk
-..uuukkk
-.uuuuuuu
-.uuuuuuu
-guubuuuu
-guubuuug
-.nubuuuu
-..ubuuug
-..uuuuuu
-.uuuuuuu
-........`,
 chest: `
 ........
 ........
@@ -582,9 +548,475 @@ book: `
 ........
 ........`,
 });
-const FULL = ['goose'];
-const BASE = { w: '#ffffff', k: '#1b1420', r: '#e8443a', g: '#ffc93c', n: '#e9b48c', u: '#4a78c0', e: '#5b9a4b', d: '#8a5a33' };
-const DEF = { hero: ['#ff5a4e', '#b8352f', '#ffd9b0'], goose: ['#fff', '#cfd6dc', '#fff'], keeper: ['#5b9a4b', '#3a6a30', '#fff'], trader: ['#4a78c0', '#2f5188', '#fff'], stairs: ['#fff', '#a79bb0', '#d5cbdb'] };
+Object.assign(S, {
+spider: `
+b....b..
+.b..b...
+.b..b..a
+b.b..aaa
+.b.baaaa
+..bbaaaa
+bb..aarr
+..bbaraa
+.b..aaaa
+b.bbaaww
+b.b.aaaa
+..b..aac
+.b..b.aa
+.b..b...
+b...b...
+b....b..`,
+bat: `
+........
+a......a
+aa....aa
+aaa..aaa
+aaaa.aaa
+abaaaaaa
+abaaaawk
+abbaaarr
+a.bbaaaa
+a..baaaw
+....baaa
+.....baa
+......aa
+......b.
+........
+........`,
+doll: `
+...ccccc
+..cbbbbb
+..bbbbbb
+..bbwwww
+..bwwwww
+..bwkkww
+..bwwkww
+..bwrwww
+..b.wwwr
+...aaaaa
+..aaaaca
+.waaaaaa
+.w.aaaca
+..aaaaaa
+.aaaaaaa
+...ww...`,
+demon: `
+c.......
+cc...aaa
+.cc.aaaa
+..caaaaa
+...akkaa
+...aagka
+...aaaaa
+.aa.awkw
+aaaaakkk
+aaabaaaa
+aabbaacc
+aa.baacc
+ww.bbaaa
+...bbbbb
+..aab...
+.kkk....`,
+moth: `
+.....c..
+......c.
+aa....cb
+aaaa..bb
+acaaabkb
+accaaabb
+acaaaabb
+aaaaaabb
+.aaaaabc
+..aaaabb
+.aaaaabc
+aacaaabb
+aaaa.abc
+.aa...bb
+......bc
+.......b`,
+seraph: `
+...cccc.
+..c....c
+...cccc.
+a......a
+aa..aaaa
+aaaaaaww
+abaaawww
+aabaawwu
+aaabawuk
+aabaawwu
+abaaawww
+aaaaaaww
+aa..aaaa
+a..aaaaa
+..aab.aa
+..b...b.`,
+star: `
+.......a
+.......a
+......aa
+......aa
+.....aca
+aaaaacca
+.aacccaa
+..aakkaa
+..aakkaa
+...aaaaa
+...aaakk
+..aaaaaa
+..aaabaa
+.aabb..b
+.ab.....
+b.......`,
+folder: `
+..g..ggg
+...gg...
+....aaaa
+..aaaaaa
+..aakkkk
+.aakkckk
+.aakkkkk
+caakkkck
+.aaakkkk
+caaaaaaa
+.aabaaww
+caabcwww
+aaabawww
+aaabcwww
+aabbaaww
+abbbaaaa`,
+frog: `
+........
+........
+..aaa...
+.aawwa..
+.awkwa..
+.awwwaaa
+.aaaaaaa
+aaaaaaaa
+aabkkkkk
+aaaaaaaa
+.aaacccc
+.aacccc.
+baaacccc
+baaacccc
+bbaa....
+.ccc....`,
+bowl: `
+................
+....llllllll....
+...l........l...
+..luuuuuuuuuul..
+.luuuuuuuuuuuul.
+luuuuuooooouuuul
+luuouooooooouuul
+luuooooooowkouul
+luuoooooooooouul
+luuouooooooouuul
+luuuuuooooouuuul
+.luuuuuuuuuuuul.
+.lggdguguudggdl.
+..lddddddddddl..
+...llllllllll...
+................`,
+goat: `
+................
+..g..g..........
+..gg.gg.........
+...wwwww........
+.bbwwwww........
+...wkwwwbb......
+..wwwwww........
+.rwwwwwwwwwwww..
+..wwwwwwwwwwwww.
+...ccwwwwwwwwwww
+...ccwwwbbbwwwww
+....cwwwwwbbwww.
+....wwwwwwwwwww.
+....ww.ww.ww.ww.
+....ww.ww.ww.ww.
+....bb.bb.bb.bb.`,
+});
+// Townsfolk are layered from parts: body, then face (from row 3), then hat (from row 0). n skin, h hat or hair.
+export const PARTS = {
+body: {
+apron: `
+.....nnn
+..aaaccc
+.aaacccc
+.aaccccc
+.nacccbc
+.nnccccc
+...ccccc
+...kkk..`,
+robe: `
+.....aaa
+..aaaaaa
+.aaaaaac
+.aabaaac
+.nabaaac
+.nnbaaac
+..aaaaac
+.aaaaaaa`,
+coat: `
+.....nnn
+.aaaaaww
+aaaaaacw
+aabaaaaw
+aabaaaca
+nn.aaaaa
+...aabca
+..kkkk..`,
+dress: `
+.....nnn
+...aaaca
+..aaaaaa
+.nnaaaaa
+.n.cccca
+..aaaaaa
+.aaaaaaa
+...nn...`,
+ghostbody: `
+.....aaa
+..aaaaaa
+.aaaacaa
+.aa.aaaa
+.a.aaaca
+...aaaaa
+...aa.aa
+...b..b.`,
+},
+face: {
+human: `
+....nnnn
+...nnnnn
+...nnknn
+...nnnnn
+...nnnnr
+....nnnn`,
+mustache: `
+....nnnn
+...nnnnn
+...nnknn
+...nnnnn
+...nkkkk
+....nnnn`,
+glasses: `
+....nnnn
+...nnnnn
+...nkkkk
+...nkwkn
+...nkkkr
+....nnnn`,
+fur: `
+..nhnhnn
+.hnnnnnn
+.nnwwnnn
+hnnwknnn
+.nnnnnkk
+.hnhnnnn`,
+doll: `
+...nnnnn
+...nnnnn
+...nwknn
+...nwknn
+...ncnnr
+....nnnn`,
+possum: `
+...nnnnn
+..nnnnnn
+..nnkknn
+...nnnnn
+....nnnn
+.....ncc`,
+pale: `
+...nnnnn
+..nnnnnn
+..nwwwnn
+..nwkwnn
+..nwwwnn
+...nnnkk`,
+fish: `
+..nnnnnn
+.nnnnnnn
+.nwwnnnn
+.nwknnnn
+..nnnnrr
+...nnnnn`,
+ghost: `
+....nnnn
+...nnnnn
+...nkknn
+...nkknn
+...nnnnk
+....nnnn`,
+skull: `
+...nnnnn
+..nnnnnn
+..nkkknn
+..nkgknk
+...nnnnn
+....nknk`,
+imp: `
+..nnnnnn
+.nnnnnnn
+...nggnn
+...ngknn
+...nnnnn
+....nwkw`,
+demoness: `
+....nnnn
+...nnnnn
+...nggnn
+...nnnnn
+...nnnrr
+....nnnn`,
+void: `
+....kkkk
+...kkkkk
+...kkckk
+...kkkkk
+...kkkkk
+....kkkk`,
+blank: `
+....nnnn
+...nnnnn
+...nnnnn
+...nnnnn
+...nnnnn
+....nnnn`,
+cyclops: `
+...nnnnn
+..nnnnww
+..ncnwwu
+..nnnwwk
+..nncnww
+...nnnnk`,
+},
+hat: {
+curlers: `
+...hh.hh
+..hhchhc
+..hhhhhh
+..hh....
+..h.....`,
+fluff: `
+...h.h.h
+..hhhhhh
+.hhhhhhh
+.hh.....
+hh......`,
+cap: `
+........
+....hhhh
+...hhhhh
+..hhhhhc
+..wwwwww`,
+bow: `
+..rr...h
+..rrrhhh
+..rrhhhh
+..hhhhhh
+..hh....
+..hh....
+..hh....`,
+ears: `
+.hh.....
+hhnh....
+hnnh.hhh
+.hhhhhhh`,
+bald: `
+........
+........
+.....nnn
+........`,
+fin: `
+.......h
+......hh
+.....hhh
+...hh..h
+hh......
+.hh.....
+hh......`,
+tophat: `
+...hhhhh
+...hhhhh
+...aaaaa
+.hhhhhhh`,
+veil: `
+....aaaa
+...aaaaa
+..aahhhh
+..ah....
+..ah....
+..ah....
+..aa....
+..aa....`,
+horns: `
+.c......
+.cc.....
+..cc.nnn
+...cnnnn`,
+laurel: `
+........
+...hhhhh
+..uhhhhh
+..huhuhu
+..hh....`,
+bighorns: `
+cc......
+c.....hh
+cc..hhhh
+.cchhhhh
+..chh...
+...hh...
+...hh...`,
+hood: `
+.....aaa
+...aaaaa
+..aaaaaa
+..aaa...
+..aa....
+..aa....
+..aa....
+..aaa...`,
+cloud: `
+..hh.hhh
+.hhhhhhh
+hhhhhhhh
+.hh..h.h`,
+bun: `
+......hh
+......hh
+...hhhhh
+...hhhhh
+...hh...
+...h....`,
+stars: `
+h...h..h
+...hhh.h
+h...h.hh
+.....hhh`,
+ponytail: `
+........
+....hhhh
+hh.hhhhh
+hhhhh...
+.hhh....
+.hh.....
+.h......`,
+},
+};
+/** Register a townsperson's look and return its sprite name. */
+export function npc([hat, face, body]) {
+  const id = `npc-${hat}-${face}-${body}`; if (S[id]) return id;
+  const g = Array.from({ length: 16 }, () => Array(8).fill('.'));
+  for (const [part, top] of [[PARTS.body[body], 8], [PARTS.face[face], 3], [PARTS.hat[hat], 0]]) part.trim().split('\n').forEach((l, y) => [...l].forEach((c, x) => { if (c !== '.' && g[top + y]) g[top + y][x] = c; }));
+  S[id] = g.map(l => l.join('')).join('\n'); return id;
+}
+const FULL = ['goose', 'bowl', 'goat'];
+const BASE = { w: '#ffffff', k: '#1b1420', r: '#e8443a', g: '#ffc93c', n: '#e9b48c', u: '#4a78c0', e: '#5b9a4b', d: '#8a5a33', l: '#dff4ff', o: '#ff8a2c', h: '#5a3522' };
+const DEF = { hero: ['#ff5a4e', '#b8352f', '#ffd9b0'], goose: ['#fff', '#cfd6dc', '#fff'], goat: ['#fff', '#8a7a6a', '#d9c9b0'], frog: ['#6fbf4a', '#43802a', '#f0f3b0'], bowl: ['#fff', '#fff', '#fff'], stairs: ['#fff', '#a79bb0', '#d5cbdb'] };
 const cache = {};
 
 export function sprite(name, pal) {
@@ -592,7 +1024,7 @@ export function sprite(name, pal) {
   if (cache[key]) return cache[key];
   const rows = S[name].trim().split('\n').map(r => FULL.includes(name) ? r : r + [...r].reverse().join(''));
   const c = document.createElement('canvas'); c.width = c.height = 18;
-  const x = c.getContext('2d'), col = { ...BASE, a: p[0], b: p[1], c: p[2] };
+  const x = c.getContext('2d'), col = { ...BASE, a: p[0], b: p[1], c: p[2], ...(p[3] && { n: p[3] }), ...(p[4] && { h: p[4] }) };
   const at = (i, j) => rows[j]?.[i] && rows[j][i] !== '.';
   for (let j = -1; j < 17; j++) for (let i = -1; i < 17; i++) {
     if (at(i, j)) x.fillStyle = col[rows[j][i]];
