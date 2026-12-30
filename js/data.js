@@ -35,7 +35,7 @@ export const FLOORS = [
     boss: ['The Valet Supreme', 'lord', ['#b3283b', '#75182a', '#ffd166'], ['multi', 'weak'], {}, 'I will be keeping the keys. And the hand holding them.'],
     keeper: ['Ruiz', 'It all fell off a truck. I was driving the truck.'] },
   { name: 'The Feral Food Court', wall: '#a8443f', face: '#7a2d2c', tile: '#f0dcb4', alt: '#e8b98f',
-    intro: 'The free samples have organized. Also, the Landlord requires you to pick a career.',
+    intro: 'The free samples have organized. They have demands, and one of them is you.',
     mobs: [['Grease Slime', 'blob', ['#e5b83c', '#ad7f1b', '#fff0a5'], 'burn', { hp: 1.15, spd: .8 }],
       ['Mall Cop Skeleton', 'skeleton', ['#efe9d8', '#b0a68c', '#4a74c9'], 'stun', {}],
       ['Nacho Toad', 'toad', ['#ef8f3a', '#b05a16', '#ffe28a'], 'poison', { hp: 1.1 }]],
@@ -114,13 +114,27 @@ export const SKILLS = {
   pocket: { name: 'Five Finger Discount', mp: 5, mult: 1.5, gold: 1, desc: 'Hit one enemy and shake out gold.' },
 };
 
+// mods apply from level 1, grow is added every level after that. pal is the shirt colour.
 export const CLASSES = {
-  bouncer: { name: 'Bouncer', desc: 'Tough, slow, impossible to move.', mods: { hp: 30, def: 6, thorns: 15 }, skill: 'bouncer' },
-  hedge: { name: 'Hedge Wizard', desc: 'Real magic, mostly landscaping.', mods: { mp: 16, regen: 2, atk: 2 }, skill: 'hedge' },
-  pyro: { name: 'Pyro-Accountant', desc: 'Burns through budgets and people.', mods: { atk: 5, burn: 25 }, skill: 'itemize' },
-  juggler: { name: 'Knife Juggler', desc: 'Fast hands, frequent crits.', mods: { spd: 7, crit: 12, atk: 2 }, skill: 'juggle' },
-  medic: { name: 'Hall Medic', desc: 'Keeps going. And going.', mods: { hp: 20, mp: 8, steal: 7 }, skill: 'triage' },
-  goblin: { name: 'Loot Goblin', desc: 'More gold, better drops.', mods: { luck: 14, gold: 40, atk: 3 }, skill: 'pocket' },
+  bouncer: { name: 'Bouncer', desc: 'Tough and slow. Hits back when hit. Good first pick.', mods: { hp: 10, def: 2, thorns: 12 }, grow: { hp: 1.8, def: .35 }, skill: 'bouncer', weapon: 'Velvet Rope Post', pal: ['#4a4a5e', '#2e2e40', '#fff'] },
+  hedge: { name: 'Hedge Wizard', desc: 'Skills hit every enemy, with juice to spare.', mods: { mp: 6, regen: 1, atk: 1 }, grow: { mp: 1, atk: .55, hp: .8 }, skill: 'hedge', weapon: 'Enchanted Pruner', pal: ['#5b9a4b', '#3a6a30', '#fff'] },
+  pyro: { name: 'Pyro-Accountant', desc: 'Big single hits that keep burning.', mods: { atk: 2, burn: 15 }, grow: { atk: .5, burn: .8, hp: .5 }, skill: 'itemize', weapon: 'Flammable Ledger', pal: ['#ff8a3c', '#c04a16', '#fff'] },
+  juggler: { name: 'Knife Juggler', desc: 'Fast, dodgy, lots of critical hits.', mods: { spd: 4, crit: 10, atk: 1 }, grow: { spd: .4, atk: .25, crit: .3 }, skill: 'juggle', weapon: 'Three Butter Knives', pal: ['#c04fb0', '#803078', '#fff'] },
+  medic: { name: 'Hall Medic', desc: 'Heals mid-fight and drains health from hits.', mods: { hp: 6, mp: 4, steal: 4 }, grow: { hp: .9, mp: .4, steal: .08 }, skill: 'triage', weapon: 'Expired Defibrillator', pal: ['#f4f0e6', '#b8b09a', '#fff'] },
+  goblin: { name: 'Loot Goblin', desc: 'More gold and better drops. Harder start.', mods: { luck: 10, gold: 40, atk: 1 }, grow: { luck: .6, atk: .5, hp: .8 }, skill: 'pocket', weapon: 'Someone’s Umbrella', pal: ['#e0b23c', '#977016', '#fff'] },
+};
+
+// Gerald. Feed him spare gear to level him up. Orders are free actions once his honk meter is full.
+export const PET = {
+  max: 10, charge: 5,
+  orders: {
+    bite: { lvl: 1, name: 'Bite', desc: 'A vicious bite on your target. Grows with his level.' },
+    object: { lvl: 2, name: 'Objection!', desc: 'Your target’s next move is thrown out. Works on bosses and huge hits.' },
+    fetch: { lvl: 3, name: 'Fetch', desc: 'Steals an item or gold from the enemy. Once per fight.' },
+    egg: { lvl: 5, name: 'Golden Egg', desc: 'Heals 30% of your health and cures ailments. Do not ask how.' },
+  },
+  nose: 'Smells treasure: chests on the floor show on your map.',
+  nose4: 'Smells trouble: wardens show on your map too.',
 };
 
 export const PERKS = {
@@ -136,13 +150,21 @@ export const PERKS = {
   hydrate: { name: 'Stay Hydrated', desc: '+1 juice every turn', mods: { regen: 1 } },
   arson: { name: 'Light Arson', desc: '+12% chance to burn on hit', mods: { burn: 12 } },
   coupon: { name: 'Coupon Book', desc: '+20% gold found', mods: { gold: 20 } },
-  goose: { name: 'Goose Fuel', desc: 'Gerald attacks more often and harder', mods: { goose: 1 } },
+  goose: { name: 'Goose Fuel', desc: 'Gerald’s meter fills faster and he bites harder', mods: { goose: 1 } },
 };
 
+// Four slots, one job each.
+export const SLOTS = {
+  weapon: { name: 'Weapon', job: 'Attack' },
+  hat: { name: 'Hat', job: 'Juice and some defense' },
+  armor: { name: 'Outfit', job: 'Health and defense' },
+  trinket: { name: 'Charm', job: 'Special bonuses' },
+};
 export const GEAR = {
   weapon: ['Mop', 'Tire Iron', 'Rolling Pin', 'Box Cutter', 'Letter Opener', 'Stop Sign', 'Garden Shears', 'Pipe Wrench', 'Pool Cue', 'Fire Axe'],
-  armor: ['Bathrobe', 'Hi-Vis Vest', 'Apron', 'Suit of Binders', 'Raincoat', 'Oven Mitts', 'Welding Smock', 'Hockey Pads', 'Doorman Coat'],
-  trinket: ['Key Ring', 'Mood Ring', 'Lanyard', 'Lucky Coin', 'Novelty Mug', 'Name Badge', 'Pocket Watch', 'Rubber Duck'],
+  hat: ['Hard Hat', 'Shower Cap', 'Colander', 'Traffic Cone', 'Visor', 'Bike Helmet', 'Top Hat', 'Beanie'],
+  armor: ['Bathrobe', 'Hi-Vis Vest', 'Apron', 'Cardboard Suit', 'Raincoat', 'Welding Smock', 'Hockey Jersey', 'Doorman Coat'],
+  trinket: ['Key Ring', 'Mood Ring', 'Lanyard', 'Lucky Coin', 'Name Badge', 'Pocket Watch', 'Rubber Duck', 'Locket'],
 };
 export const PREFIX = [['Used', 'Dented', 'Borrowed', 'Sticky'], ['Sturdy', 'Polished', 'Decent'], ['Vicious', 'Enchanted', 'Certified'], ['Forbidden', 'Screaming', 'Eldritch'], ['Mythic', 'Litigated', 'Cosmic']];
 
@@ -157,7 +179,7 @@ export const UNIQUES = [
   { name: 'Skeleton Key Fob', slot: 'weapon', mods: { atk: 11, crit: 8, spd: 3 }, lore: 'Beeps when you win.' },
   { name: 'Apron of Plenty', slot: 'armor', mods: { def: 10, hp: 25, steal: 4 }, lore: 'Kiss the cook. Fear the cook.' },
   { name: 'Performance Improvement Plan', slot: 'weapon', mods: { atk: 19, burn: 20, mp: 6 }, lore: 'Three hundred pages. Hardcover.' },
-  { name: 'Library Card of the Deep', slot: 'trinket', mods: { mp: 14, regen: 2, hp: 25 }, lore: 'Expires never.' },
+  { name: 'The Shushing Cap', slot: 'hat', mods: { def: 9, mp: 14, regen: 2, hp: 20 }, lore: 'Silence, in a flattering shape.' },
   { name: 'Barkskin Tuxedo', slot: 'armor', mods: { def: 19, hp: 45, thorns: 20 }, lore: 'Formal. Splintery.' },
   { name: 'The Thermostat', slot: 'weapon', mods: { atk: 34, burn: 40, hp: 20 }, lore: 'Set to your preference at last.' },
   { name: 'Loaded Die', slot: 'trinket', mods: { luck: 18, crit: 18, atk: 10 }, lore: 'Always lands on you.' },
@@ -196,6 +218,8 @@ export const ACHIEVEMENTS = [
   ['chest', 'Not Yours', 'bronze', 'Five chests opened. None of them were addressed to you.', s => s.chests >= 5],
   ['flee', 'Cardio', 'bronze', 'You ran away three times. Your health insurance thanks you.', s => s.fled >= 3],
   ['goose', 'Accessory to Murder', 'silver', 'Gerald killed something without you. He wants it on the record.', s => s.gooseKills >= 1],
+  ['fed', 'Emotional Support Goose', 'silver', 'You fed Gerald five pieces of gear. He is stronger now. This was a choice.', s => s.fed >= 5],
+  ['object', 'Sustained', 'bronze', 'Gerald objected to a huge hit and won. He will be insufferable.', s => s.objected >= 1],
   ['nobed', 'Insomniac', 'gold', 'You cleared a floor without using the cot. Sleep is for the solvent.', s => s.noBed >= 1],
   ['trio', 'Crowd Work', 'silver', 'Three enemies dead in one turn. Efficient. Upsetting.', s => s.multi >= 3],
   ['skill5', 'Overqualified', 'silver', 'You know five skills and are still unemployed.', (s, g) => g.hero.skills.length >= 5],
