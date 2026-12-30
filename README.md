@@ -34,4 +34,6 @@ After changing anything that affects combat or loot, run `npm run sim`. The curr
 
 ## Home Screen app
 
+`install.html` is the page to send people: it shows how to add the game to a phone. The live copy is https://cjschamp.github.io/conner/install.html (GitHub Pages, from this branch).
+
 Serve the folder from any static HTTPS host, open it in Safari, then Share > Add to Home Screen. It then runs full screen and works offline.

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Get Sublevel Nine</title>
+<meta name="description" content="Mom asked you to get the laundry. That was nine floors ago. A free dungeon crawler for your phone that works offline.">
+<meta property="og:title" content="Sublevel Nine">
+<meta property="og:description" content="Mom asked you to get the laundry. Tap to put the game on your phone.">
+<meta property="og:image" content="https://cjschamp.github.io/conner/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sublevel 9">
+<meta name="theme-color" content="#120c1c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#120c1c;color:#fff3e0;font:18px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding-bottom:calc(env(safe-area-inset-bottom) + 32px)}
+header{position:relative;aspect-ratio:390/520;overflow:hidden}
+canvas{position:absolute;inset:0 0 auto;width:100%;aspect-ratio:390/664;image-rendering:pixelated}
+header div{position:absolute;inset:0 0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px 0;text-align:center;pointer-events:none;text-shadow:0 1px 4px #000}
+h1,h2,b,button,a{font-family:"Pixelify Sans","Atkinson Hyperlegible",system-ui,sans-serif}
+h1{font-size:44px;line-height:1.05}h2{font-size:28px;margin:26px 20px 12px}
+nav{display:flex;gap:10px;padding:4px 20px 14px}
+button{flex:1;min-height:52px;border:0;border-radius:8px;background:#4a3350;color:#fff3e0;font-size:21px}
+button[aria-pressed=true]{background:#fff3e0;color:#2a1d30}
+ol{list-style:none;padding:0 20px;counter-reset:n}ol[hidden]{display:none}
+li{counter-increment:n;display:grid;grid-template-columns:40px 1fr;gap:14px;padding:14px 0;border-top:2px solid #35233d}
+li:before{content:counter(n);width:40px;height:40px;border-radius:8px;background:#ff5a4d;color:#2a0d10;font:700 24px/40px "Pixelify Sans",system-ui;text-align:center}
+b{font-size:21px;display:block;line-height:1.25}small{font-size:16px;color:#cbb9d0;display:block;margin-top:3px}
+svg{width:1.05em;height:1.05em;vertical-align:-.12em;fill:none;stroke:#7fe0c3;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+p{padding:10px 20px 0;color:#cbb9d0;font-size:16px}
+a{display:block;margin:22px 20px 0;padding:14px;border-radius:8px;background:#4a3350;color:#fff3e0;text-align:center;text-decoration:none;font-size:21px}
+:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<header><canvas id="hall" role="img" aria-label="A wizard in bunny slippers in front of a very large dryer"></canvas><div><h1>Sublevel Nine</h1>Mom asked you to get the laundry.</div></header>
+<h2>Put it on your phone</h2>
+<nav><button data-os="ios">iPhone</button><button data-os="android">Android</button></nav>
+<ol id="ios">
+<li><div><b>Open this page in Safari</b><small>If you tapped it in a text, you are probably there already.</small></div></li>
+<li><div><b>Tap Share <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg></b><small>Do not see it? Tap the three dots first.</small></div></li>
+<li><div><b>Tap Add to Home Screen</b><small>You may need to scroll down, or tap More. Then tap Add.</small></div></li>
+<li><div><b>Open it from the new icon</b><small>Do this once with internet and wait a few seconds. After that it works offline.</small></div></li>
+</ol>
+<ol id="android" hidden>
+<li><div><b>Open this page in Chrome</b></div></li>
+<li><div><b>Tap the three dots at the top</b></div></li>
+<li><div><b>Tap Add to Home screen</b><small>If it asks, choose Install.</small></div></li>
+<li><div><b>Open it from the new icon</b><small>Do this once with internet and wait a few seconds. After that it works offline.</small></div></li>
+</ol>
+<p>Install it before you start playing. On iPhone, a game started in Safari does not move to the icon by itself.</p>
+<p>It is free, with no ads and no account. It has loud jump scares, which you can switch off in Settings.</p>
+<a href="./">Or just play in the browser</a>
+</main>
+<script type="module">
+import { show } from './js/title.js';
+if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) location.replace('./'); // opened from the icon: go straight to the game
+const pick = os => { for (const b of document.querySelectorAll('[data-os]')) { const on = b.dataset.os === os; b.setAttribute('aria-pressed', on); document.getElementById(b.dataset.os).hidden = !on; } };
+document.querySelector('nav').onclick = e => e.target.dataset.os && pick(e.target.dataset.os); pick(/android/i.test(navigator.userAgent) ? 'android' : 'ios');
+show(document.getElementById('hall'), matchMedia('(prefers-reduced-motion: reduce)').matches);
+</script>
+</body>
+</html>
