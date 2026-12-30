@@ -108,7 +108,7 @@ const main = {
     sheet('Play', `${ok ? item('cont', 'Load game', `Floor ${s.floor}, level ${s.hero.lvl}. ${FLOORS[s.floor - 1].name}`, 'hotpick') : ''}${item('fresh', 'New game', ok ? 'Starts over from the laundry room' : 'It is one flight of stairs. You will be fine.', ok ? '' : 'hotpick')}${item('drawer', 'Sock Drawer', `${meta.socks} sock${meta.socks === 1 ? '' : 's'} to spend on things you keep`)}${item('daily', 'Daily run', 'Everybody gets the same dungeon today')}${meta.noscare ? '' : '<p><small>There are jump scares down there. You can switch them off in More, then Settings.</small></p>'}`, closeBtn('Back'), leave);
   },
   more() { up = 'more'; sheet('More', `${item('settings', 'Settings')}${item('arcade', 'Mini games')}${item('trophies', 'Achievements', `${Object.keys(meta.ach).length} earned so far`)}${item('book', 'Monster Book')}${item('records', 'Records')}${item('help', 'How to play')}`, closeBtn('Back'), leave); },
-  settings() { sheet('Settings', `${switches()}<h3>Load a save code</h3><textarea id="code" aria-label="Save code" placeholder="Paste a code that starts with S9-"></textarea><p id="codemsg"></p>`, `${closeBtn('Back')}<button class="mint" data-act="load">Load code</button>`, { flip: k => flip(k, main.settings), boo: tryScare, load() { const g = E.decode($('code').value); if (!g) { $('codemsg').textContent = 'That code did not work. Check that you copied all of it.'; return; } G = E.migrate(g); save(); enter(); } }); },
+  settings() { sheet('Settings', `${switches()}<h3>Load a save code</h3><textarea id="code" aria-label="Save code" placeholder="Paste a code that starts with S9-"></textarea><p id="codemsg"></p>`, `${closeBtn('Back')}<button class="mint" data-act="load">Load code</button>`, { flip: k => flip(k, main.settings), load() { const g = E.decode($('code').value); if (!g) { $('codemsg').textContent = 'That code did not work. Check that you copied all of it.'; return; } G = E.migrate(g); save(); enter(); } }); },
   trophies() {
     const l = ACHIEVEMENTS.filter(a => meta.ach[a[0]]);
     sheet('Achievements', `<p>${l.length ? `You have earned ${l.length}. There are more. We are not going to tell you what they are.` : 'Nothing yet. They tend to happen when you least expect it.'}</p>${l.map(a => `<div class="row"><img alt="" src="${boxTint(a[2])}"><div><b>${a[1]}</b><small>${did(a[0])}. ${a[3]}</small></div></div>`).join('')}`, closeBtn('Back'));
@@ -133,11 +133,11 @@ const main = {
   atk() { battleAct({ t: 'attack', target }); }, guard() { battleAct({ t: 'guard' }); }, flee() { battleAct({ t: 'flee' }); },
 };
 const SW = { mute: ['Sound effects', 1], quiet: ['Music', 1], noscare: ['Jump scares', 1] };
-const switches = () => Object.entries(SW).map(([k, [name, inv]]) => { const on = !!meta[k] !== !!inv; return `<button class="pick switch" role="switch" aria-checked="${on}" data-act="flip:${k}"><b>${name}</b><span>${on ? 'On' : 'Off'}</span><i></i></button>`; }).join('') + (meta.noscare ? '' : '<button class="pick" data-act="boo"><b>Scare me now</b><small>One second, and loud. Good for checking your volume.</small></button>');
-const flip = (k, again) => { meta[k] = !meta[k]; if (k === 'noscare' && !meta[k]) { meta.soon = true; load(); } store.set('s9.meta', meta); sound(); resheet(again); };
+const switches = () => load() || Object.entries(SW).map(([k, [name, inv]]) => { const on = !!meta[k] !== !!inv; return `<button class="pick switch" role="switch" aria-checked="${on}" data-act="flip:${k}"><b>${name}</b><span>${on ? 'On' : 'Off'}</span><i></i></button>`; }).join('');
+const flip = (k, again) => { if (k === 'noscare' && !meta[k]) lastOne(); meta[k] = !meta[k]; if (k === 'noscare' && !meta[k]) { meta.soon = true; load(); } store.set('s9.meta', meta); sound(); resheet(again); };
 function options() {
   sheet('Menu', `${switches()}<button class="pick" data-act="help"><b>How to play</b></button><button class="pick" data-act="quit"><b>Save and go to title</b></button><h3>Save code</h3><p>Copy this to move your run to another device, or as a backup.</p><textarea id="code" readonly aria-label="Save code">${E.encode(G)}</textarea><button class="pick mint" data-act="copy"><b>Copy code</b></button>`, closeBtn(), {
-    flip: k => flip(k, options), boo: tryScare, help: main.help, quit() { save(); title(); },
+    flip: k => flip(k, options), help: main.help, quit() { save(); title(); },
     async copy() { const b = $('sheet').querySelector('[data-act=copy] b'); try { await navigator.clipboard.writeText($('code').value); b.textContent = 'Copied'; } catch { $('code').select(); b.textContent = 'Press and hold the code to copy'; } },
   });
 }
@@ -410,7 +410,8 @@ function lurk() {
   const M = G.map; if (meta.noscare) return; load(); if (meta.soon) { meta.soon = false; store.set('s9.meta', meta); M.jump = between(5, 14); } if (M.jump === undefined) M.jump = Math.random() < .7 ? between(6, 40) : -1;
   if (M.jump > 1) M.jump--; else if (M.jump === 1 && zombie.complete && zombie.naturalWidth) { M.jump = -1; save(); boo(); }
 }
-const tryScare = () => { load(); zombie.decode().then(boo, () => {}); };
+/** Switching them off costs you one more. After that, off means off. */
+const lastOne = () => { load(); zombie.decode().then(boo, () => {}); };
 function boo() {
   meta.scares = (meta.scares || 0) + 1; store.set('s9.meta', meta); letGo(); walking++; $('scare')?.remove(); const d = document.createElement('div'); d.id = 'scare'; if (calm) d.className = 'still'; d.append(zombie); d.setAttribute('aria-hidden', 'true'); document.body.append(d); sfx.hit('scream'); try { navigator.vibrate?.([90, 30, 260]); } catch { /* no buzz */ }
   setTimeout(() => { d.remove(); if (G && !G.battle && $('sheet').hidden) log(any(['…There is nothing there.', 'You check behind you. Nothing. You check again.', 'It was a coat. It was probably a coat.'])); }, 1000);
