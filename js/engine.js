@@ -467,7 +467,7 @@ export function pickFight(G, e) {
 /** The person behind an entity, if there is one: { name, look, pal }. A fuse box is not a person. */
 export function who(G, e) {
   const F = FLOORS[G.floor - 1], art = (n, p) => p?.look && { name: n, look: p.look, pal: p.pal }; if (!e) return null;
-  return { shop: () => F.keeper, lore: () => F.guide, npc: () => WANDERERS[e.w], scrap: () => WANDERERS[e.w], ally: () => ALLIES[e.a], game: () => art(GAMES[e.g].host || GAMES[e.g].name, GAMES[e.g].pic), event: () => { const v = EVENTS.find(v => v.id === e.ev); return art(v?.host || v?.name, v?.pic); } }[e.k]?.() || null;
+  return { shop: () => F.keeper, lore: () => F.guide, npc: () => WANDERERS[e.w], scrap: () => WANDERERS[e.w], ally: () => ALLIES[e.a], game: () => GAMES[e.g].by || art(GAMES[e.g].host || GAMES[e.g].name, GAMES[e.g].pic), event: () => { const v = EVENTS.find(v => v.id === e.ev); return art(v?.host || v?.name, v?.pic); } }[e.k]?.() || null;
 }
 /** For the ending screen and the daily run. */
 export const score = G => G.floor * 1000 + G.s.kills * 10 + G.s.friends * 25 + G.s.helped * 40 + G.s.bosses * 300 + G.s.tricks * 500 + G.s.rooms * 200 + G.s.games * 40 + G.s.perfect * 60 + G.hero.lvl * 50 + (G.won ? 5000 : 0);

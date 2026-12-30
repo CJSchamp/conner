@@ -30,7 +30,7 @@ function endRun() { // recorded once, the moment it happens, so closing the app 
 }
 
 /* ---------- sound ---------- */
-meta.quiet ??= meta.mute; meta.book ||= {}; meta.react ||= {}; meta.tricks ||= {}; meta.drawer ||= []; meta.socks ||= 0; meta.arcade ||= {}; meta.shelf ||= []; meta.ach ||= {};
+meta.quiet ??= meta.mute; meta.book ||= {}; meta.react ||= {}; meta.tricks ||= {}; meta.drawer ||= []; meta.socks ||= 0; meta.arcade ||= {}; meta.shelf ||= []; meta.ach ||= {}; meta.soon ??= true;
 const sound = () => setAudio({ sfx: !meta.mute, music: !meta.quiet }); sound();
 const PLACE = { kitchen: 'home', stairs: 'dread', laundry: 'dread', open: 'dread', fold: 8 };
 function tune(rage = false) { // the right song for whatever is on screen
@@ -105,10 +105,10 @@ function intro() {
 const main = {
   play() {
     up = 'play'; const s = store.get('s9.save'), ok = E.valid(s);
-    sheet('Play', `${ok ? item('cont', 'Load game', `Floor ${s.floor}, level ${s.hero.lvl}. ${FLOORS[s.floor - 1].name}`, 'hotpick') : ''}${item('fresh', 'New game', ok ? 'Starts over from the laundry room' : 'It is one flight of stairs. You will be fine.', ok ? '' : 'hotpick')}${item('drawer', 'Sock Drawer', `${meta.socks} sock${meta.socks === 1 ? '' : 's'} to spend on things you keep`)}${item('daily', 'Daily run', 'Everybody gets the same dungeon today')}${meta.noscare ? '' : '<p><small>There are jump scares down there. You can turn them off in More, then Settings.</small></p>'}`, closeBtn('Back'), leave);
+    sheet('Play', `${ok ? item('cont', 'Load game', `Floor ${s.floor}, level ${s.hero.lvl}. ${FLOORS[s.floor - 1].name}`, 'hotpick') : ''}${item('fresh', 'New game', ok ? 'Starts over from the laundry room' : 'It is one flight of stairs. You will be fine.', ok ? '' : 'hotpick')}${item('drawer', 'Sock Drawer', `${meta.socks} sock${meta.socks === 1 ? '' : 's'} to spend on things you keep`)}${item('daily', 'Daily run', 'Everybody gets the same dungeon today')}${meta.noscare ? '' : '<p><small>There are jump scares down there. You can switch them off in More, then Settings.</small></p>'}`, closeBtn('Back'), leave);
   },
   more() { up = 'more'; sheet('More', `${item('settings', 'Settings')}${item('arcade', 'Mini games')}${item('trophies', 'Achievements', `${Object.keys(meta.ach).length} earned so far`)}${item('book', 'Monster Book')}${item('records', 'Records')}${item('help', 'How to play')}`, closeBtn('Back'), leave); },
-  settings() { sheet('Settings', `${switches()}<h3>Load a save code</h3><textarea id="code" aria-label="Save code" placeholder="Paste a code that starts with S9-"></textarea><p id="codemsg"></p>`, `${closeBtn('Back')}<button class="mint" data-act="load">Load code</button>`, { flip: k => flip(k, main.settings), load() { const g = E.decode($('code').value); if (!g) { $('codemsg').textContent = 'That code did not work. Check that you copied all of it.'; return; } G = E.migrate(g); save(); enter(); } }); },
+  settings() { sheet('Settings', `${switches()}<h3>Load a save code</h3><textarea id="code" aria-label="Save code" placeholder="Paste a code that starts with S9-"></textarea><p id="codemsg"></p>`, `${closeBtn('Back')}<button class="mint" data-act="load">Load code</button>`, { flip: k => flip(k, main.settings), boo: tryScare, load() { const g = E.decode($('code').value); if (!g) { $('codemsg').textContent = 'That code did not work. Check that you copied all of it.'; return; } G = E.migrate(g); save(); enter(); } }); },
   trophies() {
     const l = ACHIEVEMENTS.filter(a => meta.ach[a[0]]);
     sheet('Achievements', `<p>${l.length ? `You have earned ${l.length}. There are more. We are not going to tell you what they are.` : 'Nothing yet. They tend to happen when you least expect it.'}</p>${l.map(a => `<div class="row"><img alt="" src="${boxTint(a[2])}"><div><b>${a[1]}</b><small>${did(a[0])}. ${a[3]}</small></div></div>`).join('')}`, closeBtn('Back'));
@@ -132,12 +132,12 @@ const main = {
   sub(m) { menu = m; controls(); }, order(id) { battleAct({ t: 'pet', id, target }); }, foe(n) { if (G.battle?.foes[n].hp > 0) { target = +n; drawBattle(); } },
   atk() { battleAct({ t: 'attack', target }); }, guard() { battleAct({ t: 'guard' }); }, flee() { battleAct({ t: 'flee' }); },
 };
-const SW = { mute: ['Sound effects', 1], quiet: ['Music', 1], noscare: ['Turn off jump scares', 0] };
-const switches = () => Object.entries(SW).map(([k, [name, inv]]) => { const on = !!meta[k] !== !!inv; return `<button class="pick switch" role="switch" aria-checked="${on}" data-act="flip:${k}"><b>${name}</b><i></i></button>`; }).join('');
-const flip = (k, again) => { meta[k] = !meta[k]; store.set('s9.meta', meta); sound(); resheet(again); };
+const SW = { mute: ['Sound effects', 1], quiet: ['Music', 1], noscare: ['Jump scares', 1] };
+const switches = () => Object.entries(SW).map(([k, [name, inv]]) => { const on = !!meta[k] !== !!inv; return `<button class="pick switch" role="switch" aria-checked="${on}" data-act="flip:${k}"><b>${name}</b><span>${on ? 'On' : 'Off'}</span><i></i></button>`; }).join('') + (meta.noscare ? '' : '<button class="pick" data-act="boo"><b>Scare me now</b><small>One second, and loud. Good for checking your volume.</small></button>');
+const flip = (k, again) => { meta[k] = !meta[k]; if (k === 'noscare' && !meta[k]) { meta.soon = true; load(); } store.set('s9.meta', meta); sound(); resheet(again); };
 function options() {
   sheet('Menu', `${switches()}<button class="pick" data-act="help"><b>How to play</b></button><button class="pick" data-act="quit"><b>Save and go to title</b></button><h3>Save code</h3><p>Copy this to move your run to another device, or as a backup.</p><textarea id="code" readonly aria-label="Save code">${E.encode(G)}</textarea><button class="pick mint" data-act="copy"><b>Copy code</b></button>`, closeBtn(), {
-    flip: k => flip(k, options), help: main.help, quit() { save(); title(); },
+    flip: k => flip(k, options), boo: tryScare, help: main.help, quit() { save(); title(); },
     async copy() { const b = $('sheet').querySelector('[data-act=copy] b'); try { await navigator.clipboard.writeText($('code').value); b.textContent = 'Copied'; } catch { $('code').select(); b.textContent = 'Press and hold the code to copy'; } },
   });
 }
@@ -245,12 +245,12 @@ function ponder(title, face, text, opts, ent) {
 const wearHere = id => { E.equip(G, +id); save(); refresh(); $('sheet').querySelector(`[data-act="wear:${id}"]`).outerHTML = '<small>Equipped</small>'; };
 const evOf = e => EVENTS.find(v => v.id === e.ev) || EVENTS[0], evPic = v => v.pic.look ? folk(v.pic) : [v.pic.spr, v.pic.pal];
 /* ---------- mini games ---------- */
-const gameArt = k => { const p = GAMES[k].pic; return p.look ? folk(p) : [p.spr, p.pal]; }, stars = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+const gameFace = k => GAMES[k].by ? folk(GAMES[k].by) : gameArt(k), gameArt = k => { const p = GAMES[k].pic; return p.look ? folk(p) : [p.spr, p.pal]; }, stars = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 function runGame(k, seed, floor, end) { Arcade.start(k, { sheet, sfx, seed, floor, pet: { name: my().name, url: petURL() }, end(g, x = {}) { const b = meta.arcade[k] ||= { g: 0, n: 0 }; b.g = Math.max(b.g, g); b.n = Math.max(b.n, x.score || 0); store.set('s9.meta', meta); g ? sfx.level() : sfx.miss(); end(g, x); } }); }
 function gameStop(id) {
   const e = G.map.e.find(e => e.id === id), g = GAMES[e.g], again = e.tries ? '<p style="margin-top:10px"><b>You were interrupted, so you get one more go.</b></p>' : '';
   if ((e.tries || 0) >= 2) { E.endGame(G, e, 0); save(); refresh(); return sheet(g.name, '<p>They got tired of waiting and packed up. They left something behind. It is not good.</p>', closeBtn()); }
-  sheet(g.name, `<div class="talk"><img alt="" src="${spriteURL(...gameArt(e.g))}"><p>${g.text}</p></div><h3>How it works</h3><p>${g.how}</p>${again}`, `${E.who(G, e) ? fightBtn : ''}${closeBtn('Not now')}<button class="hot" data-act="go">Play</button>`, { brawl: () => brawl('game', id), go() { if (!E.startGame(G, e)) return; save(); runGame(e.g, (G.seed ^ e.id * 7919) >>> 0, G.floor, (grade, x) => {
+  sheet(g.name, `<div class="talk"><img alt="" src="${spriteURL(...gameFace(e.g))}"><p>${g.text}</p></div><h3>How it works</h3><p>${g.how}</p>${again}`, `${E.who(G, e) ? fightBtn : ''}${closeBtn('Not now')}<button class="hot" data-act="go">Play</button>`, { brawl: () => brawl('game', id), go() { if (!E.startGame(G, e)) return; save(); runGame(e.g, (G.seed ^ e.id * 7919) >>> 0, G.floor, (grade, x) => {
     const r = E.endGame(G, e, grade, x.haul); shelve(r.got); save(); refresh();
     sheet(GRADE[grade], `<p class="stars" aria-label="${grade} of 3 stars">${stars(grade)}</p>${r.notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}${r.got.map(i => row(i, i.kind === 'gear' && G.bag.includes(i) ? `<button class="mint" data-act="wear:${i.id}">Equip</button>` : '')).join('')}${grade || r.got.length > 1 ? '' : '<p>A prize for trying. It is not a good prize.</p>'}`, closeBtn('Move on'), { wear: wearHere });
   }); } });
@@ -407,12 +407,13 @@ function clash() { // a fight has begun
 const zombie = new Image(); const load = () => { if (!meta.noscare && !zombie.src) zombie.src = 'img/scare.jpg'; };
 /** Counts down in creepy rooms only. At most one per floor, some floors have none, and the count is in the save so reloading changes nothing. */
 function lurk() {
-  const M = G.map; if (meta.noscare) return; load(); if (M.jump === undefined) M.jump = !meta.scares ? between(14, 34) : Math.random() < .55 ? between(18, 90) : -1;
+  const M = G.map; if (meta.noscare) return; load(); if (meta.soon) { meta.soon = false; store.set('s9.meta', meta); M.jump = between(5, 14); } if (M.jump === undefined) M.jump = Math.random() < .7 ? between(6, 40) : -1;
   if (M.jump > 1) M.jump--; else if (M.jump === 1 && zombie.complete && zombie.naturalWidth) { M.jump = -1; save(); boo(); }
 }
+const tryScare = () => { load(); zombie.decode().then(boo, () => {}); };
 function boo() {
   meta.scares = (meta.scares || 0) + 1; store.set('s9.meta', meta); letGo(); walking++; $('scare')?.remove(); const d = document.createElement('div'); d.id = 'scare'; if (calm) d.className = 'still'; d.append(zombie); d.setAttribute('aria-hidden', 'true'); document.body.append(d); sfx.hit('scream'); try { navigator.vibrate?.([90, 30, 260]); } catch { /* no buzz */ }
-  setTimeout(() => { d.remove(); log(any(['…There is nothing there.', 'You check behind you. Nothing. You check again.', 'It was a coat. It was probably a coat.'])); }, 1000);
+  setTimeout(() => { d.remove(); if (G && !G.battle && $('sheet').hidden) log(any(['…There is nothing there.', 'You check behind you. Nothing. You check again.', 'It was a coat. It was probably a coat.'])); }, 1000);
 }
 /** A change of air when you walk into a room. */
 function air() {
@@ -481,7 +482,7 @@ function near() {
     const f = FLOORS[G.floor - 1], M = G.map, dist = e => Math.abs(e.x - M.x) + Math.abs(e.y - M.y), chip = (act, pic, text, cls = '') => `<button class="${cls}" data-act="${act}">${pic}<span>${text}</span></button>`, im = (n, p) => `<img alt="" src="${spriteURL(n, p)}">`;
     const what = { shop: [folk(f.keeper), 'Shop'], lore: [folk(f.guide), M.heard.length < 3 ? 'Talk' : f.guide.name], bed: [['bed'], 'Nap'], chest: [['chest'], 'Chest'], stairs: [['stairs'], 'Stairs down'], cache: [['chest', ['#fff']], 'Treasure!'] }, x = E.exits(G);
     for (const e of M.e.filter(e => E.visible(G, e.x, e.y) && !(e.k === 'bed' && !M.bed)).sort((a, b) => dist(a) - dist(b))) {
-      if (e.k === 'scrap') h += chip(`near:${e.id}`, im(...folk(WANDERERS[e.w])), 'Somebody needs help', 'new'); else if (e.k === 'npc') h += chip(`near:${e.id}`, im(...folk(WANDERERS[e.w])), WANDERERS[e.w].name); else if (e.k === 'event') h += chip(`near:${e.id}`, im(...evPic(evOf(e))), evOf(e).name); else if (e.k === 'game') h += chip(`near:${e.id}`, im(...gameArt(e.g)), GAMES[e.g].name); else if (e.k === 'ally') h += chip(`near:${e.id}`, im(...folk(ALLIES[e.a])), ALLIES[e.a].name); else if (e.k === 'lost') h += chip(`near:${e.id}`, im(...ALLIES[e.a].quest.pic), ALLIES[e.a].quest.name);
+      if (e.k === 'scrap') h += chip(`near:${e.id}`, im(...folk(WANDERERS[e.w])), 'Somebody needs help', 'new'); else if (e.k === 'npc') h += chip(`near:${e.id}`, im(...folk(WANDERERS[e.w])), WANDERERS[e.w].name); else if (e.k === 'event') h += chip(`near:${e.id}`, im(...evPic(evOf(e))), evOf(e).name); else if (e.k === 'game') h += chip(`near:${e.id}`, im(...gameFace(e.g)), GAMES[e.g].name); else if (e.k === 'ally') h += chip(`near:${e.id}`, im(...folk(ALLIES[e.a])), ALLIES[e.a].name); else if (e.k === 'lost') h += chip(`near:${e.id}`, im(...ALLIES[e.a].quest.pic), ALLIES[e.a].quest.name);
       else if (what[e.k]) h += chip(`near:${e.id}`, im(...what[e.k][0]), what[e.k][1]);
       else { const m = e.foes[0], lock = e.k === 'boss' && G.told && E.wardensLeft(G); h += chip(`near:${e.id}`, im(m.spr, m.pal), lock ? `${m.name} (locked)` : `${m.name}${e.foes.length > 1 ? ` +${e.foes.length - 1}` : ''} ${lvTag(m)}`, lock ? '' : 'foe'); }
     }
@@ -545,7 +546,7 @@ function draw() {
   if (lamps.length) { cx.globalCompositeOperation = 'lighter'; for (const [x, y, a, n] of lamps) { const p = ox + x * T, q = oy + y * T, r = T * (1.9 + Math.sin(now * 5 + n) * .1), g = cx.createRadialGradient(p, q, 0, p, q, r); g.addColorStop(0, `rgba(255,170,70,${.3 * a})`); g.addColorStop(1, 'rgba(255,170,70,0)'); cx.fillStyle = g; cx.fillRect(p - r, q - r, r * 2, r * 2); } cx.globalCompositeOperation = 'source-over'; }
   const here = E.roomAt(G, M.x, M.y), dread = here < 0 ? 0 : Math.max(0, gloom[here]);
   const pic = (img, x, y, s = 1.1, lift = .12) => { cx.fillStyle = '#0004'; cx.beginPath(); cx.ellipse(ox + (x + .5) * T, oy + (y + .92) * T, T * .36 * s, T * .11, 0, 0, 7); cx.fill(); cx.drawImage(img, Math.round(ox + (x + .5 - s / 2) * T), Math.round(oy + (y + 1 - s - lift + .08) * T), Math.round(s * T), Math.round(s * T)); };
-  const fixed = { shop: folk(f.keeper), lore: folk(f.guide), bed: ['bed'], chest: ['chest'], stairs: ['stairs'], cache: ['chest'], npc: 1, event: 1, game: 1, ally: 1, lost: 1 }, look = e => e.k === 'game' ? gameArt(e.g) : e.k === 'ally' ? folk(ALLIES[e.a]) : e.k === 'lost' ? ALLIES[e.a].quest.pic : e.k === 'npc' ? folk(WANDERERS[e.w]) : e.k === 'event' ? evPic(evOf(e)) : fixed[e.k];
+  const fixed = { shop: folk(f.keeper), lore: folk(f.guide), bed: ['bed'], chest: ['chest'], stairs: ['stairs'], cache: ['chest'], npc: 1, event: 1, game: 1, ally: 1, lost: 1 }, look = e => e.k === 'game' ? gameFace(e.g) : e.k === 'ally' ? folk(ALLIES[e.a]) : e.k === 'lost' ? ALLIES[e.a].quest.pic : e.k === 'npc' ? folk(WANDERERS[e.w]) : e.k === 'event' ? evPic(evOf(e)) : fixed[e.k];
   const hid = M.secret; if (hid && !hid.open && M.seen[hid.y * W + hid.x]) { const c = M.hint ? '#ffd166' : '#0007'; for (const [a, b, w, h] of [[.48, .08, .07, .22], [.38, .28, .16, .07], [.36, .32, .07, .2], [.42, .5, .2, .07], [.58, .54, .07, .26], [.48, .76, .14, .07], [.62, .24, .14, .07]]) R(hid.x + a, hid.y + b, w - 1 / T, h - 1 / T, c); }
   const me = () => { if (G.ally) pic(sprite(...folk(ALLIES[G.ally.a])), cam.x + .62, cam.y - .1, .95, .03); pic(sprite(my().sprite), cam.x - .62, cam.y + .12, .66, 0); pic(sprite(...heroPic()), cam.x, cam.y, 1.15); }; let drawn = false;
   for (const e of [...M.e].sort((a, b) => ['boss', 'warden'].includes(b.k) - ['boss', 'warden'].includes(a.k) || a.y - b.y)) {
@@ -693,4 +694,4 @@ function refresh() {
 title();
 document.fonts?.ready.then(kick);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.claude && window.top === window) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (new URLSearchParams(location.search).has('debug')) window.S9 = { E, FX, get play() { return Arcade.probe; }, runGame, boo, load, zombie, audio: { NAMES, measure, playing }, get G() { return G; }, set G(g) { G = E.migrate(g); enter(); }, settle };
+if (new URLSearchParams(location.search).has('debug')) window.S9 = { E, FX, get play() { return Arcade.probe; }, runGame, boo, load, zombie, soonest() { meta.soon = true; lurk(); return G.map.jump + 1; }, audio: { NAMES, measure, playing }, get G() { return G; }, set G(g) { G = E.migrate(g); enter(); }, settle };

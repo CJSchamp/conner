@@ -193,6 +193,7 @@ test('rule perks change the rules', () => {
 });
 test('every floor has a game and a puzzle, and all of them come up', () => {
   const seen = new Set(); for (let s = 1; s <= 12; s++) { const G = start(s); for (let f = 1; f <= 9; f++) { G.floor = f; E.makeFloor(G); const l = G.map.e.filter(e => e.k === 'game'); assert.deepEqual(l.map(e => R.GAMES[e.g].kind).sort(), ['play', 'puzzle'], `seed ${s} floor ${f}`); l.forEach(e => { seen.add(e.g); assert.ok(E.path(G, e.x, e.y, true)); }); } } assert.equal(seen.size, Object.keys(R.GAMES).length);
+  for (const g of Object.values(R.GAMES)) { if (g.by) npc(g.by.look); if (/“/.test(g.text) && g.kind === 'play') assert.ok(g.by || g.pic.look, `${g.name}: somebody is there to say it`); }
   for (const g of Object.values(R.GAMES)) g.pic.look ? npc(g.pic.look) : assert.ok(SPRITES[g.pic.spr], g.name);
 });
 test('games pay out by grade, useful or not, and can be resumed once', () => {
@@ -242,7 +243,7 @@ test('somebody in trouble can be helped or left', () => {
 test('every person can be fought, and things cannot', () => {
   const G0 = start(9), list = [...Object.keys(R.GAMES).map(g => ({ k: 'game', g })), ...Object.keys(ALLIES).map(a => ({ k: 'ally', a })), ...EVENTS.map(v => ({ k: 'event', ev: v.id })), { k: 'shop' }, { k: 'lore' }, { k: 'npc', w: 3 }]; let people = 0;
   for (const l of list) { const G = start(9), e = { id: 7e5, x: 1, y: 1, ...l }; G.map.e.push(e); const n = E.who(G, e); if (!n) { assert.equal(E.pickFight(G, e), false); continue; } people++; assert.ok(E.pickFight(G, e), JSON.stringify(l)); assert.equal(G.battle.tier, 'npc'); assert.ok(SPRITES[G.battle.foes[0].spr] || npc(n.look)); if (l.a === 'wizard') { const r = E.act(G, { t: 'enter' }); assert.equal(r.ev.at(-1).end, 'win'); assert.equal(G.s.wizard, 2); assert.ok(G.bag.some(i => /Zandorf/.test(i.name)), 'he slips on his own'); } else { G.battle.foes[0].hp = 1; for (let i = 0; i < 40 && G.battle; i++) { G.hero.hp = 999; E.act(G, { t: 'attack', target: 0 }); } } assert.ok(!G.battle && !G.map.e.includes(e)); assert.equal(G.s.brawls, 1); assert.ok(E.decode(E.encode(G))); }
-  assert.ok(people >= 5 + 8 + 3 + 3, `${people} people`); assert.ok(G0);
+  assert.ok(people >= 7 + 8 + 3 + 3, `${people} people`); assert.ok(G0);
 });
 test('nobody ever stands across the only way out', () => {
   const cut = G => { const M = G.map, no = new Set(M.e.filter(e => ['shop', 'lore', 'bed', 'npc', 'event', 'game', 'ally', 'scrap'].includes(e.k)).map(e => e.y * E.W + e.x)), s = M.y * E.W + M.x, seen = new Set([s]), q = [s]; while (q.length) { const c = q.pop(); for (const [a, b] of E.DIRS) { const k = c + a + b * E.W; if (M.t[k] && !no.has(k) && !seen.has(k)) { seen.add(k); q.push(k); } } } return M.t.some((t, i) => t && !no.has(i) && !seen.has(i)); };

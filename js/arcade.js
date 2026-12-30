@@ -83,10 +83,11 @@ const art = p => p.look ? ['npc-' + p.look.join('-'), p.pal] : [p.spr, p.pal];
 function hunt(t) {
   let left = 25, score = 0, next = .2; const list = probe.list = [], pops = [], [spr, pal] = art(t.G.pic); const grade = () => score >= 16 ? 3 : score >= 10 ? 2 : score >= 4 ? 1 : 0;
   t.show(`<canvas class="view tall" aria-label="Tap the ${spr === 'bat' ? 'bats' : 'pigeons'}"></canvas><p class="tell">Socks away!</p>`, quit('Stop'), { sofar: grade }, '<small>0</small>');
+  const by = t.G.by && sprite(...art(t.G.by)); let cheer = 0;
   const c = screen(t, 330, (x, w, h, dt) => {
     left -= dt; next -= dt; if (left <= 0) { t.sfx.level(); return t.end(grade(), { score: Math.max(0, score) }); }
     if (next <= 0) { next = .55 + t.r() * .45; const k = t.r(), dir = t.r() < .5 ? 1 : -1, kind = k < .1 ? 'gold' : k < .24 ? 'sheet' : 'foe'; list.push({ kind, dir, x: dir > 0 ? -30 : w + 30, y: 45 + t.r() * (h - 110), v: (68 + t.r() * 45 + 5 * t.floor) * (kind === 'gold' ? 1.35 : kind === 'sheet' ? .75 : 1), a: t.r() * 6, hit: 0 }); }
-    x.fillStyle = '#2a2440'; x.fillRect(0, 0, w, h); x.fillStyle = '#3a3358'; for (let i = 0; i < 6; i++) x.fillRect(i * 60 + 8, 0, 10, h); x.fillStyle = '#1f1a30'; x.fillRect(0, h - 26, w, 26);
+    x.fillStyle = '#2a2440'; x.fillRect(0, 0, w, h); x.fillStyle = '#3a3358'; for (let i = 0; i < 6; i++) x.fillRect(i * 60 + 8, 0, 10, h); x.fillStyle = '#1f1a30'; x.fillRect(0, h - 26, w, 26); if (by) { cheer = Math.max(0, cheer - dt); x.drawImage(by, 6, h - 78 - Math.abs(Math.sin(cheer * 12)) * 9, 72, 72); } // whoever asked for this is watching
     for (const o of list) { if (o.hit) { o.hit += dt; o.y += 330 * o.hit * dt * 4; } else { o.x += o.dir * o.v * dt; o.a += dt * 5; o.py = o.y + Math.sin(o.a) * 14; } const s = 54, im = o.kind === 'sheet' ? sprite('ghost', ['#f4f4fb', '#c3c6da', '#fff']) : sprite(spr, o.kind === 'gold' ? ['#ffd166', '#b88a1e', '#fff3b0'] : pal); x.save(); x.translate(o.x, o.hit ? o.y : o.py); if (o.dir < 0) x.scale(-1, 1); if (o.hit) x.rotate(o.hit * 9); x.drawImage(im, -s / 2, -s / 2, s, s); x.restore(); }
     for (let i = list.length; i--;) if (list[i].x < -40 || list[i].x > w + 40 || list[i].y > h + 60) list.splice(i, 1);
     x.font = '700 24px "Pixelify Sans",monospace'; for (const p of pops) { p.t -= dt; p.y -= 40 * dt; x.fillStyle = p.c; x.fillText(p.s, p.x, p.y); } while (pops[0]?.t <= 0) pops.shift();
@@ -94,7 +95,7 @@ function hunt(t) {
   });
   c.addEventListener('pointerdown', e => {
     e.preventDefault(); const q = c.getBoundingClientRect(), x = (e.clientX - q.left) * c.width / q.width, y = (e.clientY - q.top) * c.height / q.height, d = o => Math.hypot(o.x - x, o.py - y), o = list.filter(o => !o.hit && d(o) < 40).sort((a, b) => d(a) - d(b))[0];
-    if (!o) { pops.push({ x: x - 8, y, t: .3, s: '×', c: '#8a80a8' }); return t.sfx.miss(); } o.hit = .01; o.y = o.py; const n = { gold: 3, sheet: -3, foe: 1 }[o.kind]; score = Math.max(0, score + n); pops.push({ x: x - 10, y, t: .7, s: (n > 0 ? '+' : '') + n, c: n > 0 ? '#ffd166' : '#ff8a7a' }); n > 0 ? t.sfx.hit('smash') : t.sfx.miss(); if (n < 0) t.tell('Not the good sheets!');
+    if (!o) { pops.push({ x: x - 8, y, t: .3, s: '×', c: '#8a80a8' }); return t.sfx.miss(); } o.hit = .01; o.y = o.py; const n = { gold: 3, sheet: -3, foe: 1 }[o.kind]; score = Math.max(0, score + n); if (n > 0) cheer = .5; pops.push({ x: x - 10, y, t: .7, s: (n > 0 ? '+' : '') + n, c: n > 0 ? '#ffd166' : '#ff8a7a' }); n > 0 ? t.sfx.hit('smash') : t.sfx.miss(); if (n < 0) t.tell('Not the good sheets!');
   });
 }
 
