@@ -173,6 +173,17 @@ const VOICES = {
   demon: (t, k) => { tone(t, 98 * k, 1.1, { to: 52 * k, type: 'sawtooth', v: .32, cut: 520, vib: 9, rate: 23, wet: .3 }); hiss(t, 1, { f: 420, v: .16, a: .1 }); }, moth: t => many(12, .04, d => hiss(t + d, .03, { f: 900, v: .16 })),
   seraph: (t, k) => [0, 4, 6, 11].forEach(n => tone(t, hz(64 + n) * k ** .5, 1.4, { type: 'triangle', v: .06, a: .4, vib: 4, wet: .9 })), star: t => EVENTS.chime(t, { v: .07, wet: .5 }), folder: t => { EVENTS.deep(t, { v: .34 }); EVENTS.fold(t, { v: .2, wet: .5 }); },
 };
+/** The loud one. Several rough voices at once, bent out of shape, over a thump you can feel. */
+function scream(t, o = {}) {
+  const c = ac, mix = c.createGain(), sh = c.createWaveShaper(), k = new Float32Array(1024); for (let i = 0; i < 1024; i++) k[i] = Math.tanh((i / 512 - 1) * 5); sh.curve = k;
+  const am = c.createGain(), l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 68; lg.gain.value = .5; am.gain.value = .6; l.connect(lg).connect(am.gain); l.start(t); l.stop(t + 1.3); // the flutter is what makes it a scream
+  for (const [f, d] of [[430, 0], [455, 9], [870, -7], [1310, 14], [655, 4]]) { const q = c.createOscillator(); q.type = 'sawtooth'; q.detune.value = d; q.frequency.setValueAtTime(f * .7, t); q.frequency.exponentialRampToValueAtTime(f * 1.9, t + .09); q.frequency.linearRampToValueAtTime(f * 1.6, t + .55); q.frequency.exponentialRampToValueAtTime(f * .6, t + 1.15); const g = c.createGain(); g.gain.value = .22; q.connect(g).connect(am); q.start(t); q.stop(t + 1.3); }
+  const n = c.createBufferSource(); n.buffer = out.noise; const ng = c.createGain(); ng.gain.value = .5; n.connect(ng).connect(am); n.start(t); n.stop(t + 1.3); am.connect(sh);
+  for (const [f, Q, v] of [[1150, 1.6, 1], [2700, 2.2, .9], [3700, 3, .5]]) { const b = c.createBiquadFilter(), g = c.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = Q; g.gain.value = v; sh.connect(b).connect(g).connect(mix); }
+  mix.gain.setValueAtTime(0, t); mix.gain.linearRampToValueAtTime(.8, t + .012); mix.gain.setValueAtTime(.8, t + .7); mix.gain.exponentialRampToValueAtTime(.001, t + 1.2); mix.connect(out.sfx); const w = c.createGain(); w.gain.value = .35; mix.connect(w).connect(out.wet);
+  tone(t, 95, .7, { to: 28, v: .5 }); hiss(t, .12, { f: 900, v: .5 });
+}
+HITS.scream = scream;
 export const sfx = {
   tap: S(t => tone(t, 620, .03, { type: 'square', v: .02 })), loot: S(t => chord(t, [72, 76, 79, 84], .07, { type: 'square', v: .04, d: .16 })), level: S(t => chord(t, [67, 72, 76, 79, 84], .08, { type: 'triangle', v: .12, d: .35, wet: .3 })),
   die: S(t => { chord(t, [64, 62, 60, 56, 52], .28, { type: 'triangle', v: .13, d: .9, wet: .6 }); tone(t + 1.3, 60, 2, { to: 28, type: 'sawtooth', v: .22, cut: 300 }); }), foeDie: S(t => { tone(t, 330, .5, { to: 45, type: 'square', v: .11, cut: 1500 }); hiss(t + .1, .4, { f: 1200, to: 150, v: .16 }); }),
