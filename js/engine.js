@@ -4,6 +4,7 @@ import { ODD, REACT, SHRUG, SECRETS, TALK, WANDERERS, EVENTS, ODDFOES, CALLS, ME
 import { GAMES, CATCH } from './games.js';
 import { ALLIES, HAT } from './allies.js';
 import { FAREWELLS, CHOICES } from './farewells.js';
+import { CASINOS, SMITHS, SPOTS, total, natural } from './casino.js';
 
 export const VERSION = 1, BAG_MAX = 40, W = 27, H = 36, CELL = 9, COLS = 3, ROWS = 4;
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -33,7 +34,7 @@ export function newGame(seed = (Math.random() * 2 ** 31) | 0, { extra = [], dail
     v: VERSION, rng: seed, seed, floor: 1, gold: 15, bag: [], boxes: [], ach: [], pending: [], news: [], extra, ...(daily && { daily }), battle: null, dead: null, won: false, nextId: 1,
     hero: { lvl: 1, xp: 0, hp: 1, mp: 1, cls: null, perks: {}, skills: ['haymaker'], sk: {}, gear: { weapon: null, hat: null, armor: null, trinket: null } },
     pet: { kind: null, lvl: 1, xp: 0, charge: 2 }, scene: 0,
-    s: { kills: 0, wardens: 0, bosses: 0, crits: 0, maxHit: 0, blocked: 0, close: 0, bought: 0, sold: 0, lore: 0, chests: 0, fled: 0, gooseKills: 0, noBed: 0, multi: 0, steps: 0, fed: 0, objected: 0, friends: 0, reacts: 0, rooms: 0, tricks: 0, brawls: 0, hard: 0, games: 0, perfect: 0, junk: 0, allies: 0, wizard: 0, helped: 0, mercy: 0, cold: 0 }, tricks: [], wept: [], saved: [], calmFor: 0,
+    s: { kills: 0, wardens: 0, bosses: 0, crits: 0, maxHit: 0, blocked: 0, close: 0, bought: 0, sold: 0, lore: 0, chests: 0, fled: 0, gooseKills: 0, noBed: 0, multi: 0, steps: 0, fed: 0, objected: 0, friends: 0, reacts: 0, rooms: 0, tricks: 0, brawls: 0, hard: 0, games: 0, perfect: 0, junk: 0, allies: 0, wizard: 0, helped: 0, mercy: 0, cold: 0, naturals: 0, numbers: 0, busts: 0, legends: 0 }, tricks: [], wept: [], saved: [], calmFor: 0,
   };
   G.hero.gear.weapon = { id: G.nextId++, kind: 'gear', slot: 'weapon', name: 'Broom Handle', rar: 0, floor: 1, mods: { atk: 3 } };
   G.hero.gear.armor = { id: G.nextId++, kind: 'gear', slot: 'armor', name: 'School Hoodie', rar: 0, floor: 1, mods: { def: 1 } };
@@ -50,7 +51,7 @@ export function migrate(G) {
   G.pet ||= { lvl: 1, xp: 0, charge: 2 }; if (!PETS[G.pet.kind] && !G.pending.some(p => p.t === 'pet')) G.pet.kind = 'goose';
   for (const e of G.map.e) if (e.k === 'trade') e.k = 'lore'; delete G.map.offers; G.map.heard ||= []; G.s.lore ||= 0; G.s.fed ||= 0; G.hero.sk ||= {}; tidyRoom(G);
   for (const b of G.boxes) if (!b.how) { const a = ACHIEVEMENTS.find(a => a[1] === b.why); b.how = a ? did(a[0]) : b.why; b.title = a ? a[1] : ''; }
-  G.s.objected ||= 0; G.map.rooms ||= []; G.extra ||= []; G.tricks ||= []; for (const k of ['friends', 'reacts', 'rooms', 'tricks', 'brawls', 'hard', 'games', 'perfect', 'junk', 'allies', 'wizard', 'helped', 'mercy', 'cold']) G.s[k] ||= 0; G.wept ||= []; G.saved ||= []; G.calmFor ||= 0;
+  G.s.objected ||= 0; G.map.rooms ||= []; G.extra ||= []; G.tricks ||= []; for (const k of ['friends', 'reacts', 'rooms', 'tricks', 'brawls', 'hard', 'games', 'perfect', 'junk', 'allies', 'wizard', 'helped', 'mercy', 'cold', 'naturals', 'numbers', 'busts', 'legends']) G.s[k] ||= 0; G.wept ||= []; G.saved ||= []; G.calmFor ||= 0;
   if (G.battle) { G.battle.sec ||= {}; G.battle.quiet ||= 0; } for (const e of G.map.e) for (const f of e.foes || []) f.lvl ||= LEVELS[G.floor - 1] + ({ warden: 2, boss: 3 }[f.tier] || 0);
   const g = G.hero.gear; G.hero.gear = { weapon: g.weapon, hat: g.hat || null, armor: g.armor, trinket: g.trinket };
   askClass(G); capVitals(G); return G;
@@ -228,7 +229,8 @@ export function makeFloor(G, hard = false) {
   M.safe = { x: rooms[safe].x, y: rooms[safe].y, w: rooms[safe].w, h: rooms[safe].h };
   const wild = order.filter(c => ![start, safe, boss].includes(c)), far = wild.slice(Math.floor(wild.length / 2)), wr = shuffle(G, far).slice(0, 2);
   wr.forEach((c, i) => put(c, { k: 'warden', foes: [makeEnemy(G, F.warden, 'warden'), ...(i && G.floor > 2 ? [makeEnemy(G, pick(G, F.mobs), 'mob')] : [])] }));
-  const near = wild.filter(c => !wr.includes(c)), haven = M.haven = [near[0], ...shuffle(G, near.slice(1)).slice(0, 2)], rough = wild.filter(c => !haven.includes(c)); // rooms where people live, and rooms where they do not
+  const near = wild.filter(c => !wr.includes(c)), size = c => rooms[c].w * rooms[c].h, den = CASINOS[G.floor] ? near.slice(1).sort((a, b) => size(b) - size(a))[0] : -1, haven = [near[0], ...shuffle(G, near.slice(1).filter(c => c !== den)).slice(0, den < 0 ? 2 : 1)], rough = wild.filter(c => !haven.includes(c) && c !== den); M.haven = [...haven];
+  if (den >= 0) { M.haven.push(den); M.den = den; wild.splice(wild.indexOf(den), 1); } // rooms where people live, and rooms where they do not
   const packs = 9 + Math.floor(G.floor / 3);
   for (let i = 0; i < packs; i++) {
     const r = rnd(G), f = G.floor, sz = f === 1 ? (r < .2 && i > 3 ? 2 : 1) : r < .12 + f * .025 ? 3 : r < .6 ? 2 : 1;
@@ -248,6 +250,11 @@ export function makeFloor(G, hard = false) {
   if (who) { const put1 = (cs, e) => { const n = M.e.length; for (const c of cs) { stand(c, e); if (M.e.length > n) return c; } }, at0 = put1([...shuffle(G, haven), ...rough], { k: 'ally', a: who }); know.push(who); if (know.length === Object.keys(ALLIES).length) know.length = 0; if (ALLIES[who].quest.t === 'item') put1(shuffle(G, wild.filter(c => c !== at0)), { k: 'lost', a: who }); }
   // Somebody already in a fight. Help them or do not.
   if (G.floor === 1 || rnd(G) < .7) { const w = pick(G, [...WANDERERS.keys()].filter(w => !G.met.includes(w) && !M.e.some(e => e.w === w))), n = M.e.length; for (const c of shuffle(G, rough)) { stand(c, { k: 'scrap', w, tip: riddles[2 % (riddles.length || 1)]?.id, foes: Array.from({ length: G.floor > 2 ? 2 : 1 }, () => makeEnemy(G, pick(G, F.mobs), 'mob')) }); if (M.e.length > n) { G.met.push(w); break; } } }
+  if (den >= 0) for (const t of ['bj', 'rl']) stand(den, { k: 'casino', t, bank: CASINOS[G.floor].chips[3] * 8 });
+  if (SMITHS[G.floor]) { // one legendary of every kind, never cursed, and never cheap
+    const n = M.e.length; for (const c of [...shuffle(G, haven), ...rough]) { stand(c, { k: 'smith' }); if (M.e.length > n) break; }
+    M.forge = Object.keys(SLOTS).map(slot => { let i; do i = makeGear(G, 4, slot); while (i.cursed); [i.name, i.lore] = SMITHS[G.floor].items[slot]; for (const k in i.mods) i.mods[k] = Math.round(i.mods[k] * 1.12); return { i, p: Math.round(SMITHS[G.floor].cost * { weapon: 1.15, armor: 1.1, hat: .85, trinket: .9 }[slot] * (M.twist === 'sale' ? .6 : 1) * (1 + .25 * Math.min(4, G.s.brawls)) / 5) * 5 }; });
+  }
   if (rnd(G) < .75) M.call = pick(G, wild);
   M.shop = [makeUse(G, 'snack'), makeUse(G, 'burrito'), makeUse(G, 'soda'), randomUse(G), makeUse(G, 'manual'), makeGear(G, rollRarity(G, .25), 'weapon'), makeGear(G, rollRarity(G, .25), 'hat'), makeGear(G, rollRarity(G, .25), 'armor'), makeGear(G, rollRarity(G, .4), 'trinket'), oddFor(G), oddFor(G)].map(i => ({ i, p: Math.round(price(G, i) * (M.twist === 'sale' ? .6 : 1) * (1 + .25 * Math.min(4, G.s.brawls))) }));
   M.heard = [];
@@ -272,7 +279,7 @@ export function whereSecret(G) {
   return 'to the ' + (Math.abs(dx) > 2 * Math.abs(dy) ? ew : Math.abs(dy) > 2 * Math.abs(dx) ? ns : `${ns}${ew}`);
 }
 
-const FIXED = ['shop', 'lore', 'bed', 'npc', 'event', 'game', 'ally', 'scrap'];
+export const FIXED = ['shop', 'lore', 'bed', 'npc', 'event', 'game', 'ally', 'scrap', 'casino', 'smith'];
 /** Is (x, y) a spot where someone can stand forever without being in the way? Not in or beside a doorway, and not splitting the floor around it. */
 function clear(G, r, x, y) {
   const taken = (a, b) => G.map.e.some(e => FIXED.includes(e.k) && e.x === a && e.y === b), open = (a, b) => !!at(G, a, b) && !taken(a, b);
@@ -282,9 +289,14 @@ function clear(G, r, x, y) {
   return runs <= 1;
 }
 function quiet(G, r) {
-  const all = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (free(G, x, y)) all.push({ x, y });
+  const all = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (free(G, x, y) && !corners(G, x, y)) all.push({ x, y });
   const best = all.filter(q => clear(G, r, q.x, q.y)); if (best.length) return best;
   const ok = all.filter(q => !seals(G, q.x, q.y)); return ok.length ? ok : all;
+}
+/** Would somebody standing on (x, y) leave a neighbour with nobody able to reach them, or be unreachable themselves? */
+function corners(G, x, y) {
+  const fixed = (a, b) => G.map.e.find(e => e.x === a && e.y === b && (FIXED.includes(e.k) || e.k === 'chest')), open = (a, b) => DIRS.some(([i, j]) => at(G, a + i, b + j) && !(a + i === x && b + j === y) && !fixed(a + i, b + j));
+  return !open(x, y) || DIRS.some(([i, j]) => fixed(x + i, y + j) && !open(x + i, y + j));
 }
 /** Would somebody standing on (x, y) cut the floor in two? */
 function seals(G, x, y) {
@@ -308,7 +320,7 @@ export function exits(G) {
   const known = k => { const o = M.rooms[k]; return !!M.seen[o.cy * W + o.cx]; };
   return { inside: inRoom(r, M.x, M.y), room: c, known: known(c), list: r.n.map(k => ({ room: k, dir: k === c - COLS ? 0 : k === c + 1 ? 1 : k === c + COLS ? 2 : 3, known: known(k) })).sort((a, b) => a.dir - b.dir) };
 }
-const HOSTILE = ['mob', 'warden', 'boss', 'scrap'], FOLK = ['shop', 'lore', 'npc', 'game', 'ally', 'event', 'bed'];
+const HOSTILE = ['mob', 'warden', 'boss', 'scrap'], FOLK = ['shop', 'lore', 'npc', 'game', 'ally', 'event', 'bed', 'casino', 'smith'];
 /** How a room should feel right now: 1 is creepy (something hostile is in it), -1 is cozy (only people), 0 is neither. */
 export function feel(G, k) { const r = G.map.rooms[k], l = G.map.e.filter(e => inRoom(r, e.x, e.y)); return l.some(e => HOSTILE.includes(e.k)) ? 1 : l.some(e => FOLK.includes(e.k)) ? -1 : 0; }
 export const roomAt = (G, x, y) => { const k = Math.floor(y / CELL) * COLS + Math.floor(x / CELL), r = G.map.rooms[k]; return r && inRoom(r, x, y) ? k : -1; };
@@ -335,7 +347,7 @@ export function step(G, dx, dy) {
   const M = G.map, x = M.x + dx, y = M.y + dy, e = (dx || dy) && M.e.find(e => e.x === x && e.y === y);
   if (e) switch (e.k) {
     case 'shop': case 'lore': case 'stairs': return { open: e.k };
-    case 'bed': return { open: 'bed' }; case 'npc': case 'event': case 'game': case 'ally': case 'scrap': return { open: e.k, id: e.id };
+    case 'bed': return { open: 'bed' }; case 'npc': case 'event': case 'game': case 'ally': case 'scrap': case 'casino': case 'smith': return { open: e.k, id: e.id };
     case 'cache': {
       M.e.splice(M.e.indexOf(e), 1); const got = [makeOdd(G, M.secret.item), oddFor(G), makeGear(G, Math.max(2, rollRarity(G, .8)))], g = int(G, 12, 20) * G.floor; got.forEach(i => give(G, i)); G.gold += g; checkAch(G); return { got, gold: g };
     }
@@ -394,6 +406,37 @@ export function descend(G, hard = false) {
 }
 
 /* ---------- commerce ---------- */
+/** Buy one of the smith's four pieces. Returns the item, or null. */
+export function forge(G, n) { const o = G.map.forge?.[n]; if (!o || G.gold < o.p || G.bag.length >= BAG_MAX || !G.map.e.some(e => e.k === 'smith')) return null; G.gold -= o.p; G.bag.push(o.i); G.map.forge.splice(n, 1); G.s.bought++; G.s.legends++; checkAch(G); return o.i; }
+
+/* ---------- the casino: play money only, and the house can go broke ---------- */
+const table = (G, e, t) => !G.battle && e?.k === 'casino' && e.t === t && G.map.e.includes(e) && CASINOS[G.floor];
+const paid = (G, e, v, stake) => { G.gold += v; e.bank -= v - stake; if (v <= 0 && G.gold <= 0) G.s.busts++; checkAch(G); return v; };
+export const broke = e => e.bank <= 0;
+/** Put money down and get two cards. The hand lives in the save, so closing the app changes nothing. */
+export function deal(G, e, v) {
+  const C = table(G, e, 'bj'); if (!C || e.hand?.live || broke(e) || !C.chips.includes(v) || G.gold < v) return null; G.gold -= v;
+  e.hand = { live: 1, bet: v, me: [], it: [] }; for (const w of ['me', 'it', 'me', 'it']) draw(G, e.hand, w); if (natural(e.hand.me) || natural(e.hand.it)) settleHand(G, e); return e.hand;
+}
+const draw = (G, H, w) => { let c; do c = int(G, 0, 51); while (H.me.includes(c) || H.it.includes(c)); H[w].push(c); };
+export const canDouble = (G, e) => !!e.hand?.live && e.hand.me.length === 2 && G.gold >= e.hand.bet;
+/** move: 'hit', 'stand' or 'double'. */
+export function play21(G, e, move) {
+  const H = e.hand; if (!table(G, e, 'bj') || !H?.live || (move === 'double' && !canDouble(G, e))) return null;
+  if (move === 'double') { G.gold -= H.bet; H.bet *= 2; } if (move !== 'stand') draw(G, H, 'me'); if (move !== 'hit' || total(H.me) >= 21) settleHand(G, e); return H;
+}
+function settleHand(G, e) { // the dealer takes cards to 17 and stands on all of them
+  const H = e.hand, me = total(H.me), nat = natural(H.me); H.live = 0; if (me <= 21 && !nat) while (total(H.it) < 17) draw(G, H, 'it');
+  const it = total(H.it), dn = natural(H.it); H.r = me > 21 ? 'bust' : nat && !dn ? 'natural' : dn && !nat ? 'lose' : it > 21 || me > it ? 'win' : me === it ? 'push' : 'lose'; if (H.r === 'natural') G.s.naturals++;
+  H.pay = paid(G, e, { natural: Math.ceil(H.bet * 2.5), win: H.bet * 2, push: H.bet }[H.r] || 0, H.bet);
+}
+/** bets: { spot: gold }. Returns { n, stake, pay, hits } or null. */
+export function spin(G, e, bets) {
+  const C = table(G, e, 'rl'), l = Object.entries(bets), stake = l.reduce((t, [, v]) => t + v, 0); if (!C || broke(e) || !l.length || stake > G.gold || stake > C.chips[3] * 3 || l.some(([k, v]) => !Object.hasOwn(SPOTS, k) || !Number.isInteger(v) || v <= 0)) return null;
+  G.gold -= stake; const n = int(G, 0, 36), hits = l.filter(([k]) => SPOTS[k][1](n)); if (hits.some(([k]) => k === 'n' + n)) G.s.numbers++; return { n, stake, hits: hits.map(([k]) => k), pay: paid(G, e, hits.reduce((t, [k, v]) => t + v * SPOTS[k][2], 0), stake) };
+}
+/** Out of money? The house will spot you one snack. Once. */
+export function comp(G) { const M = G.map; if (M.comped || !CASINOS[G.floor] || G.gold >= CASINOS[G.floor].chips[0]) return null; M.comped = 1; const i = makeUse(G, 'burrito'); give(G, i); return i; }
 export function buy(G, n) { const o = G.map.shop[n]; if (!o || G.gold < o.p || G.bag.length >= BAG_MAX) return false; G.gold -= o.p; G.bag.push(o.i); G.map.shop.splice(n, 1); G.s.bought++; checkAch(G); return true; }
 export function sell(G, id) { const n = G.bag.findIndex(i => i.id === id); if (n < 0) return 0; const g = sellPrice(G, G.bag[n]); G.gold += g; G.bag.splice(n, 1); G.s.sold++; checkAch(G); return g; }
 /** Hear one of the storyteller's three topics. Returns a gift the first time all three are heard. */
@@ -462,13 +505,13 @@ export const callOf = (G, i) => i < 0 ? { ...MEANCALL, text: MEANCALL.text.repla
 /** Pick a fight with somebody who was just standing there. */
 export function pickFight(G, e) {
   const n = who(G, e); if (G.battle || G.pending.length || !n) return false; const wiz = e.a === 'wizard';
-  if (!e.foes?.length) { e.foes = [makeEnemy(G, [n.name, 'npc-' + n.look.join('-'), n.pal, { shop: 'steal', lore: 'weak', game: 'steal' }[e.k] || 'stun', ['npc', 'game', 'event'].includes(e.k) ? { hp: .75, atk: .85 } : {}], 'npc')]; if (wiz) e.foes[0].lvl = ALLIES.wizard.lvl; }
+  if (!e.foes?.length) { e.foes = [makeEnemy(G, [n.name, 'npc-' + n.look.join('-'), n.pal, { shop: 'steal', lore: 'weak', game: 'steal', casino: 'steal', smith: 'burn' }[e.k] || 'stun', e.k === 'smith' ? { hp: 1.5, atk: 1.25, def: 1.3 } : ['npc', 'game', 'event'].includes(e.k) ? { hp: .75, atk: .85 } : {}], 'npc')]; if (wiz) e.foes[0].lvl = ALLIES.wizard.lvl; }
   startBattle(G, e, false); if (wiz) G.battle.enter = 2; return true;
 }
 /** The person behind an entity, if there is one: { name, look, pal }. A fuse box is not a person. */
 export function who(G, e) {
   const F = FLOORS[G.floor - 1], art = (n, p) => p?.look && { name: n, look: p.look, pal: p.pal }; if (!e) return null;
-  return { shop: () => F.keeper, lore: () => F.guide, npc: () => WANDERERS[e.w], scrap: () => WANDERERS[e.w], ally: () => ALLIES[e.a], game: () => GAMES[e.g].by || art(GAMES[e.g].host || GAMES[e.g].name, GAMES[e.g].pic), event: () => { const v = EVENTS.find(v => v.id === e.ev); return art(v?.host || v?.name, v?.pic); } }[e.k]?.() || null;
+  return { shop: () => F.keeper, lore: () => F.guide, npc: () => WANDERERS[e.w], scrap: () => WANDERERS[e.w], ally: () => ALLIES[e.a], casino: () => CASINOS[G.floor]?.[e.t], smith: () => SMITHS[G.floor], game: () => GAMES[e.g].by || art(GAMES[e.g].host || GAMES[e.g].name, GAMES[e.g].pic), event: () => { const v = EVENTS.find(v => v.id === e.ev); return art(v?.host || v?.name, v?.pic); } }[e.k]?.() || null;
 }
 /** For the ending screen and the daily run. */
 export const score = G => G.floor * 1000 + G.s.kills * 10 + G.s.friends * 25 + G.s.helped * 40 + G.s.mercy * 30 + G.s.bosses * 300 + G.s.tricks * 500 + G.s.rooms * 200 + G.s.games * 40 + G.s.perfect * 60 + G.hero.lvl * 50 + (G.won ? 5000 : 0);
@@ -776,6 +819,7 @@ function win(G, B, ent, S, ev) {
   if (M.twist === 'payday') { G.gold += gold; gold *= 2; } if (M.twist === 'restless') xp = Math.round(xp * 1.4); loot.push(...(B.gifts || []));
   if (B.tier === 'npc') { // everybody hears about it
     G.s.brawls++; G.lastHit = B.foes[0].name; loot.push(makeGear(G, Math.max(ent.k === 'npc' ? 1 : 2, rollRarity(G, .5))), oddFor(G)); if (ent.k === 'shop') { loot.push(...shuffle(G, M.shop.map(o => o.i)).slice(0, 3)); M.shop = []; }
+    if (ent.k === 'smith' && M.forge?.length) { loot.push(pick(G, M.forge).i); M.forge = []; } if (ent.k === 'casino') { const v = Math.round(CASINOS[f].chips[3] * .6); G.gold += v; gold += v; }
   }
   if (B.tier === 'mob') for (const _ of B.foes) if (rnd(G) < .27 + S.luck / 150) loot.push(rnd(G) < .45 ? makeGear(G) : randomUse(G)); else if (rnd(G) < .09) loot.push(oddFor(G));
   if (B.tier === 'warden') { G.s.wardens++; loot.push(makeGear(G, Math.max(1, rollRarity(G, .3))), randomUse(G)); giveBox(G, 'silver', `Defeated the warden ${B.foes[0].name}`); }

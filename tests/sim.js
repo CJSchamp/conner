@@ -41,7 +41,8 @@ export function run(seed, cls = Object.keys(CLASSES)[seed % 6], pet = Object.key
     if (guard > 2000) throw Error('stuck on floor ' + G.floor + ' seed ' + seed);
     tidy(G); const f = G.floor, M = G.map, S = E.stats(G), near = k => M.e.filter(e => e.k === k).map(e => [e, E.path(G, e.x, e.y, true)?.length ?? 999]).sort((a, b) => a[1] - b[1])[0]?.[0];
     const shopping = () => { const s = near('shop'); goTo(G, s); if (G.dead) return; for (const i of [...G.bag]) if (i.kind === 'gear') E.sell(G, i.id);
-      for (const want of ['gear', 'use']) for (let n = M.shop.length - 1; n >= 0; n--) { const o = M.shop[n]; if (o && G.gold >= o.p && (want === 'gear' ? o.i.kind === 'gear' && score(o.i) > score(G.hero.gear[o.i.slot]) * 1.1 : ['snack', 'burrito', 'manual'].includes(o.i.key))) E.buy(G, n); } tidy(G); };
+      for (const want of ['gear', 'use']) for (let n = M.shop.length - 1; n >= 0; n--) { const o = M.shop[n]; if (o && G.gold >= o.p && (want === 'gear' ? o.i.kind === 'gear' && score(o.i) > score(G.hero.gear[o.i.slot]) * 1.1 : ['snack', 'burrito', 'manual'].includes(o.i.key))) E.buy(G, n); } tidy(G);
+      const forge = near('smith'); if (forge && !process.env.NOFORGE) { goTo(G, forge); if (G.dead) return; for (let n = M.forge.length - 1; n >= 0; n--) if (score(M.forge[n].i) > score(G.hero.gear[M.forge[n].i.slot]) * 1.1) E.forge(G, n); tidy(G); } };
     heal(G, .5);
     if (G.hero.hp < S.hp * .45 && M.bed) { goTo(G, near('bed')); if (!G.dead) E.rest(G); continue; }
     const t = near('chest') || near('mob') || near('warden');

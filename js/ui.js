@@ -10,6 +10,7 @@ import { sfx, setMusic, setAudio, playing, NAMES, measure } from './audio.js';
 import * as FX from './fx.js';
 import * as Title from './title.js';
 import { FAREWELLS } from './farewells.js';
+import { CASINOS, SMITHS, RED, WHEEL, SPOTS, face as cardFace, suit, total } from './casino.js';
 
 const $ = id => document.getElementById(id), { W, H } = E;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -209,7 +210,7 @@ function meet(foes) { const fresh = foes.filter(f => f.tier !== 'npc' && !(f.nam
 
 /* ---------- safe room ---------- */
 let shopTab = 'buy';
-const purse = () => `<b style="color:var(--gold)">${G.gold} gold</b>`;
+const purse = () => `<b style="color:var(--gold);white-space:nowrap">${G.gold} gold</b>`;
 function shop(said) {
   const k = FLOORS[G.floor - 1].keeper, tabs = `<div class="tabs"><button aria-pressed="${shopTab === 'buy'}" data-act="tab:buy">Buy</button><button aria-pressed="${shopTab === 'sell'}" data-act="tab:sell">Sell</button></div>`;
   const list = shopTab === 'buy' ? G.map.shop.map((o, n) => row(o.i, `<button class="mint" ${G.gold < o.p || G.bag.length >= E.BAG_MAX ? 'disabled' : ''} data-act="buy:${n}">${o.p} gold</button>`)).join('') || '<p>Sold out. You did this.</p>' : G.bag.map(i => row(i, `<button data-act="sell:${i.id}">${E.sellPrice(G, i)} gold</button>`)).join('') || '<p>You have nothing to sell.</p>';
@@ -224,11 +225,63 @@ function story() {
   });
   show(g.line);
 }
+/* ---------- the smith and the casino ---------- */
+function smith(id) {
+  const n = SMITHS[G.floor], l = G.map.forge || [], full = G.bag.length >= E.BAG_MAX;
+  const show = (said, got) => sheet(n.name, `<div class="talk"><img alt="" src="${spriteURL(...folk(n))}"><p>“${said}”</p></div>${got ? `<h3>Yours now</h3>${row(got, `<button class="mint" data-act="wear:${got.id}">Equip</button>`)}` : ''}${l.length ? `<h3>Legendary, one of each</h3>${full ? '<p>Your bag is full.</p>' : ''}${l.map((o, i) => `<div class="gilt">${row(o.i, `<button class="mint" ${G.gold < o.p || full ? 'disabled' : ''} data-act="buy:${i}">${o.p} gold</button>`)}</div>`).join('')}` : '<p>Sold out. The forge is taking a nap.</p>'}`, `${fightBtn}${closeBtn('Leave')}`, { brawl: () => brawl('smith', id), wear: wearHere, buy(i) { const g = E.forge(G, +i); if (!g) return; sfx.hit('smash'); setTimeout(() => sfx.level(), 200); save(); refresh(); show(any(['Good hands. Do not drop it. Do NOT drop it.', 'That one is my favorite. They are all my favorite. That one is, though.', 'No refunds. No returns. No crying in the shop.']), g); } }, purse());
+  show(n.line);
+}
+const cash = v => v.toLocaleString('en-US');
+function casino(id) { const e = G.map.e.find(e => e.id === id); if (E.broke(e)) return sheet(CASINOS[G.floor].name, `<div class="talk"><img alt="" src="${spriteURL(...folk(E.who(G, e)))}"><p>“You cleaned us out. We are selling the chandelier. Please leave.”</p></div>`, `${fightBtn}${closeBtn('Leave')}`, { brawl: () => brawl('casino', id) }); (e.t === 'bj' ? cards : wheel)(e); }
+/** Broke, and still here. */
+const pity = () => { const i = E.comp(G); return i ? `<p class="note">The house feels bad for you: +1 ${i.name}.</p>` : ''; };
+const cardOf = (c, hid) => hid ? '<span class="card back"></span>' : `<span class="card ${'♥♦'.includes(suit(c)) ? 'r' : ''}"><b>${cardFace(c)}</b>${suit(c)}</span>`;
+let stake = 0; // the last chip used, so you can keep tapping
+function cards(e) {
+  const C = CASINOS[G.floor], n = C.bj, H = e.hand, live = H?.live, chips = C.chips; if (!chips.includes(stake)) stake = chips[0];
+  const say = !H ? n.line : live ? any(['Hit or stand?', 'Take your time. I have eternity.', 'I would hit. I would also not hit.']) : { natural: 'TWENTY-ONE. Turn out your pockets.', win: 'You win. I am smiling. This is me smiling.', push: 'A tie. Everybody keeps their money and their secrets.', lose: 'House wins. It is right there on the napkins.', bust: 'Over. So over.' }[H.r];
+  const res = H && !live ? `<p class="payout ${H.pay > H.bet ? 'up' : H.pay ? '' : 'down'}">${H.pay > H.bet ? `+${cash(H.pay - H.bet)} gold` : H.pay ? 'Bet returned' : `−${cash(H.bet)} gold`}</p>` : '';
+  sheet('Blackjack', `<div class="talk"><img alt="" src="${spriteURL(...folk(n))}"><p>“${say}”</p></div>${H ? `<div class="felt"><small>${esc(n.name)}${live ? '' : `: ${total(H.it)}`}</small><div class="hand">${H.it.map((c, i) => cardOf(c, live && i)).join('')}</div>${res}<div class="hand">${H.me.map(c => cardOf(c)).join('')}</div><small>You: ${total(H.me)}${live ? `, betting ${cash(H.bet)}` : ''}</small></div>` : '<p>Get closer to 21 than the dealer without going over. Aces are 1 or 11. The dealer stops at 17. A perfect 21 on two cards pays extra.</p>'}${live ? '' : `<h3>Your bet</h3><div class="chips">${chips.map((v, i) => `<button class="chip c${i}" aria-pressed="${v === stake}" ${G.gold < v ? 'disabled' : ''} data-act="chip:${v}">${cash(v)}</button>`).join('')}</div>${pity()}`}`,
+    live ? `<button data-act="move:stand">Stand</button><button data-act="move:double" ${E.canDouble(G, e) ? '' : 'disabled'}>Double</button><button class="hot" data-act="move:hit">Hit</button>` : `${H ? '' : fightBtn}${closeBtn('Leave')}<button class="hot" data-act="deal" ${G.gold < stake || E.broke(e) ? 'disabled' : ''}>${H ? 'Deal again' : 'Deal'}</button>`, {
+      chip(v) { stake = +v; sfx.tap(); resheet(() => cards(e)); }, deal() { if (E.deal(G, e, stake)) after(); }, move(m) { if (E.play21(G, e, m)) after(); }, brawl: () => brawl('casino', e.id) }, purse());
+  function after() { save(); refresh(); sfx.miss(); const H = e.hand; if (!H.live) setTimeout(() => H.r === 'natural' ? sfx.level() : H.pay > H.bet ? sfx.loot() : H.pay ? sfx.tap() : sfx.hit('thud'), 250); E.broke(e) && !H.live ? (cards(e), log('The house is out of money.')) : resheet(() => cards(e)); }
+}
+let bets = {}, turning = false;
+function wheel(e) {
+  const C = CASINOS[G.floor], n = C.rl, chips = C.chips; bets = {}; turning = false; if (!chips.includes(stake)) stake = chips[0];
+  const sum = () => Object.values(bets).reduce((a, b) => a + b, 0), color = v => v === 0 ? 'g' : RED.includes(v) ? 'r' : 'k', spot = (k, cls = '') => `<button class="${cls}" data-act="put:${k}">${SPOTS[k][0]}<i hidden></i></button>`;
+  sheet('Roulette', `<div class="talk"><img alt="" src="${spriteURL(...folk(n))}"><p id="croup">“${n.line}”</p></div><canvas id="wheel" width="300" height="190" role="img" aria-label="A roulette wheel inside a dryer"></canvas><p class="payout" id="paid" aria-live="polite">Tap a chip, then tap the table.</p>
+    <div class="chips">${chips.map((v, i) => `<button class="chip c${i}" data-act="chip:${v}">${cash(v)}</button>`).join('')}</div>
+    <div class="felt board"><div class="outs">${spot('red', 'r')}${spot('black', 'k')}${['odd', 'even', 'low', 'high'].map(k => spot(k)).join('')}</div><small>Pays 2 for 1</small><div class="outs three">${['d1', 'd2', 'd3'].map(k => spot(k)).join('')}</div><small>Pays 3 for 1</small><button class="wipe" data-act="clear">Take my bets back</button><div class="nums">${Array.from({ length: 37 }, (_, i) => spot('n' + i, color(i))).join('')}</div><small>Pays 36 for 1</small></div>`,
+    `${fightBtn}${closeBtn('Leave')}<button class="hot" data-act="spin">Spin</button>`, {
+      chip(v) { stake = +v; sfx.tap(); mark(); }, clear() { if (!turning) { bets = {}; mark(); } }, brawl: () => turning || brawl('casino', e.id),
+      put(k) { if (turning) return; if (sum() + stake > G.gold) return tell('You do not have that much.'); if (sum() + stake > chips[3] * 3) return tell(`Table limit: ${cash(chips[3] * 3)} gold.`); bets[k] = (bets[k] || 0) + stake; sfx.tap(); mark(); },
+      async spin() {
+        if (turning || !sum()) return tell('Put something on the table first.'); if (E.broke(e)) return casino(e.id); const r = E.spin(G, e, bets); if (!r) return; turning = true; save(); mark(); $('wheel').scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }); tell('Round and round it goes…');
+        await roll($('wheel'), r.n); turning = false; refresh(); if (!$('wheel')?.isConnected) return; const up = r.pay - r.stake; $('croup').textContent = `“${up > 0 ? any(['Well, look at you.', 'Do not tell anyone how you did that.', 'Beginner’s luck. I hope.']) : any(['So close. Not really.', 'Somebody had to pay for the carpet.', 'It happens to everyone. Mostly you.'])}”`;
+        tell(`${r.n} ${r.n ? (RED.includes(r.n) ? 'red' : 'black') : 'green'}. ${up > 0 ? `+${cash(up)} gold!` : up ? `${cash(up).replace('-', '−')} gold` : 'You break even.'}`, up > 0 ? 'up' : up ? 'down' : ''); r.hits.includes('n' + r.n) ? sfx.level() : up > 0 ? sfx.loot() : sfx.hit('thud');
+        $('sheet').querySelectorAll('[data-act^="put:"]').forEach(b => b.classList.toggle('hit', r.hits.includes(b.dataset.act.slice(4)))); const gift = pity(); if (gift) $('paid').insertAdjacentHTML('afterend', gift); while (sum() > G.gold) bets = {}; mark();
+      } }, `<span id="gold">${purse()}</span>`);
+  function tell(t, c = '') { const p = $('paid'); if (p) { p.textContent = t; p.className = 'payout ' + c; } }
+  function mark() { const s = $('sheet'); s.querySelectorAll('.chip').forEach(b => { b.setAttribute('aria-pressed', +b.dataset.act.slice(5) === stake); }); s.querySelectorAll('[data-act^="put:"]').forEach(b => { const v = bets[b.dataset.act.slice(4)], i = b.querySelector('i'); i.hidden = !v; i.textContent = v ? cash(v) : ''; }); $('gold').innerHTML = purse(); const b = s.querySelector('[data-act=spin]'); b.disabled = turning || !sum(); b.textContent = sum() ? `Spin ${cash(sum())}` : 'Spin'; s.querySelectorAll('footer [data-act=close]').forEach(b => { b.disabled = turning; }); }
+  paintWheel($('wheel'), 0, null); mark();
+}
+/** The wheel is a dryer drum. a: how far it has turned. ball: [angle, distance from the middle] or null. */
+function paintWheel(c, a, ball, won) {
+  const x = c.getContext('2d'), X = 150, Y = 95, R = 88, st = Math.PI * 2 / 37; x.fillStyle = '#3c3350'; x.fillRect(0, 0, 300, 190); x.fillStyle = '#56496f'; x.fillRect(0, 0, 300, 14); for (const [q, k] of [[14, '#ffd166'], [30, '#7fe0c3'], [270, '#ff5a4d']]) { x.fillStyle = k; x.fillRect(q, 4, 9, 6); }
+  const disc = (r, k) => { x.fillStyle = k; x.beginPath(); x.arc(X, Y + 4, r, 0, 7); x.fill(); }; disc(R + 3, '#b7bfca'); disc(R - 3, '#7b8494'); disc(R - 7, '#1b1420');
+  x.save(); x.translate(X, Y + 4); x.rotate(a); WHEEL.forEach((n, i) => { x.fillStyle = n === won ? '#ffd166' : n ? RED.includes(n) ? '#d8404a' : '#231a2c' : '#2f9a6a'; x.beginPath(); x.arc(0, 0, R - 9, (i - .5) * st, (i + .5) * st); x.arc(0, 0, 46, (i + .5) * st, (i - .5) * st, true); x.fill(); x.save(); x.rotate(i * st); x.translate(R - 19, 0); x.rotate(Math.PI / 2); x.fillStyle = n === won ? '#241726' : '#fff'; x.font = '700 10px "Atkinson Hyperlegible",sans-serif'; x.textAlign = 'center'; x.fillText(n, 0, 4); x.restore(); }); x.fillStyle = '#8a93a3'; for (let i = 0; i < 3; i++) { x.rotate(Math.PI * 2 / 3); x.fillRect(12, -4, 30, 8); } x.restore(); disc(15, '#c9d2dc');
+  if (ball) { const [b, r] = ball; x.fillStyle = '#fff'; x.beginPath(); x.arc(X + Math.cos(b) * r, Y + 4 + Math.sin(b) * r, 5, 0, 7); x.fill(); }
+}
+async function roll(c, n) { // the ball ends in the winning pocket, whatever the wheel does
+  const at = WHEEL.indexOf(n) * Math.PI * 2 / 37, T = calm ? 1 : 3800, t0 = performance.now(); let tick = 0;
+  await new Promise(done => { const f = now => { const t = Math.min(1, (now - t0) / T), k = 1 - (1 - t) ** 3, a = 7 * k, drop = Math.max(0, (t - .55) / .45), b = a + at - (1 - k) * 34, r = 80 - 22 * Math.min(1, drop * 1.4) + Math.abs(Math.sin(drop * 14)) * 9 * (1 - drop) * (drop > 0); if (!c.isConnected) return done(); paintWheel(c, a, [b, r], t === 1 ? n : undefined); if (Math.floor(k * 46) > tick) { tick = Math.floor(k * 46); sfx.tap(); } t < 1 ? requestAnimationFrame(f) : done(); }; requestAnimationFrame(f); });
+}
 const fightBtn = '<button class="slim" data-act="brawl">Fight</button>';
 /** Fighting somebody who has done nothing wrong. Always asks first. */
 function brawl(k, id) {
   id = +id; const e = G.map.e.find(e => id ? e.id === id : e.k === k), n = E.who(G, e); if (!n) return; const wiz = e.a === 'wizard';
-  sheet(`Fight ${n.name}?`, `<div class="talk"><img alt="" src="${spriteURL(...folk(n))}"><p>${n.name} was just standing there.</p></div><p>${wiz ? 'He is level 99. He has ended wars. This is a terrible idea.</p><p>Also,' : 'They are tough, and they carry good things. But'} word gets around: every shop charges more after this${k === 'shop' ? ', and this one closes for good' : k === 'lore' ? ', and you will not hear the rest of their story' : k === 'game' ? ', and there will be no game' : k === 'ally' ? ', and they will not be joining you' : ''}. Your mom may hear about it, too.</p>`, `${closeBtn('Never mind')}<button class="hot" data-act="go">Fight</button>`, { go() { if (E.pickFight(G, e)) { $('sheet').hidden = true; save(); clash(); pa('npc'); } } });
+  sheet(`Fight ${n.name}?`, `<div class="talk"><img alt="" src="${spriteURL(...folk(n))}"><p>${n.name} was just standing there.</p></div><p>${wiz ? 'He is level 99. He has ended wars. This is a terrible idea.</p><p>Also,' : 'They are tough, and they carry good things. But'} word gets around: every shop charges more after this${k === 'shop' ? ', and this one closes for good' : k === 'lore' ? ', and you will not hear the rest of their story' : k === 'game' ? ', and there will be no game' : k === 'ally' ? ', and they will not be joining you' : k === 'casino' ? ', and that table closes' : k === 'smith' ? ', and the forge goes cold. You might grab one piece on the way out' : ''}. Your mom may hear about it, too.</p>`, `${closeBtn('Never mind')}<button class="hot" data-act="go">Fight</button>`, { go() { if (E.pickFight(G, e)) { $('sheet').hidden = true; save(); clash(); pa('npc'); } } });
 }
 function wanderer(id) {
   const e = G.map.e.find(e => e.id === id), n = WANDERERS[e.w], face = `<img alt="" src="${spriteURL(...folk(n))}">`;
@@ -421,13 +474,14 @@ function boo() {
 }
 /** A change of air when you walk into a room. */
 function air() {
-  const k = E.roomAt(G, G.map.x, G.map.y); if (k === where) return; const was = where; where = k; if (k < 0 || was === -1 && !G.s.steps) return; const f = E.feel(G, k), t = Date.now(); if (t - hushed < 7000) return;
+  const k = E.roomAt(G, G.map.x, G.map.y); if (k === where) return; const was = where; where = k; if (k < 0 || was === -1 && !G.s.steps) return; const f = E.feel(G, k), t = Date.now(); if (t - hushed < 7000 && !(k === G.map.den && !G.map.toured)) return;
+  if (k === G.map.den && !G.map.toured) { G.map.toured = 1; hushed = t; sfx.found(); toast(CASINOS[G.floor].name, CASINOS[G.floor].line); return; }
   if (f > 0) { hushed = t; sfx.event(any(MUSIC[G.floor - 1].events)); } else if (f < 0) { hushed = t; sfx.event('chime'); }
 }
 function doStep(dx, dy) {
   const r = E.step(G, dx, dy); save(); still = dx || dy ? 0 : still + 1; if (still === 6) { pa('wait'); settle(); }
   if (r.moved && !r.fight) { sfx.step(); air(); if (!r.call && where >= 0 && E.feel(G, where) > 0) lurk(); } if (r.msg) { log(r.msg); if (r.loot) sfx.loot(); } else if (r.moved && $('log').textContent) log('');
-  if (r.open) ({ shop, lore: story, bed: cot, stairs, npc: wanderer, event: oddity, game: gameStop, ally: helper, scrap: trouble })[r.open](r.id);
+  if (r.open) ({ shop, lore: story, bed: cot, stairs, npc: wanderer, event: oddity, game: gameStop, ally: helper, scrap: trouble, casino, smith })[r.open](r.id);
   if (r.call) { refresh(); phone(); return false; }
   if (r.secret) { sfx.found(); pa('room'); }
   if (r.got) { sfx.loot(); sheet('Hidden treasure', `<p>Somebody put this here so nobody would find it. ${r.gold} gold, and:</p>${r.got.map(i => row(i, i.kind === 'gear' && G.bag.includes(i) ? `<button class="mint" data-act="wear:${i.id}">Equip</button>` : '')).join('')}<p><small>Odd items can be tried on anyone you fight.</small></p>`, closeBtn('Take it all'), { wear: wearHere }); }
@@ -486,7 +540,7 @@ function near() {
     const f = FLOORS[G.floor - 1], M = G.map, dist = e => Math.abs(e.x - M.x) + Math.abs(e.y - M.y), chip = (act, pic, text, cls = '') => `<button class="${cls}" data-act="${act}">${pic}<span>${text}</span></button>`, im = (n, p) => `<img alt="" src="${spriteURL(n, p)}">`;
     const what = { shop: [folk(f.keeper), 'Shop'], lore: [folk(f.guide), M.heard.length < 3 ? 'Talk' : f.guide.name], bed: [['bed'], 'Nap'], chest: [['chest'], 'Chest'], stairs: [['stairs'], 'Stairs down'], cache: [['chest', ['#fff']], 'Treasure!'] }, x = E.exits(G);
     for (const e of M.e.filter(e => E.visible(G, e.x, e.y) && !(e.k === 'bed' && !M.bed)).sort((a, b) => dist(a) - dist(b))) {
-      if (e.k === 'scrap') h += chip(`near:${e.id}`, im(...folk(WANDERERS[e.w])), 'Somebody needs help', 'new'); else if (e.k === 'npc') h += chip(`near:${e.id}`, im(...folk(WANDERERS[e.w])), WANDERERS[e.w].name); else if (e.k === 'event') h += chip(`near:${e.id}`, im(...evPic(evOf(e))), evOf(e).name); else if (e.k === 'game') h += chip(`near:${e.id}`, im(...gameFace(e.g)), GAMES[e.g].name); else if (e.k === 'ally') h += chip(`near:${e.id}`, im(...folk(ALLIES[e.a])), ALLIES[e.a].name); else if (e.k === 'lost') h += chip(`near:${e.id}`, im(...ALLIES[e.a].quest.pic), ALLIES[e.a].quest.name);
+      if (e.k === 'scrap') h += chip(`near:${e.id}`, im(...folk(WANDERERS[e.w])), 'Somebody needs help', 'new'); else if (e.k === 'npc') h += chip(`near:${e.id}`, im(...folk(WANDERERS[e.w])), WANDERERS[e.w].name); else if (e.k === 'event') h += chip(`near:${e.id}`, im(...evPic(evOf(e))), evOf(e).name); else if (e.k === 'game') h += chip(`near:${e.id}`, im(...gameFace(e.g)), GAMES[e.g].name); else if (e.k === 'ally') h += chip(`near:${e.id}`, im(...folk(ALLIES[e.a])), ALLIES[e.a].name); else if (e.k === 'casino') h += chip(`near:${e.id}`, im(...folk(E.who(G, e))), e.t === 'bj' ? 'Blackjack' : 'Roulette', 'gold'); else if (e.k === 'smith') h += chip(`near:${e.id}`, im(...folk(SMITHS[G.floor])), SMITHS[G.floor].name, 'gold'); else if (e.k === 'lost') h += chip(`near:${e.id}`, im(...ALLIES[e.a].quest.pic), ALLIES[e.a].quest.name);
       else if (what[e.k]) h += chip(`near:${e.id}`, im(...what[e.k][0]), what[e.k][1]);
       else { const m = e.foes[0], lock = e.k === 'boss' && G.told && E.wardensLeft(G); h += chip(`near:${e.id}`, im(m.spr, m.pal), lock ? `${m.name} (locked)` : `${m.name}${e.foes.length > 1 ? ` +${e.foes.length - 1}` : ''} ${lvTag(m)}`, lock ? '' : 'foe'); }
     }
@@ -530,7 +584,7 @@ function trim(x, y, n, g, R, now) { // the wall above a floor tile
   else if (g < -.3 && LAMP(x, n)) { R(x + .42, y + .5, .16, .04, '#5a3522'); R(x + .4, y + .54, .2, .24, '#ffd98a'); R(x + .46, y + .58, .08, .14, '#fff8dc'); R(x + .38, y + .78, .24, .05, '#5a3522'); }
 }
 function draw() {
-  raf = 0; if (!G || G.battle || $('game').hidden) return; const M = G.map, f = FLOORS[G.floor - 1], now = calm ? 1 : performance.now() / 1000, lamps = []; let moving = false; moods();
+  raf = 0; if (!G || G.battle || $('game').hidden) return; const M = G.map, f = FLOORS[G.floor - 1], now = calm ? 1 : performance.now() / 1000, lamps = []; let marquee = null; let moving = false; moods();
   const ease = (o, x, y) => { const k = calm ? 1 : .35; o.x += (x - o.x) * k; o.y += (y - o.y) * k; if (Math.abs(o.x - x) + Math.abs(o.y - y) > .02) moving = true; else { o.x = x; o.y = y; } return o; };
   cam = cam || { x: M.x, y: M.y }; ease(cam, M.x, M.y); cx.imageSmoothingEnabled = false; cx.fillStyle = '#241726'; cx.fillRect(0, 0, cv.width, cv.height);
   const ox = cv.width / 2 - (cam.x + .5) * T, oy = cv.height / 2 - (cam.y + .5) * T, R = (x, y, w, h, c) => { cx.fillStyle = c; cx.fillRect(Math.floor(ox + x * T), Math.floor(oy + y * T), Math.ceil(w * T) + 1, Math.ceil(h * T) + 1); };
@@ -542,15 +596,15 @@ function draw() {
       R(x, y, 1, 1, safe ? ((x + y) % 2 ? '#e9b872' : '#deaa62') : (x + y) % 2 ? f.tile : f.alt);
       if (n < 14) { R(x + .2 + n / 40, y + .3, .14, .07, '#0002'); R(x + .3 + n / 40, y + .37, .07, .18, '#0002'); }
       if (f.speck && !safe && n > 60) R(x + (n % 7) / 8, y + (n % 5) / 6, .07, .07, f.speck);
-      const k = E.roomAt(G, x, y), g = k < 0 ? 0 : gloom[k]; if (g < -.3 && !safe) { const q = M.rooms[k]; if (Math.abs(x - q.cx) < 2 && Math.abs(y - q.cy) < 2) { const e = Math.abs(x - q.cx) === 1 || Math.abs(y - q.cy) === 1; R(x, y, 1, 1, e ? '#b0483f' : '#d9705a'); if (e) R(x + .4, y + .4, .2, .2, '#ffd98a'); } } decor(x, y, n, g, R, now);
+      const k = E.roomAt(G, x, y), g = k < 0 ? 0 : gloom[k]; if (k >= 0 && k === M.den) { R(x, y, 1, 1, (x + y) % 2 ? '#7a1f3d' : '#691734'); R(x + .42, y + .3, .16, .4, '#ffd16655'); R(x + .3, y + .42, .4, .16, '#ffd16655'); } else if (g < -.3 && !safe) { const q = M.rooms[k]; if (Math.abs(x - q.cx) < 2 && Math.abs(y - q.cy) < 2) { const e = Math.abs(x - q.cx) === 1 || Math.abs(y - q.cy) === 1; R(x, y, 1, 1, e ? '#b0483f' : '#d9705a'); if (e) R(x + .4, y + .4, .2, .2, '#ffd98a'); } } decor(x, y, n, g, R, now);
       if (!E.at(G, x, y - 1)) R(x, y, 1, .16, '#0003');
-    } else { R(x, y, 1, 1, f.wall); if (y < H - 1 && E.at(G, x, y + 1)) { R(x, y + .42, 1, .58, f.face); R(x, y + .38, 1, .06, '#fff3'); if (n % 3 === 0) R(x + .5, y + .5, .05, .42, '#0003'); const k = E.roomAt(G, x, y + 1); if (k >= 0) { trim(x, y, n, gloom[k], R, now); if (gloom[k] < -.3 && LAMP(x, n) && E.visible(G, x, y + 1)) lamps.push([x + .5, y + .7, -gloom[k], n]); } } else if (n < 20) R(x + .25, y + .3, .3, .06, '#0002'); }
+    } else { R(x, y, 1, 1, f.wall); if (y < H - 1 && E.at(G, x, y + 1)) { R(x, y + .42, 1, .58, f.face); R(x, y + .38, 1, .06, '#fff3'); if (n % 3 === 0) R(x + .5, y + .5, .05, .42, '#0003'); const k = E.roomAt(G, x, y + 1); if (k >= 0 && k === M.den) { for (let i = 0; i < 4; i++) R(x + .08 + i * .25, y + .5, .1, .1, (i + x + Math.floor(now * 3)) % 2 ? '#ffd166' : '#ff5a4d'); if (x === M.rooms[k].cx) marquee = [x + .5, y + .3]; } else if (k >= 0) { trim(x, y, n, gloom[k], R, now); if (gloom[k] < -.3 && LAMP(x, n) && E.visible(G, x, y + 1)) lamps.push([x + .5, y + .7, -gloom[k], n]); } } else if (n < 20) R(x + .25, y + .3, .3, .06, '#0002'); }
     if (!E.visible(G, x, y)) R(x, y, 1, 1, '#24172688');
   }
   if (lamps.length) { cx.globalCompositeOperation = 'lighter'; for (const [x, y, a, n] of lamps) { const p = ox + x * T, q = oy + y * T, r = T * (1.9 + Math.sin(now * 5 + n) * .1), g = cx.createRadialGradient(p, q, 0, p, q, r); g.addColorStop(0, `rgba(255,170,70,${.3 * a})`); g.addColorStop(1, 'rgba(255,170,70,0)'); cx.fillStyle = g; cx.fillRect(p - r, q - r, r * 2, r * 2); } cx.globalCompositeOperation = 'source-over'; }
   const here = E.roomAt(G, M.x, M.y), dread = here < 0 ? 0 : Math.max(0, gloom[here]);
   const pic = (img, x, y, s = 1.1, lift = .12) => { cx.fillStyle = '#0004'; cx.beginPath(); cx.ellipse(ox + (x + .5) * T, oy + (y + .92) * T, T * .36 * s, T * .11, 0, 0, 7); cx.fill(); cx.drawImage(img, Math.round(ox + (x + .5 - s / 2) * T), Math.round(oy + (y + 1 - s - lift + .08) * T), Math.round(s * T), Math.round(s * T)); };
-  const fixed = { shop: folk(f.keeper), lore: folk(f.guide), bed: ['bed'], chest: ['chest'], stairs: ['stairs'], cache: ['chest'], npc: 1, event: 1, game: 1, ally: 1, lost: 1 }, look = e => e.k === 'game' ? gameFace(e.g) : e.k === 'ally' ? folk(ALLIES[e.a]) : e.k === 'lost' ? ALLIES[e.a].quest.pic : e.k === 'npc' ? folk(WANDERERS[e.w]) : e.k === 'event' ? evPic(evOf(e)) : fixed[e.k];
+  const fixed = { shop: folk(f.keeper), lore: folk(f.guide), bed: ['bed'], chest: ['chest'], stairs: ['stairs'], cache: ['chest'], npc: 1, event: 1, game: 1, ally: 1, lost: 1, casino: 1, smith: 1 }, look = e => e.k === 'casino' || e.k === 'smith' ? folk(E.who(G, e)) : e.k === 'game' ? gameFace(e.g) : e.k === 'ally' ? folk(ALLIES[e.a]) : e.k === 'lost' ? ALLIES[e.a].quest.pic : e.k === 'npc' ? folk(WANDERERS[e.w]) : e.k === 'event' ? evPic(evOf(e)) : fixed[e.k];
   const hid = M.secret; if (hid && !hid.open && M.seen[hid.y * W + hid.x]) { const c = M.hint ? '#ffd166' : '#0007'; for (const [a, b, w, h] of [[.48, .08, .07, .22], [.38, .28, .16, .07], [.36, .32, .07, .2], [.42, .5, .2, .07], [.58, .54, .07, .26], [.48, .76, .14, .07], [.62, .24, .14, .07]]) R(hid.x + a, hid.y + b, w - 1 / T, h - 1 / T, c); }
   const me = () => { if (G.ally) pic(sprite(...folk(ALLIES[G.ally.a])), cam.x + .62, cam.y - .1, .95, .03); pic(sprite(my().sprite), cam.x - .62, cam.y + .12, .66, 0); pic(sprite(...heroPic()), cam.x, cam.y, 1.15); }; let drawn = false;
   for (const e of [...M.e].sort((a, b) => ['boss', 'warden'].includes(b.k) - ['boss', 'warden'].includes(a.k) || a.y - b.y)) {
@@ -558,11 +612,12 @@ function draw() {
     const vis = E.visible(G, e.x, e.y); if (!vis && !(fixed[e.k] && M.seen[e.y * W + e.x])) { ghosts.delete(e.id); continue; }
     let g = ghosts.get(e.id); if (!g) ghosts.set(e.id, g = { x: e.x, y: e.y }); ease(g, e.x, e.y);
     if (e.k === 'scrap') { const m = e.foes[0], b = calm ? 0 : Math.sin(now * 7 + e.id) * .09, hit = Math.sin(now * 7 + e.id) > .6; pic(sprite(...folk(WANDERERS[e.w])), g.x - .36 + b, g.y, 1, .04); pic(sprite(m.spr, m.pal), g.x + .38 - b, g.y, .98); if (hit) label('✶', g.x + .5, g.y + .3, '#fff'); label('Help!', g.x + .1, g.y - .12, '#ff8a7a'); continue; }
-    if (fixed[e.k]) { if (e.k === 'bed' && !M.bed) cx.globalAlpha = .45; pic(sprite(...look(e)), g.x, g.y, 1.05, .04); cx.globalAlpha = 1; if (e.k === 'event') label('?', g.x + .5, g.y - .1, '#e58bff'); if (e.k === 'game') label('Play', g.x + .5, g.y - .1, '#7fe0c3'); if (e.k === 'ally') label('!', g.x + .5, g.y - .1, '#ffd166'); if ((e.k === 'lore' && M.heard.length < 3) || (e.k === 'npc' && !e.told)) label('…', g.x + .9, g.y - .02, '#ffd166'); continue; }
+    if (fixed[e.k]) { if (e.k === 'bed' && !M.bed) cx.globalAlpha = .45; pic(sprite(...look(e)), g.x, g.y, 1.05, .04); cx.globalAlpha = 1; if (e.k === 'event') label('?', g.x + .5, g.y - .1, '#e58bff'); if (e.k === 'game') label('Play', g.x + .5, g.y - .1, '#7fe0c3'); if (e.k === 'casino') label(e.t === 'bj' ? '21' : 'Spin', g.x + .5, g.y - .1, '#ffd166'); if (e.k === 'smith') label('Legendary', g.x + .5, g.y - .1, '#ffd166'); if (e.k === 'ally') label('!', g.x + .5, g.y - .1, '#ffd166'); if ((e.k === 'lore' && M.heard.length < 3) || (e.k === 'npc' && !e.told)) label('…', g.x + .9, g.y - .02, '#ffd166'); continue; }
     const m = e.foes[0], s = e.k === 'boss' ? 1.9 : e.k === 'warden' ? 1.45 : 1.05; pic(sprite(m.spr, m.pal), g.x, g.y, s);
     label(`Lv ${m.lvl}`, g.x + .5, g.y + 1.12, m.lvl >= G.hero.lvl + 3 ? '#ff8a7a' : m.lvl <= G.hero.lvl - 2 ? '#9fe8b8' : '#fff'); if (e.foes.length > 1) label(String(e.foes.length), g.x + .9, g.y + .1, '#ff5a4e'); if (e.nap) label('z', g.x + .85, g.y - .1, '#fff'); if (e.k === 'boss' && G.told && E.wardensLeft(G)) label(`${E.wardensLeft(G)} wardens left`, g.x + .5, g.y - 1.15, '#ffd166');
   }
   function label(t, x, y, c) { cx.font = `700 ${Math.round(T * .36)}px "Pixelify Sans",monospace`; cx.textAlign = 'center'; cx.lineWidth = T * .1; cx.strokeStyle = '#1b1420'; cx.strokeText(t, ox + x * T, oy + y * T); cx.fillStyle = c; cx.fillText(t, ox + x * T, oy + y * T); }
+  if (marquee) label('CASINO', marquee[0], marquee[1], '#ffd166');
   if (!drawn) me();
   if (dread > .02) { // the dark leans in, and something drifts through it
     const w = cv.width, h = cv.height, r = Math.hypot(w, h) / 2, p = 1 + Math.sin(now * 1.3) * .05, g = cx.createRadialGradient(w / 2, h / 2, r * .24 * p, w / 2, h / 2, r * .95); g.addColorStop(0, 'rgba(10,2,18,0)'); g.addColorStop(1, `rgba(10,2,18,${(.86 * dread).toFixed(3)})`); cx.fillStyle = g; cx.fillRect(0, 0, w, h);
@@ -571,7 +626,7 @@ function draw() {
   const u = Math.max(2, Math.floor(cv.width / 190)), mx = cv.width - W * u - u * 4, top = u * 4; cx.fillStyle = '#1b1420cc'; cx.fillRect(mx - u * 2, top - u * 2, W * u + u * 4, H * u + u * 4); // minimap
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (M.seen[y * W + x] && M.t[y * W + x]) { cx.fillStyle = '#b9a6bd'; cx.fillRect(mx + x * u, top + y * u, u, u); }
   const smells = e => e.k === 'chest' || (e.k === 'warden' && G.pet.lvl >= 4);
-  for (const e of M.e) if (smells(e) || (M.seen[e.y * W + e.x] && (fixed[e.k] || E.visible(G, e.x, e.y)))) { cx.fillStyle = { shop: '#7fe0c3', lore: '#7fe0c3', bed: '#7fe0c3', chest: '#ffd166', cache: '#ffd166', stairs: '#fff', npc: '#6fc3ff', scrap: '#ff9f4a', event: '#e58bff', game: '#7fe0c3', ally: '#6fc3ff', lost: '#ffd166' }[e.k] || '#ff5a4e'; cx.fillRect(mx + e.x * u - 1, top + e.y * u - 1, u + 2, u + 2); }
+  for (const e of M.e) if (smells(e) || (M.seen[e.y * W + e.x] && (fixed[e.k] || E.visible(G, e.x, e.y)))) { cx.fillStyle = { shop: '#7fe0c3', lore: '#7fe0c3', bed: '#7fe0c3', chest: '#ffd166', cache: '#ffd166', stairs: '#fff', npc: '#6fc3ff', scrap: '#ff9f4a', event: '#e58bff', game: '#7fe0c3', casino: '#ffd166', smith: '#ffd166', ally: '#6fc3ff', lost: '#ffd166' }[e.k] || '#ff5a4e'; cx.fillRect(mx + e.x * u - 1, top + e.y * u - 1, u + 2, u + 2); }
   if (hid && !hid.open && M.hint) { cx.fillStyle = '#ffd166'; cx.fillRect(mx + hid.x * u - u, top + hid.y * u - u, u * 3, u * 3); cx.fillStyle = '#1b1420'; cx.fillRect(mx + hid.x * u, top + hid.y * u, u, u); }
   cx.fillStyle = '#fff'; cx.fillRect(mx + M.x * u - 1, top + M.y * u - 1, u + 2, u + 2);
   if (moving) kick();

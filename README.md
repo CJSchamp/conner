@@ -9,7 +9,7 @@ A turn-based, permadeath dungeon crawler for phones. Mom asks you to get the lau
     npm run sim 200  # a bot plays 200 full runs and reports deaths per floor
     CLASS=medic PET=frog npm run sim 100   # the same, for one class or pet
     node tests/ui.cjs [screenshot-folder]   # browser test on an emulated iPhone (needs Playwright)
-                   # PART=play, sound, games, rooms, allies, mood or sad runs one part
+                   # PART=play, sound, games, rooms, allies, mood, sad or casino runs one part
 
 ## Where things are
 
@@ -23,6 +23,7 @@ A turn-based, permadeath dungeon crawler for phones. Mom asks you to get the lau
 | `img/scare.jpg` | The jump scare. An original 3D sculpt, rendered in Blender from the free MakeHuman base head; not a real person |
 | `js/allies.js` | People who can join you, what they want first, and how they leave |
 | `js/farewells.js` | Sad endings: what they say, how they fall, and what you can do about it |
+| `js/casino.js` | Casinos and legendary smiths: people, chips, prices, odds |
 | `js/engine.js` | All rules, with no UI. Difficulty is the `TUNE` line at the top |
 | `js/sprites.js` | Pixel art, drawn as text. Townsfolk are built from hat, face and body parts |
 | `js/audio.js` | Music and sound effects, all synthesised live. No audio files |

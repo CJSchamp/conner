@@ -8,6 +8,7 @@ import { ODD, REACT, SECRETS, WANDERERS, EVENTS, ODDFOES, CALLS, MEANCALL, DRAWE
 import * as R from '../js/games.js';
 import { ALLIES } from '../js/allies.js';
 import { FAREWELLS, CHOICES } from '../js/farewells.js';
+import { CASINOS, SMITHS, SPOTS, WHEEL, total, natural } from '../js/casino.js';
 import { run } from './sim.js';
 
 const reach = G => { const { t, x, y } = G.map, s = new Set([y * E.W + x]), q = [...s]; while (q.length) { const c = q.pop(); for (const [a, b] of E.DIRS) { const k = c + a + b * E.W; if (t[k] && !s.has(k)) { s.add(k); q.push(k); } } } return s; };
@@ -242,12 +243,12 @@ test('somebody in trouble can be helped or left', () => {
   const how = new Set(); for (let s = 1; s <= 30; s++) { const [G, e] = seek(s); E.leaveScrap(G, e); assert.equal(e.k, 'scrap'); G.map.e = [e]; const r = G.map.rooms.reduce((a, b) => Math.hypot(b.cx - e.x, b.cy - e.y) > Math.hypot(a.cx - e.x, a.cy - e.y) ? b : a); G.map.x = r.cx; G.map.y = r.cy; let msg; for (let i = 0; i < 12; i++) msg = E.step(G, 0, 0).msg || msg; assert.ok(msg); how.add(e.k); assert.ok(E.decode(E.encode(G))); if (e.k === 'mob') { G.pending = []; force(G, 'mob'); G.battle.foes.forEach(f => f.hp = 1); let end; for (let i = 0; i < 30 && G.battle; i++) { G.hero.hp = 999; end = E.act(G, { t: 'attack', target: 0 }).ev.at(-1); } assert.ok(end.loot.length >= 2, 'it kept their things'); } } assert.deepEqual([...how].sort(), ['mob', 'npc']);
 });
 test('every person can be fought, and things cannot', () => {
-  const G0 = start(9), list = [...Object.keys(R.GAMES).map(g => ({ k: 'game', g })), ...Object.keys(ALLIES).map(a => ({ k: 'ally', a })), ...EVENTS.map(v => ({ k: 'event', ev: v.id })), { k: 'shop' }, { k: 'lore' }, { k: 'npc', w: 3 }]; let people = 0;
+  const G0 = start(9), list = [...Object.keys(R.GAMES).map(g => ({ k: 'game', g })), ...Object.keys(ALLIES).map(a => ({ k: 'ally', a })), ...EVENTS.map(v => ({ k: 'event', ev: v.id })), { k: 'shop' }, { k: 'lore' }, { k: 'npc', w: 3 }]; for (const [f, l] of [[3, { k: 'casino', t: 'bj' }], [6, { k: 'casino', t: 'rl' }], [7, { k: 'smith' }]]) { const G = onFloor(9, f), e = G.map.e.find(e => e.k === l.k && e.t === l.t); assert.ok(E.pickFight(G, e)); G.battle.foes[0].hp = 1; const gold = G.gold; for (let i = 0; i < 60 && G.battle; i++) { G.hero.hp = 9999; E.act(G, { t: 'attack', target: 0 }); } assert.ok(!G.map.e.includes(e) && G.gold > gold); if (l.k === 'smith') assert.ok(G.bag.some(i => i.rar === 4) && !G.map.forge.length); } let people = 0;
   for (const l of list) { const G = start(9), e = { id: 7e5, x: 1, y: 1, ...l }; G.map.e.push(e); const n = E.who(G, e); if (!n) { assert.equal(E.pickFight(G, e), false); continue; } people++; assert.ok(E.pickFight(G, e), JSON.stringify(l)); assert.equal(G.battle.tier, 'npc'); assert.ok(SPRITES[G.battle.foes[0].spr] || npc(n.look)); if (l.a === 'wizard') { const r = E.act(G, { t: 'enter' }); assert.equal(r.ev.at(-1).end, 'win'); assert.equal(G.s.wizard, 2); assert.ok(G.bag.some(i => /Zandorf/.test(i.name)), 'he slips on his own'); } else { G.battle.foes[0].hp = 1; for (let i = 0; i < 40 && G.battle; i++) { G.hero.hp = 999; E.act(G, { t: 'attack', target: 0 }); } } assert.ok(!G.battle && !G.map.e.includes(e)); assert.equal(G.s.brawls, 1); assert.ok(E.decode(E.encode(G))); }
   assert.ok(people >= 7 + 8 + 3 + 3, `${people} people`); assert.ok(G0);
 });
 test('nobody ever stands across the only way out', () => {
-  const cut = G => { const M = G.map, no = new Set(M.e.filter(e => ['shop', 'lore', 'bed', 'npc', 'event', 'game', 'ally', 'scrap'].includes(e.k)).map(e => e.y * E.W + e.x)), s = M.y * E.W + M.x, seen = new Set([s]), q = [s]; while (q.length) { const c = q.pop(); for (const [a, b] of E.DIRS) { const k = c + a + b * E.W; if (M.t[k] && !no.has(k) && !seen.has(k)) { seen.add(k); q.push(k); } } } return M.t.some((t, i) => t && !no.has(i) && !seen.has(i)); };
+  const cut = G => { const M = G.map, no = new Set(M.e.filter(e => E.FIXED.includes(e.k)).map(e => e.y * E.W + e.x)), s = M.y * E.W + M.x, seen = new Set([s]), q = [s]; while (q.length) { const c = q.pop(); for (const [a, b] of E.DIRS) { const k = c + a + b * E.W; if (M.t[k] && !no.has(k) && !seen.has(k)) { seen.add(k); q.push(k); } } } return M.t.some((t, i) => t && !no.has(i) && !seen.has(i)); };
   let bad = 0; for (let s = 1; s <= 2500; s++) { const G = start(s); G.floor = s % 9 + 1; E.makeFloor(G); if (cut(G)) bad++; } assert.equal(bad, 0);
 });
 const doom = (G, k, id, s) => { G.map.twist = null; const e = G.map.e.find(e => e.k === k); G.pending = []; G.hero.hp = 9999; if (k === 'npc') E.pickFight(G, e); else { e.foes.length = 1; force(G, k); } G.map.twist = null; const f = G.battle.foes[0]; f.hp = 0; G.battle.bye = { s, f: 0 }; G.wept.push(s); return [e, f, E.act(G, { t: 'bye', id })]; };
@@ -261,4 +262,26 @@ test('sad endings: every scene is playable, survives saving, and pays out', () =
 });
 test('sad endings turn up often enough to matter, not so often they wear out', () => {
   let wins = 0, sad = 0; const seen = new Set(); for (let s = 1; s <= 300; s++) { const G = start(s); G.floor = s % 9 + 1; for (let i = 0; i < 4; i++) { E.makeFloor(G); G.pending = []; G.battle = null; force(G, 'mob'); for (let n = 0; n < 60 && G.battle; n++) { G.hero.hp = 9999; G.battle.foes.forEach(f => f.hp &&= 1); if (G.battle.bye) { sad++; seen.add(G.battle.bye.s); const K = E.decode(E.encode(G)); assert.ok(K.battle.bye); } E.act(G, { t: 'attack', target: G.battle.foes.findIndex(f => f.hp > 0) }); } assert.ok(!G.battle); wins++; } } assert.ok(sad / wins > .08 && sad / wins < .25, `${sad} of ${wins}`); assert.ok(seen.size > 14, `${seen.size} scenes`);
+});
+const onFloor = (s, f) => { const G = start(s); G.floor = f; E.makeFloor(G); G.pending = []; return G; };
+test('casinos on 3, 6 and 9, smiths on 4, 7 and 9, always, and all reachable', () => {
+  for (let s = 1; s <= 270; s++) {
+    const f = s % 9 + 1, G = onFloor(s, f), M = G.map, c = M.e.filter(e => e.k === 'casino'), m = M.e.filter(e => e.k === 'smith'); assert.deepEqual(c.map(e => e.t).sort(), CASINOS[f] ? ['bj', 'rl'] : [], `seed ${s} floor ${f}`); assert.equal(m.length, SMITHS[f] ? 1 : 0, `seed ${s} floor ${f}`);
+    for (const e of [...c, ...m]) { assert.ok(E.path(G, e.x, e.y, true), `seed ${s} floor ${f} ${e.k}`); npc(E.who(G, e).look); } if (c.length) { const r = M.rooms[M.den]; assert.ok(!M.e.some(e => ['mob', 'warden', 'boss', 'scrap'].includes(e.k) && E.inRoom(r, e.x, e.y)), 'no monsters in the casino'); assert.equal(E.feel(G, M.den), -1); }
+    if (m.length) { assert.deepEqual(M.forge.map(o => o.i.slot).sort(), ['armor', 'hat', 'trinket', 'weapon']); for (const o of M.forge) { assert.equal(o.i.rar, 4); assert.ok(!o.i.cursed && o.i.lore && o.p > 300); } }
+  }
+});
+test('a legendary can be bought once, if you can pay', () => {
+  const G = onFloor(3, 4); G.gold = 0; assert.equal(E.forge(G, 0), null); G.gold = 1e5; const p = G.map.forge[0].p, i = E.forge(G, 0); assert.ok(i && G.bag.includes(i)); assert.equal(G.gold, 1e5 - p); assert.equal(G.map.forge.length, 3); assert.ok(G.ach.includes('legend')); assert.ok(E.decode(E.encode(G)));
+});
+test('blackjack is honest: right totals, right pay, no lost or made-up gold', () => {
+  assert.equal(total([0, 12]), 21); assert.equal(total([0, 13, 8]), 21); assert.equal(total([9, 11, 1]), 22); assert.ok(natural([0, 9]) && !natural([4, 5, 11]));
+  const G = onFloor(8, 3), e = G.map.e.find(e => e.t === 'bj'), b = CASINOS[3].chips[0], seen = {}; let put = 0, back = 0; assert.equal(E.deal(G, e, 7), null, 'only real chips');
+  for (let n = 0; n < 20000; n++) { G.gold = 1000; e.bank = 1e9; let H = E.deal(G, e, b); if (n < 50) assert.ok(E.decode(E.encode(G))); if (H.live) assert.equal(E.deal(G, e, b), null, 'one hand at a time'); while (H.live) { const t = total(H.me), d = total([H.it[0]]); if (t >= 10 && t <= 11 && d < 10 && E.canDouble(G, e)) E.play21(G, e, 'double'); else E.play21(G, e, t < 12 || (t < 17 && d > 6) ? 'hit' : 'stand'); } seen[H.r] = (seen[H.r] || 0) + 1; put += H.bet; back += H.pay; assert.equal(new Set([...H.me, ...H.it]).size, H.me.length + H.it.length); if (['win', 'lose', 'push'].includes(H.r) && !natural(H.it)) assert.ok(total(H.it) >= 17); }
+  assert.equal(Object.keys(seen).length, 5, JSON.stringify(seen)); assert.ok(back / put > .94 && back / put < 1.03, `returns ${(back / put).toFixed(3)}`); assert.equal(E.play21(G, e, 'hit'), null);
+});
+test('roulette is honest: every spot returns the same, and bad bets are refused', () => {
+  assert.equal(new Set(WHEEL).size, 37); for (const [k, [, on, pay]] of Object.entries(SPOTS)) { let n = 0; for (let i = 0; i < 37; i++) if (on(i)) n++; assert.equal(n * pay, 36, k); }
+  const G = onFloor(8, 6), e = G.map.e.find(e => e.t === 'rl'); G.gold = 500; for (const bad of [{}, { red: -5 }, { red: 1e6 }, { nope: 5 }, { constructor: 5 }, { red: 1.5 }]) assert.equal(E.spin(G, e, bad), null); const hit = Array(37).fill(0); let pay = 0; const N = 37000; for (let i = 0; i < N; i++) { G.gold = 1000; e.bank = 1e9; const r = E.spin(G, e, { red: 10, n17: 10 }); assert.equal(G.gold, 1000 - r.stake + r.pay); hit[r.n]++; pay += r.pay; } assert.ok(Math.min(...hit) > 850 && Math.max(...hit) < 1150, 'every number comes up equally'); assert.ok(Math.abs(pay / (N * 20) - 36 / 37) < .06);
+  assert.ok(G.s.numbers > 0); e.bank = 1; G.gold = 1000; let guard = 0; while (!E.broke(e) && guard++ < 999) { G.gold = 1000; E.spin(G, e, { red: 100 }); } assert.ok(E.broke(e)); assert.equal(E.spin(G, e, { red: 100 }), null, 'a broke house takes no bets'); G.gold = 0; assert.ok(E.comp(G)); assert.equal(E.comp(G), null);
 });
