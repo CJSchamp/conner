@@ -22,17 +22,17 @@ export const BOXES = {
 // guide.talk: [question, answer] x3. Hearing all three earns a gift.
 export const FLOORS = [
   { name: 'The Laundry Room', wall: '#3f6f8c', face: '#2c5069', tile: '#c9d9d6', alt: '#bccfcc',
-    intro: 'Behind the dryer there is a second laundry room, much larger than your house. The machines are all running. Nobody has put anything in them.',
+    intro: 'Behind the dryer there’s a second laundry room, much larger than your house. The machines are all running. Nobody has put anything in them.',
     star: 'Sock Rat', mobs: [['Sock Rat', 'rat', ['#a78a7a', '#7b5f54', '#f0b7a8'], 'steal', { hp: .85, spd: 1.3 }],
       ['Lint Lurker', 'blob', ['#b9b4c9', '#8a849e', '#e7e4f2'], 'weak', { hp: 1.1, spd: .7 }],
       ['Angry Dryer', 'machine', ['#dfe5e8', '#9fabb3', '#ff7a5c'], 'burn', { def: 1.3, spd: .7 }]],
     warden: ['Folding Machine', 'golem', ['#9fc4d8', '#64899d', '#fff3c4'], 'stun', {}],
     boss: ['The Spin Cycle', 'eye', ['#7ec8e3', '#3e87a6', '#ffffff'], ['stun', 'multi'], {}, 'Colors with colors. Bones with bones.'],
-    keeper: { name: 'Dot', line: 'Came down for a pillowcase in 1974. Business has been fine.', look: ['curlers', 'human', 'apron'], pal: ['#d96a8c', '#97405d', '#fff', '#e9b48c', '#f2b8d0'] },
-    guide: { name: 'The Lint Man', line: 'Do not brush me off. People always brush me off.', look: ['fluff', 'fur', 'robe'], pal: ['#b9b4c9', '#8a849e', '#e7e4f2', '#d5d0e2', '#e7e4f2'], talk: [
-      ['Why is the laundry room so scary?', 'Because you noticed. Everyone feels it: the hum, the dark behind the machines. That is the sound of a door that does not close all the way.'],
+    keeper: { name: 'Dot', line: 'I came down for a pillowcase in 1974 and never found the way back up. So I opened a shop.', look: ['curlers', 'human', 'apron'], pal: ['#d96a8c', '#97405d', '#fff', '#e9b48c', '#f2b8d0'] },
+    guide: { name: 'The Lint Man', line: 'Don’t brush me off. People always brush me off.', look: ['fluff', 'fur', 'robe'], pal: ['#b9b4c9', '#8a849e', '#e7e4f2', '#d5d0e2', '#e7e4f2'], talk: [
+      ['Why is the laundry room so scary?', 'Because you’re smart. Everybody feels it: the hum, the dark behind the machines. There’s a door back there, and it doesn’t close all the way.'],
       ['Where do the socks go?', 'Down. Dryers have always leaked. A sock here, a mitten there. Something at the bottom keeps them, very neatly, in rows.'],
-      ['Who is The Spin Cycle?', 'It was the first machine down here. They only wanted it to do towels. Then somebody pressed Heavy Duty and went on vacation.']] } },
+      ['Who’s The Spin Cycle?', 'It was the first machine down here. They only wanted it to do towels. Then somebody pressed Heavy Duty and went on vacation.']] } },
   { name: 'The Basement', wall: '#6d5a48', face: '#4b3c30', tile: '#aaa090', alt: '#a09686',
     intro: 'Your basement, but it keeps going. There are boxes here labeled with your name, in handwriting you have not learned yet.',
     star: 'Porcelain Doll', mobs: [['Box Spider', 'spider', ['#8a6a4a', '#5a4229', '#e8d2a8'], 'poison', { spd: 1.2 }],
@@ -40,11 +40,11 @@ export const FLOORS = [
       ['Porcelain Doll', 'doll', ['#8fb0d8', '#5a7aa6', '#fff'], 'weak', { hp: .85, spd: 1.2 }]],
     warden: ['Golem of Old Boxes', 'golem', ['#c39a63', '#8a6638', '#f4e3b8'], 'stun', {}],
     boss: ['The Furnace', 'machine', ['#8a8f96', '#565b62', '#ff8a3c'], ['burn', 'stun'], {}, 'WHO TOUCHED THE THERMOSTAT.'],
-    keeper: { name: 'Uncle Ray', line: 'I just came down to fix the furnace. Tell nobody how long it has been.', look: ['cap', 'mustache', 'coat'], pal: ['#4a6fa5', '#2f4a73', '#ffd166', '#dba377', '#c9452f'] },
+    keeper: { name: 'Uncle Ray', line: 'I just came down to fix the furnace. That was eleven years ago. Don’t tell your aunt I’m here.', look: ['cap', 'mustache', 'coat'], pal: ['#4a6fa5', '#2f4a73', '#ffd166', '#dba377', '#c9452f'] },
     guide: { name: 'Mabel', line: 'I was your grandmother’s doll. I blink when I want to.', look: ['bow', 'doll', 'dress'], pal: ['#e8615a', '#a63a3a', '#fff', '#fbe9dc', '#5a3522'], talk: [
-      ['What is this place?', 'Every basement is the same basement, dear. That is why they all smell alike. You simply walked past where yours is supposed to stop.'],
+      ['What’s this place?', 'Every basement is the same basement, dear. That’s why they all smell alike. You simply walked past where yours is supposed to stop.'],
       ['Did my grandmother come down here?', 'With a rolling pin and a lantern. She was after a tablecloth. She got it back, too. You have her chin.'],
-      ['What about the Furnace?', 'He used to be a good furnace. Sixty-eight degrees, day and night, and never a word. Then someone set him to seventy-four.']] } },
+      ['What about the Furnace?', 'He used to be a good furnace. Sixty-eight degrees, day and night, and never a word. Then somebody turned him up to ninety and lost the knob.']] } },
   { name: 'The Crawlspace', wall: '#a8657a', face: '#744354', tile: '#c4a27c', alt: '#b99772',
     intro: 'You have to duck. The pink stuff between the beams is breathing, slowly, like something pretending to be asleep.',
     star: 'Rafter Bat', mobs: [['Insulation Slime', 'blob', ['#f29ab5', '#bd6480', '#ffe0ea'], 'weak', { hp: 1.15, spd: .8 }],
@@ -52,11 +52,11 @@ export const FLOORS = [
       ['Nail Beetle', 'beetle', ['#9aa3ab', '#646c74', '#f2b83b'], 'multi', { def: 1.2 }]],
     warden: ['The Raccoon Regent', 'rat', ['#8b8f98', '#4a4d56', '#e5e7eb'], 'steal', { spd: 1.3 }],
     boss: ['Mother of Legs', 'spider', ['#5a3a5e', '#38213c', '#ff5a7a'], ['poison', 'multi'], {}, 'Hush now. Count them with me. One. Two. Three…'],
-    keeper: { name: 'Possum Pete', line: 'Everything is slightly used. I am slightly used.', look: ['ears', 'possum', 'coat'], pal: ['#7a8a5a', '#525e3a', '#ffd166', '#e8e4e0', '#8a8690'] },
-    guide: { name: 'Wallace', line: 'I live in the walls. You hum when you brush your teeth. It is nice.', look: ['bald', 'pale', 'robe'], pal: ['#b7a07a', '#84714f', '#e9dcc0', '#dfe3d6', '#dfe3d6'], talk: [
-      ['You live in our walls?', 'Between them. There is more between than there is house. I knock sometimes. Your mother knocks back.'],
+    keeper: { name: 'Possum Pete', line: 'Everything is slightly used. I’m slightly used.', look: ['ears', 'possum', 'coat'], pal: ['#7a8a5a', '#525e3a', '#ffd166', '#e8e4e0', '#8a8690'] },
+    guide: { name: 'Wallace', line: 'I live in the walls. You hum when you brush your teeth. It’s nice.', look: ['bald', 'pale', 'robe'], pal: ['#b7a07a', '#84714f', '#e9dcc0', '#dfe3d6', '#dfe3d6'], talk: [
+      ['You live in our walls?', 'Between them. There’s more in-between than there’s house. I knock sometimes. Your mother knocks back.'],
       ['My mom knows about this?', 'She came through here when she was twelve, mad as a hornet, with a laundry basket on her head. She left the cots for whoever came next. That was her idea.'],
-      ['Who is Mother of Legs?', 'She has four hundred children and she knows every single name. She is not cruel. She just wants everyone to stay for dinner.']] } },
+      ['Who’s Mother of Legs?', 'She has four hundred children and she knows every single name. She’s not cruel. She just wants everyone to stay for dinner.']] } },
   { name: 'The Drains', wall: '#2f7277', face: '#1e5156', tile: '#9dbcaa', alt: '#91b09e',
     intro: 'All pipes lead here. You can hear every bath anyone has ever taken. Somebody down here is still singing in one.',
     star: 'Gutter Toad', mobs: [['Drain Eel', 'serpent', ['#4b6a86', '#2e455a', '#b9f0ff'], 'stun', { spd: 1.2 }],
@@ -65,10 +65,10 @@ export const FLOORS = [
     warden: ['The Grout Knight', 'knight', ['#a9c0b8', '#6c857c', '#f2e6b4'], 'stun', {}],
     boss: ['The Clog', 'octopus', ['#7a6a4a', '#4e422b', '#c9e08a'], ['poison', 'drain'], {}, 'Nothing… gets… past… me.'],
     keeper: { name: 'Madam Gill', line: 'Fresh catch! Mostly swords. The river provides.', look: ['fin', 'fish', 'apron'], pal: ['#f2b83b', '#b57d17', '#fff', '#7fc9b0', '#3f9a80'] },
-    guide: { name: 'The Last Plumber', line: 'I am a ghost, before you ask. The invoice is still open.', look: ['cap', 'ghost', 'ghostbody'], pal: ['#a9d8e8', '#6fa6ba', '#fff', '#d5f0f8', '#5a8fa6'], talk: [
-      ['What happened to you?', 'Your great-grandfather called about a drip. I followed it down. The drip is not water. It is time. It runs downhill, same as anything.'],
-      ['What is under the drains?', 'Bones, then fire, then nothing, then something. In that order. Folks think the fire is the bottom. The fire is the halfway mark.'],
-      ['Who is The Clog?', 'He started as one hair. ONE. Everybody saw him and everybody said, “I will get it later.” Later is a big fellow now.']] } },
+    guide: { name: 'The Last Plumber', line: 'Yes, I’m a ghost. And yes, your family still owes me for the pipes.', look: ['cap', 'ghost', 'ghostbody'], pal: ['#a9d8e8', '#6fa6ba', '#fff', '#d5f0f8', '#5a8fa6'], talk: [
+      ['What happened to you?', 'Your great-grandfather called about a drip. I followed the pipe down, looking for where it starts. That was ninety years ago. I still haven’t found it. I do charge by the hour.'],
+      ['What’s under the drains?', 'Bones, then fire, then nothing, then something. In that order. Folks think the fire is the bottom. The fire is the halfway mark.'],
+      ['Who’s The Clog?', 'He started as one hair. ONE. Everybody saw him and everybody said, “I’ll get it later.” Well, now it’s later, and he’s enormous.']] } },
   { name: 'The Bone Cellar', wall: '#8b8468', face: '#5f5a45', tile: '#d8cfb4', alt: '#ccc3a8',
     intro: 'The walls are stacked with everyone who ever owned your house. They seem pleased to have company.',
     star: 'Restless Relative', mobs: [['Restless Relative', 'skeleton', ['#efe9d8', '#b0a68c', '#9a4cb4'], 'drain', {}],
@@ -77,22 +77,22 @@ export const FLOORS = [
     warden: ['The Crypt Knight', 'knight', ['#75705e', '#4b4739', '#b4e08a'], 'weak', {}],
     boss: ['Great-Great-Grandfather', 'lord', ['#4a4436', '#2c281f', '#d8cfb4'], ['weak', 'drain'], {}, 'In MY day we did the laundry in a RIVER.'],
     keeper: { name: 'Old Marrow', line: 'Prices are to die for. I tell that one to everybody.', look: ['tophat', 'skull', 'coat'], pal: ['#6a3f74', '#43264b', '#ffd166', '#f3eedd', '#2c2333'] },
-    guide: { name: 'Sister Tallow', line: 'I keep the candles. There is one for you. It is still quite tall.', look: ['veil', 'human', 'robe'], pal: ['#3a3a4a', '#23232f', '#fff', '#d9a987', '#f4f0e6'], talk: [
-      ['Who is buried here?', 'Those who went for the laundry and got tired. There is no shame in it. Each made it a little farther than the one before.'],
+    guide: { name: 'Sister Tallow', line: 'I keep the candles. There’s one for you. It’s still quite tall.', look: ['veil', 'human', 'robe'], pal: ['#3a3a4a', '#23232f', '#fff', '#d9a987', '#f4f0e6'], talk: [
+      ['Who’s buried here?', 'Those who went for the laundry and got tired. There’s no shame in it. Each made it a little farther than the one before.'],
       ['What are they afraid of?', 'Not the fire. The folding. Listen: crease, smooth, turn. Something below is putting the world away, one lost thing at a time.'],
-      ['What was Great-Great-Grandfather like?', 'He built this whole cellar with his own two hands, and then he died, and then he kept complaining about the cellar. He is very proud of the wallpaper.']] } },
+      ['What was Great-Great-Grandfather like?', 'He built this whole cellar with his own two hands, and then he died, and then he kept complaining about the cellar. He’s very proud of the wallpaper.']] } },
   { name: 'Hell’s Front Porch', wall: '#9c4a2b', face: '#6b2f1a', tile: '#d09a72', alt: '#c48e66',
     intro: 'There is a doormat. It says WELCOME, and it means it. There is also a line, and you have been moved to the front.',
     star: 'Greeter Imp', mobs: [['Greeter Imp', 'imp', ['#ff8a3c', '#c04a16', '#ffe58a'], 'burn', { spd: 1.3 }],
       ['Porch Hound', 'rat', ['#7a2d2c', '#4d1a1b', '#ffb03c'], 'multi', { spd: 1.3, hp: .9 }],
       ['Tar Slime', 'blob', ['#3a2c33', '#21181d', '#ff7a3c'], 'burn', { hp: 1.25, spd: .7 }]],
     warden: ['The Toll Collector', 'demon', ['#b8683e', '#7c3f20', '#fff3c4'], 'steal', {}],
-    boss: ['The Welcome Committee', 'demon', ['#e2963a', '#9b5c17', '#fff0b0'], ['burn', 'multi'], {}, 'We are SO glad you could make it. Forever.'],
-    keeper: { name: 'Azzy, Gift Shop', line: 'Every soul gets ten percent off. Yours, specifically.', look: ['horns', 'imp', 'apron'], pal: ['#3f9a80', '#28685a', '#fff', '#e8615a', '#ffe58a'] },
-    guide: { name: 'A Poet, Lost', line: 'Midway through my life I went for the towels.', look: ['laurel', 'human', 'robe'], pal: ['#c23b3b', '#852525', '#fff', '#e9b48c', '#7fb04a'], talk: [
-      ['Is this really Hell?', 'The porch of it. Most people never get past the porch. They argue with the committee about whether they belong here, and that is the punishment.'],
-      ['Why does Hell want my laundry?', 'It does not. It is only on the way. Things fall through Hell like coins through a grate. Even the devils wonder who is catching them.'],
-      ['Who is the Welcome Committee?', 'There are nine of them in that one suit. They voted on it. They vote on everything. It once took them forty years to say hello.']] } },
+    boss: ['The Welcome Committee', 'demon', ['#e2963a', '#9b5c17', '#fff0b0'], ['burn', 'multi'], { atk: .9 }, 'We are SO glad you could make it. Forever.'],
+    keeper: { name: 'Azzy, Gift Shop', line: 'Every soul gets ten percent off! Off the price, I mean. Not off the soul. …Usually.', look: ['horns', 'imp', 'apron'], pal: ['#3f9a80', '#28685a', '#fff', '#e8615a', '#ffe58a'] },
+    guide: { name: 'A Poet, Lost', line: 'Midway through my life I went down for some towels, and got lost. I’m writing a very long poem about it.', look: ['laurel', 'human', 'robe'], pal: ['#c23b3b', '#852525', '#fff', '#e9b48c', '#7fb04a'], talk: [
+      ['Is this really Hell?', 'The porch of it. Most people never get past the porch. They argue with the committee about whether they belong here, and that’s the punishment.'],
+      ['Why does Hell want my laundry?', 'It doesn’t. It’s only on the way. Things fall through Hell like coins through a grate. Even the devils wonder who’s catching them.'],
+      ['Who’s the Welcome Committee?', 'There are nine of them in that one suit. They voted on it. They vote on everything. It once took them forty years to say hello.']] } },
   { name: 'Hell, Proper', wall: '#8a1f2c', face: '#5a1019', tile: '#6e4a4a', alt: '#644242',
     intro: 'It is exactly as advertised. Somewhere a dryer buzzes, and buzzes, and nobody is allowed to get it.',
     star: 'Unpaid Soul', mobs: [['Pitchfork Imp', 'imp', ['#d8334a', '#8f1a2c', '#ffd166'], 'multi', { spd: 1.2 }],
@@ -102,8 +102,8 @@ export const FLOORS = [
     boss: ['The Devil You Know', 'lord', ['#c4162c', '#7d0c1b', '#ffd166'], ['burn', 'weak'], {}, 'Oh, it’s you. How is your mother?'],
     keeper: { name: 'Duchess Cinder', line: 'I ruled a circle once. Retail is worse, and I prefer it.', look: ['bighorns', 'demoness', 'dress'], pal: ['#2f2a3f', '#191624', '#ffd166', '#d8574a', '#2b1b24'] },
     guide: { name: 'The Ferryman', line: 'Off shift. Sit. The river can wait. It has nowhere to be.', look: ['hood', 'void', 'robe'], pal: ['#4a4a5e', '#2e2e40', '#9ff3e4', '#1b1420', '#5e5e76'], talk: [
-      ['Do you know who is at the bottom?', 'I have ferried gods who would not say the name. They call it the One Who Folds. It was here before down was a direction.'],
-      ['What does it want?', 'Tidiness. It finds a loose thing and folds it away. Socks, at first. Then keys. Then names. When all of it is folded, there will be nothing left out.'],
+      ['Do you know who’s at the bottom?', 'I’ve ferried gods who wouldn’t say the name. They call it the One Who Folds. It was here before down was a direction.'],
+      ['What does it want?', 'Tidiness. It finds a loose thing and folds it away. Socks, at first. Then keys. Then names. When all of it’s folded, there will be nothing left out.'],
       ['How did my mom get past the Devil?', 'She walked right by him, humming. He has never told anyone. He still hums it himself when he thinks nobody is around.']] } },
   { name: 'The Ether', wall: '#7fa8c9', face: '#5b82a6', tile: '#e6ecf5', alt: '#d9e2ef', speck: '#ffffff',
     intro: 'The fire ends and there is no floor, only the idea of one. Your footsteps arrive a moment after you do.',
@@ -112,11 +112,11 @@ export const FLOORS = [
       ['Drifting Eye', 'eye', ['#ffd9a0', '#d0a05a', '#7ec8e3'], 'stun', { def: .9 }]],
     warden: ['An Unfinished Angel', 'seraph', ['#fff4d8', '#d8c294', '#ffc93c'], 'heal', {}],
     boss: ['The Sleeper', 'moth', ['#9a8fd8', '#6459a6', '#ffffff'], ['heal', 'stun'], {}, 'Five more minutes… five more centuries…'],
-    keeper: { name: 'Nobody in Particular', line: 'I sell what people meant to buy. You were going to want this.', look: ['cloud', 'blank', 'robe'], pal: ['#f4f7fb', '#b9c8da', '#7fa8c9', '#dfeaf5', '#ffffff'] },
-    guide: { name: 'Grandma', line: 'Oh, look at you. You are too thin and you are holding that wrong.', look: ['bun', 'glasses', 'ghostbody'], pal: ['#d8c8f0', '#a594c8', '#fff', '#f0d5c0', '#f4f7fb'], talk: [
-      ['Grandma? Is it really you?', 'The part that got left over. That is all the ether is, sweet pea: what remains when nobody is looking. It is quite restful.'],
-      ['Did you ever reach the bottom?', 'Once. I saw it folding. I threw my rolling pin and I ran. Your mother did better. She made it a deal, and she will not tell me what.'],
-      ['What does The Sleeper dream about?', 'Everything up here. You. Me. That lamp. It had a bad one last week, and that is why there is no Floor Eight and a Half.']] } },
+    keeper: { name: 'Nobody in Particular', line: 'You know when you walk into a room and forget what you came for? I have it. I sell it. It’s probably one of these.', look: ['cloud', 'blank', 'robe'], pal: ['#f4f7fb', '#b9c8da', '#7fa8c9', '#dfeaf5', '#ffffff'] },
+    guide: { name: 'Grandma', line: 'Oh, look at you, sweet pea! So tall! And you’re holding that completely wrong.', look: ['bun', 'glasses', 'ghostbody'], pal: ['#d8c8f0', '#a594c8', '#fff', '#f0d5c0', '#f4f7fb'], talk: [
+      ['Grandma? Is it really you?', 'What’s left of me, sweet pea. That’s all the ether is: the part of you that stays around after everybody goes home. It’s quite restful.'],
+      ['Did you ever reach the bottom?', 'Once. I saw it folding. I threw my rolling pin and I ran. Your mother did better. She made it a deal, and she won’t tell me what.'],
+      ['What does The Sleeper dream about?', 'Everything up here. You. Me. That lamp. It had a bad one last week, and that’s why there’s no Floor Eight and a Half.']] } },
   { name: 'The Fold', wall: '#2b2a5e', face: '#1a1942', tile: '#4a4a8c', alt: '#434380', speck: '#ffe9a8',
     intro: 'The dark is creased. Stars sit in stacks. At the very end, something vast is folding a pillowcase that belongs to you.',
     star: 'Star Mite', mobs: [['Star Mite', 'star', ['#ffe07a', '#d0a02c', '#ffffff'], 'burn', { spd: 1.4, hp: .9 }],
@@ -125,10 +125,10 @@ export const FLOORS = [
     warden: ['The Choir That Watches', 'seraph', ['#9ff3e4', '#4fa89a', '#ff5a7a'], 'stun', {}],
     boss: ['The One Who Folds', 'folder', ['#241f55', '#14113a', '#ffd9f0'], ['drain', 'stun'], { hp: 1.15 }, 'YOU ARE LEFT OUT. I WILL PUT YOU AWAY.'],
     keeper: { name: 'A Shape Selling Things', line: 'WE HAVE PRACTICED BEING A PERSON. IS THIS THE CORRECT NUMBER OF EYES?', look: ['stars', 'cyclops', 'coat'], pal: ['#d0508f', '#8a2f5e', '#9ff3e4', '#8f8ae0', '#ffe07a'] },
-    guide: { name: 'A Girl With a Basket', line: 'You took forever. I am twelve. I am also your mom. Do not make it weird.', look: ['ponytail', 'human', 'dress'], pal: ['#ffc93c', '#c4912a', '#fff', '#e9b48c', '#8a4a2a'], talk: [
-      ['Mom?', 'The part of me that stayed. That was the deal: it let the rest of me go home, and I keep it company. I have beaten it at cards four thousand times.'],
-      ['Why did you send me down here?', 'I didn’t know it would open for you! …Okay. I hoped it would not. But I packed the cots, didn’t I? I always pack for you.'],
-      ['How do we stop it?', 'I asked it, once. It said it just wants everything to be neat. It folded my whole street into a square, and then it said “There,” and it sounded so happy.']] } },
+    guide: { name: 'A Girl With a Basket', line: 'You took forever. I’m twelve. I’m also your mom. Don’t make it weird.', look: ['ponytail', 'human', 'dress'], pal: ['#ffc93c', '#c4912a', '#fff', '#e9b48c', '#8a4a2a'], talk: [
+      ['Mom?', 'The part of me that stayed. That was the deal: it let the rest of me go home, and I keep it company. I’ve beaten it at cards four thousand times.'],
+      ['Why did you send me down here?', 'I didn’t know it would open for you! …Okay. I hoped it wouldn’t. But I packed the cots, didn’t I? I always pack for you.'],
+      ['How do we stop it?', 'I asked it, once. It said it just wants everything to be neat. It folded my whole street into a square, and then it said “There,” and it sounded so happy. So show it something it can’t fold. Or hit it. I was twelve. I did both.']] } },
 ];
 
 // Total uses needed for skill levels 1 to 5.
@@ -161,7 +161,7 @@ export const SKILLS = {
 export const CLASSES = {
   bouncer: { name: 'Bouncer', desc: 'Tough and slow. Melee, with bleeding. Good first pick.', mods: { hp: 10, def: 2, thorns: 12 }, grow: { hp: 1.4, def: .25 }, skill: 'bouncer', weapon: 'Velvet Rope Post', arm: ['melee', 'bleed'], look: ['shades', 'human', 'suit'], pal: ['#2f2f3d', '#1d1d28', '#fff', '#e9b48c', '#1b1420'], costume: 'Dad’s sunglasses and a very serious black suit.' },
   hedge: { name: 'Hedge Wizard', desc: 'Magic that hits everybody: lightning and poison.', mods: { hp: 6, mp: 6, regen: 1, atk: 1, def: 1 }, grow: { mp: 1, atk: .75, hp: 2.3, def: .2 }, skill: 'hedge', weapon: 'Enchanted Pruner', arm: ['magic', 'shock'], look: ['wizard', 'human', 'robe'], pal: ['#5b9a4b', '#3a6a30', '#ffd166', '#e9b48c', '#3a6a30'], costume: 'A pointy hat and a bathrobe covered in leaves.' },
-  pyro: { name: 'Pyro-Accountant', desc: 'Fire magic. Big single hits that keep burning.', mods: { atk: 2, burn: 15 }, grow: { atk: .75, burn: .8, hp: 1.6 }, skill: 'itemize', weapon: 'Flammable Ledger', arm: ['magic', 'fire'], look: ['flame', 'glasses', 'tie'], pal: ['#f4f0e6', '#b8b09a', '#d8334a', '#e9b48c', '#ff8a2c'], costume: 'Office shirt, red tie, and hair gelled into flames.' },
+  pyro: { name: 'Pyro-Accountant', desc: 'Fire magic. Big single hits that keep burning.', mods: { atk: 2, burn: 15 }, grow: { atk: 1.1, burn: .8, hp: 2.4 }, skill: 'itemize', weapon: 'Flammable Ledger', arm: ['magic', 'fire'], look: ['flame', 'glasses', 'tie'], pal: ['#f4f0e6', '#b8b09a', '#d8334a', '#e9b48c', '#ff8a2c'], costume: 'Office shirt, red tie, and hair gelled into flames.' },
   juggler: { name: 'Knife Juggler', desc: 'Throws things. Fast, with lots of crits and bleeding.', mods: { spd: 4, crit: 10, atk: 1 }, grow: { spd: .4, atk: .55, crit: .3, hp: 1.8 }, skill: 'juggle', weapon: 'Three Butter Knives', arm: ['ranged', 'bleed'], look: ['jester', 'human', 'motley'], pal: ['#c04fb0', '#5a4ad0', '#ffd166', '#e9b48c', '#c04fb0'], costume: 'A jester’s hat with bells and mismatched everything.' },
   medic: { name: 'Hall Medic', desc: 'Heals mid-fight. Poison and lightning, for medical reasons.', mods: { mp: 3, steal: 1 }, grow: { mp: .1 }, skill: 'triage', weapon: 'Expired Thermometer', arm: ['magic', 'poison'], look: ['medcap', 'human', 'scrubs'], pal: ['#eef4f5', '#a9bcc2', '#e8443a', '#e9b48c', '#eef4f5'], costume: 'A white coat and a nurse’s cap with a red cross.' },
   goblin: { name: 'Loot Goblin', desc: 'Melee and poison, more gold, better drops. Harder start.', mods: { luck: 10, gold: 40, atk: 1 }, grow: { luck: .6, atk: 1, hp: 3.2, def: .3 }, skill: 'pocket', weapon: 'Someone’s Umbrella', arm: ['melee', 'poison'], look: ['goblin', 'human', 'sack'], pal: ['#a5793f', '#73522a', '#ffc93c', '#8fbf5a', '#6f9a3e'], costume: 'Green face paint, big ears, and a sack for the loot.' },
@@ -172,28 +172,28 @@ export const CLASSES = {
 // Companions. Feed them spare gear to level up. Orders are free actions once the meter is full.
 // fx: dmg (x level), all, st, cancel (true or 'all'), fetch, heal, cure, shield, mp, shred, gulp (finish a weak mob)
 export const PET = {
-  max: 10, charge: 5,
+   charge: 5,
   nose: 'Sniffs out treasure: chests on the floor show on your map.', nose4: 'Senses danger: wardens show on your map too.',
 };
 export const PETS = {
   frog: { name: 'Dennis', kind: 'frog', sprite: 'frog', verb: 'licks', blurb: 'Poisons, weakens, and swallows small problems whole.', trait: 'Makes you quicker', mods: { spd: 2 }, grow: { spd: .7 },
-    mom: 'Dennis? Fine. But he does not get to lick the towels.', sense: 'Dennis stops blinking. Frogs do that when something is much bigger than they are.', voice: [180, 120],
+    mom: 'Dennis? Fine. But he doesn’t get to lick the towels.', sense: 'Dennis stops blinking. Frogs do that when something is much bigger than they are.', voice: [180, 120],
     lines: ['RIBBIT.', 'Ribbit. Disgusting. Effective.', 'A wet slap echoes.'],
     orders: { bite: { lvl: 1, name: 'Tongue Lash', desc: 'Hits your target and poisons it.', fx: { dmg: .9, st: ['poison', 4] } }, croak: { lvl: 2, name: 'Mighty Croak', desc: 'Weakens every enemy for three turns.', fx: { all: 1, st: ['weak', 3] } }, gulp: { lvl: 3, name: 'Swallow Whole', desc: 'Eats an ordinary enemy under 40% health. Anything else takes a big hit.', fx: { dmg: 1.4, gulp: .4 } }, nap: { lvl: 5, name: 'Lily Pad', desc: 'Heals 30% of your health and cures ailments.', fx: { heal: .3, cure: 1 } } } },
   fish: { name: 'Kevin', kind: 'fish', sprite: 'bowl', verb: 'headbutts', blurb: 'In his bowl. Shields you and refills your juice.', trait: 'Gives you more juice', mods: { mp: 3 }, grow: { mp: 1.2 },
-    mom: 'The fish. You are taking the fish. …Keep the lid on, please.', sense: 'The water in Kevin’s bowl is trembling. You are standing perfectly still.', voice: [900, 1400],
+    mom: 'The fish. You’re taking the fish. …Keep the lid on, please.', sense: 'The water in Kevin’s bowl is trembling. You are standing perfectly still.', voice: [900, 1400],
     lines: ['Blub.', 'Blub. With menace.', 'The bowl connects.'],
     orders: { bite: { lvl: 1, name: 'Splash', desc: 'Hits every enemy with a wall of cold bowl water.', fx: { dmg: .8, all: 1 } }, bubble: { lvl: 2, name: 'Bubble', desc: 'Shields you for 25% of your max health.', fx: { shield: .25 } }, wet: { lvl: 3, name: 'Wet Floor', desc: 'Your target slips and loses its next move. Works on bosses.', fx: { cancel: 1 } }, deep: { lvl: 5, name: 'Deep Breath', desc: 'Restores 70% juice and 15% health, and cures ailments.', fx: { mp: .7, heal: .15, cure: 1 } } } },
   goat: { name: 'Brenda', kind: 'goat', sprite: 'goat', verb: 'butts', blurb: 'Sturdy. Screams. Will eat absolutely anything.', trait: 'Makes you tougher', mods: { hp: 4, def: 1 }, grow: { hp: 1, def: .25 },
-    mom: 'If Brenda eats one more bath mat, she is going to live with your father.', sense: 'Brenda, who once ate a car battery, takes one careful step backward.', voice: [420, 610],
+    mom: 'If Brenda eats one more bath mat, she’s going to live with your father.', sense: 'Brenda, who once ate a car battery, takes one careful step backward.', voice: [420, 610],
     lines: ['MEHHHH.', 'MEHHHH. No remorse.', 'Horns first, questions never.'],
     orders: { bite: { lvl: 1, name: 'Headbutt', desc: 'A heavy hit on your target that can stun.', fx: { dmg: 1.1, st: ['stun', 1, .35] } }, chew: { lvl: 2, name: 'Eat Its Armor', desc: 'Halves your target’s defense for the fight.', fx: { shred: .5 } }, scream: { lvl: 4, name: 'Scream', desc: 'Every enemy loses its next move. Works on bosses.', fx: { cancel: 'all' } }, milk: { lvl: 5, name: 'Goat Milk', desc: 'Heals 30% of your health and cures ailments.', fx: { heal: .3, cure: 1 } } } },
   goose: { name: 'Gerald', kind: 'goose', sprite: 'goose', verb: 'bites', blurb: 'Bites hard, interrupts bosses, steals things.', trait: 'Sharpens your crits', mods: { crit: 3 }, grow: { crit: .8 },
-    mom: 'Not the goose. …Fine. The goose. He is not allowed near the neighbors.', sense: 'Gerald lowers his neck and hisses at the dryer. The dryer, very quietly, hisses back.', voice: [330, 240],
+    mom: 'Not the goose. …Fine. The goose. He’s not allowed near the neighbors.', sense: 'Gerald lowers his neck and hisses at the dryer. The dryer, very quietly, hisses back.', voice: [330, 240],
     lines: ['HONK.', 'HONK. Objection!', 'HONK. No witnesses.', 'HONK. Let the record show teeth.'],
     orders: { bite: { lvl: 1, name: 'Bite', desc: 'The hardest single hit of any pet.', fx: { dmg: 1.25 } }, object: { lvl: 2, name: 'Objection!', desc: 'Your target loses its next move. Works on bosses and huge hits.', fx: { cancel: 1 } }, fetch: { lvl: 3, name: 'Fetch', desc: 'Steals an item or gold from the enemy. Once per fight.', fx: { fetch: 1 } }, egg: { lvl: 5, name: 'Golden Egg', desc: 'Heals 30% of your health and cures ailments. Do not ask how.', fx: { heal: .3, cure: 1 } } } },
   vacuum: { name: 'Dusty', kind: 'vacuum', lock: 1, sprite: 'drone', verb: 'bumps', blurb: 'A robot vacuum. Recharges you. Bumps into bosses.', trait: 'Finds loose change', mods: { gold: 15, def: 1 }, grow: { gold: 4, def: .3, mp: .5 },
-    mom: 'That is not a pet, that is the vacuum. …Fine. It could use the exercise.', sense: 'Dusty rolls up to the dryer, stops, and plays its little “stuck” song. It is not stuck.', voice: [700, 980],
+    mom: 'That’s not a pet, that’s the vacuum. …Fine. It could use the exercise.', sense: 'Dusty rolls up to the dryer, stops, and plays its little “stuck” song. It is not stuck.', voice: [700, 980],
     lines: ['Beep.', 'Beep. Obstacle detected. Obstacle removed.', 'Bonk.', 'Beep. Cleaning.'],
     orders: { bite: { lvl: 1, name: 'Bump', desc: 'Drives into your target, twice as hard as it looks.', fx: { dmg: 1.05, st: ['weak', 2] } }, spin: { lvl: 2, name: 'Spin Brush', desc: 'Sweeps every enemy.', fx: { dmg: .85, all: 1 } }, suck: { lvl: 3, name: 'Suction', desc: 'Steals an item or gold from the enemy. Once per fight.', fx: { fetch: 1 } }, dock: { lvl: 4, name: 'Docking Station', desc: 'Restores 25% health and 40% juice.', fx: { heal: .25, mp: .4 } } } },
 };
@@ -252,7 +252,7 @@ export const AFFIX = { // [min, per floor]
 };
 /** What gear can add to a build: a kind of damage or a way of fighting, in percent. [min, per floor] */
 export const BUILD = { fire: [6, 1], frost: [6, 1], shock: [6, 1], poison: [6, 1], bleed: [6, 1], melee: [5, .8], ranged: [5, .8], magic: [5, .8] };
-export const MOD_LABEL = { hp: 'health', mp: 'juice', atk: 'attack', def: 'defense', spd: 'speed', luck: 'luck', crit: '% crit', steal: '% lifesteal', thorns: '% thorns', regen: 'juice per turn', burn: '% burn on hit', gold: '% gold', goose: 'pet power', fire: '% fire damage', frost: '% frost damage', shock: '% lightning damage', poison: '% poison damage', bleed: '% bleed damage', melee: '% melee damage', ranged: '% ranged damage', magic: '% magic damage', chill: '% chill on hit', zap: '% shock on hit', venom: '% poison on hit', cut: '% bleed on hit' };
+export const MOD_LABEL = { hp: 'health', mp: 'juice', atk: 'attack', def: 'defense', spd: 'speed', luck: 'luck', crit: '% crit', steal: '% lifesteal', thorns: '% thorns', regen: 'juice per turn', burn: '% burn on hit', gold: '% gold', goose: 'pet power', wit: '% skill damage', bond: '% pet damage', fire: '% fire damage', frost: '% frost damage', shock: '% lightning damage', poison: '% poison damage', bleed: '% bleed damage', melee: '% melee damage', ranged: '% ranged damage', magic: '% magic damage', chill: '% chill on hit', zap: '% shock on hit', venom: '% poison on hit', cut: '% bleed on hit' };
 
 // One guaranteed trophy per boss: a piece of your family's laundry.
 export const UNIQUES = [
@@ -339,16 +339,8 @@ export const ACHIEVEMENTS = [
 
 export const EPITAPHS = ['Upstairs, your mom checks the clock.', 'You have been folded and put away.', 'The dryer buzzes. Nobody comes.', 'Somewhere, a sock closes its eyes.', 'Your mom will send someone. She always does.'];
 
-// The opening. pick: waits for a choice. {name}, {mom} and {sense} come from the chosen pet.
+// What happens when you go through the basement door. The house before it is in home.js. {name} and {sense} come from the chosen pet.
 export const OPENING = [
-  { bg: 'kitchen', who: 'Mom', t: 'Sweetie? Can you run down and get the laundry? It should be done by now.' },
-  { bg: 'kitchen', who: 'You', t: 'The laundry room? …By myself?' },
-  { bg: 'kitchen', who: 'Mom', t: 'It is one flight of stairs. You will be fine.' },
-  { bg: 'kitchen', who: 'You', t: 'Can I bring my pet?' },
-  { bg: 'kitchen', who: 'Mom', t: 'Which one?', pick: 'pet' },
-  { bg: 'kitchen', who: 'Mom', t: '{mom}' },
-  { bg: 'kitchen', who: 'You', t: 'And can I wear something from the costume box? I would feel braver if I was somebody else.', pick: 'class' },
-  { bg: 'kitchen', who: 'Mom', t: 'To get the laundry? …You know what, yes. Look at you. Very brave. Be quick! And honey? Do not look behind the dryer.' },
   { bg: 'stairs', who: '', t: 'You have never liked these stairs. There are thirteen going down. There are always more coming up.' },
   { bg: 'laundry', who: '', t: 'The light switch clicks. The light does not. In the dark, the dryer is running. The laundry basket next to it is empty.' },
   { bg: 'laundry', who: '', t: '{sense}' },
@@ -405,7 +397,7 @@ export const BESTIARY = {
   'Gutter Toad': 'Weighs forty pounds and secretes a mild poison that tastes, reportedly, like pennies and Tuesday. Do not kiss it. It is not a prince. We checked, at some cost.',
   'Hairball': 'Your sister’s. Your cousin’s. Yours. Nineteen years of shedding, braided by the current into a single wet animal that calls everyone “family.”',
   'The Grout Knight': 'Sworn to defend the space between the tiles. Has not been scrubbed since the Crusades and considers bleach to be a war crime.',
-  'The Clog': 'It began as one wad of paper towel. Someone said, “It will probably be fine.” It has eight arms now. It would like to speak to whoever said that.',
+  'The Clog': 'It began as one wad of paper towel. Someone said, “It’ll probably be fine.” It has eight arms now. It would like to speak to whoever said that.',
   // 5
   'Restless Relative': 'Technically your great-uncle. Will ask how school is going, whether you are seeing anyone, and for roughly a pint of your life force. Pretend to remember him.',
   'Candle Ghost': 'Died waiting for the power to come back on. Still warm, still flickering, still insisting everybody stay calm. Everybody is on fire.',

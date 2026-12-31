@@ -1,6 +1,6 @@
 // The mini games and puzzles, on screen. Rules are in games.js; ui.js hands in what each game needs and gets a grade back.
 import * as R from './games.js';
-import { sprite, spriteURL } from './sprites.js';
+import { npc, sprite, spriteURL } from './sprites.js';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms)), img = (p, c = '') => `<img alt="" class="${c}" src="${spriteURL(...p)}">`, cap = s => s[0].toUpperCase() + s.slice(1);
 /** What the current game knows, for tests. */
@@ -15,7 +15,7 @@ export function start(key, o) {
     end(grade, x = {}) { if (over) return; over = true; probe = {}; o.end(grade, x); },
     q: s => body()?.querySelector(s), tell(m) { const p = t.q('.tell'); if (p) p.textContent = m; }, extra(m) { const e = document.querySelector('#sheet header small'); if (e) e.textContent = m; },
   };
-  if (G.room) escape(t, key); else ({ cups, fish, bats: hunt, birds: hunt, checkers, lights, pipes, socks, tune, chute })[key](t);
+  if (G.room) escape(t, key); else ({ cups, fish, bats: hunt, birds: hunt, checkers, lights, pipes, socks, tune, chute, bowl, whack, stack, river })[key](t);
 }
 const quit = (label = 'Give up') => `<button data-act="quit">${label}</button>`, hintBtn = t => `<button class="mint" data-act="hint">Ask ${t.pet.name}</button>`;
 
@@ -141,6 +141,97 @@ function hunt(t) {
     e.preventDefault(); const q = c.getBoundingClientRect(), x = (e.clientX - q.left) * c.width / q.width, y = (e.clientY - q.top) * c.height / q.height, d = o => Math.hypot(o.x - x, o.py - y), o = list.filter(o => !o.hit && d(o) < 40).sort((a, b) => d(a) - d(b))[0];
     if (!o) { pops.push({ x: x - 8, y, t: .3, s: '×', c: '#8a80a8' }); return t.sfx.miss(); } o.hit = .01; o.y = o.py; const n = { gold: 3, sheet: -3, foe: 1 }[o.kind]; score = Math.max(0, score + n); if (n > 0) cheer = .5; pops.push({ x: x - 10, y, t: .7, s: (n > 0 ? '+' : '') + n, c: n > 0 ? '#ffd166' : '#ff8a7a' }); n > 0 ? t.sfx.hit('smash') : t.sfx.miss(); if (n < 0) t.tell('Not the good sheets!');
   });
+}
+
+/* ---------- basement bowling ---------- */
+function bowl(t) {
+  let up = [...R.RACK.keys()], rack = 1, roll = 1, st = 'spot', x0 = .5, a = 0, time = t.r() * 6, ball = null, total = 0, wait = 0; const falls = new Map(), H = 330, CAN = [['#e8443a', '#9c2a26'], ['#4a8ae0', '#2a58a0'], ['#ffd166', '#b88a1e'], ['#5fbf5a', '#357a32']];
+  t.show('<canvas class="view tall" aria-label="A bowling lane with ten paint cans"></canvas><p class="tell">Tap to pick your spot.</p>', quit('Stop'), { sofar: () => R.bowlGrade(total) }, '<small>0 cans</small>');
+  const say = () => { t.extra(`Rack ${rack}, roll ${roll}: ${total} down`); }; say();
+  // the lane runs away from you: y is 0 at your feet and 3 at the far end
+  const S = y => 1 - .235 * y + .012 * y * y, X = (x, y, w) => w / 2 + (x - .5) * 250 * S(y), Y = y => H - 34 - 212 * (1 - (1 - y / 3) ** 1.5 * .35 - (1 - y / 3) * .65), spot = () => .5 + .36 * Math.sin(time * (1.7 + .05 * t.floor)), aim = () => .15 * Math.sin(time * 2.3 + 1);
+  const c = screen(t, H, (x, w, h, dt) => {
+    time += dt; const R2 = (p, q, m, n, k) => { x.fillStyle = k; x.fillRect(Math.round(p), Math.round(q), Math.round(m), Math.round(n)); }, quad = (l, r, y1, y2, k) => { x.fillStyle = k; x.beginPath(); x.moveTo(X(l, y1, w), Y(y1)); x.lineTo(X(r, y1, w), Y(y1)); x.lineTo(X(r, y2, w), Y(y2)); x.lineTo(X(l, y2, w), Y(y2)); x.fill(); };
+    R2(0, 0, w, h, '#4b3c30'); for (let j = 0; j < 7; j++) for (let i = -1; i < 8; i++) R2(i * 48 + (j % 2) * 24, j * 16, 46, 14, (i * 3 + j) % 5 ? '#5a4838' : '#64513f'); R2(0, 108, w, h, '#3a2e25'); R2(20, 22, 60, 5, '#8a745c'); for (const [i, k] of [[24, '#c9574a'], [42, '#4a78c0'], [60, '#e0b13a']]) R2(i, 10, 11, 12, k); R2(w - 74, 12, 44, 30, '#2b2018'); R2(w - 70, 16, 36, 22, '#26406a'); R2(w - 48, 20, 8, 8, '#fff3c4'); // shelf and window
+    quad(-.09, 0, 0, 3, '#241a14'); quad(1, 1.09, 0, 3, '#241a14'); quad(0, 1, 0, 3, '#c9925a'); for (let i = 0; i < 8; i += 2) quad(i / 8, (i + 1) / 8, 0, 3, '#d3a06a'); for (const [i, j] of [[.3, .7], [.5, .95], [.7, .7]]) { x.fillStyle = '#8a5a33'; x.beginPath(); x.moveTo(X(i, j + .12, w), Y(j + .12)); x.lineTo(X(i - .025, j, w), Y(j)); x.lineTo(X(i + .025, j, w), Y(j)); x.fill(); }
+    if (st === 'spot') x0 = spot(); if (st === 'aim') { a = aim(); x.strokeStyle = '#ffffffaa'; x.lineWidth = 3; x.setLineDash([8, 7]); x.beginPath(); x.moveTo(X(x0, .08, w), Y(.08)); x.lineTo(X(x0 + a * 2, 2, w), Y(2)); x.stroke(); x.setLineDash([]); } Object.assign(probe, { st, x: x0, a, up: [...up] });
+    if (ball) { ball.y += dt * 2.5; for (const [i, o] of ball.hit) if (!falls.has(i) && ball.y >= R.RACK[i].y - .05 + o * .02) { falls.set(i, { t: 0, d: Math.sign(R.RACK[i].x - (x0 + a * R.RACK[i].y)) || 1 }); t.sfx.hit('smash'); } if (ball.y > 3.5) { ball = null; wait = .75; } }
+    for (const f of falls.values()) f.t += dt;
+    const can = (i, f) => { const o = R.RACK[i], k = CAN[i % 4], s = S(o.y) * 1.15, W = 34 * s, T = 44 * s; x.save(); x.translate(X(o.x, o.y, w), Y(o.y)); if (f) { x.globalAlpha = Math.max(0, 1 - f.t * 1.5); x.translate(f.d * f.t * 60, -Math.sin(Math.min(1, f.t * 1.6) * 3.1) * 30); x.rotate(f.d * f.t * 7); } else { x.fillStyle = '#0004'; x.fillRect(-W / 2 - 1, -2, W + 4, 5); } R2(-W / 2, -T, W, T, k[1]); R2(-W / 2, -T, W * .7, T, k[0]); R2(-W / 2, -T * .72, W, T * .4, '#fff4dc'); R2(-W / 2 - 1, -T - 2, W + 2, 4, '#dfe5ea'); x.restore(); };
+    for (const i of [...R.RACK.keys()].sort((p, q) => R.RACK[q].y - R.RACK[p].y)) if (falls.has(i) ? falls.get(i).t < .7 : up.includes(i)) can(i, falls.get(i));
+    const by = ball ? ball.y : .08, bx = X(x0 + a * (ball ? by : 0), by, w), r = 17 * S(Math.min(3, by)); if (by < 3.2 && !wait && st !== 'over') { x.fillStyle = '#0005'; x.beginPath(); x.ellipse(bx, Y(by) + 1, r, r * .35, 0, 0, 7); x.fill(); x.fillStyle = '#5a3a8a'; x.beginPath(); x.arc(bx, Y(by) - r, r, 0, 7); x.fill(); x.fillStyle = '#8a6ac0'; x.beginPath(); x.arc(bx - r * .3, Y(by) - r * 1.35, r * .35, 0, 7); x.fill(); x.fillStyle = '#1b1420'; for (const q of [0, 1, 2]) { const an = by * 9 + q * .8; x.fillRect(bx + Math.cos(an) * r * .5 - 1.5, Y(by) - r + Math.sin(an) * r * .5 - 1.5, 3, 3); } }
+    x.drawImage(sprite(...art(t.G.pic)), 2, H - 84 - (wait && falls.size > 5 ? Math.abs(Math.sin(time * 12)) * 8 : 0), 62, 62);
+    if (wait) { wait -= dt; if (wait <= 0) { wait = 0; next(); } }
+  });
+  function next() {
+    const n = falls.size; total += n; up = up.filter(i => !falls.has(i)); falls.clear(); const clean = !up.length;
+    if (rack === 2 && (roll === 2 || clean)) { st = 'over'; t.extra(`${total} down`); t.tell(total >= 17 ? 'The champion takes off his hat. Then his shoes. They are yours.' : `${total} cans. The champion nods, slowly, the way champions do.`); t.sfx.level(); setTimeout(() => t.over || t.end(R.bowlGrade(total), { score: total }), 1300); return; }
+    t.tell(clean ? (roll === 1 ? 'STRIKE! Somewhere upstairs, a lamp falls over.' : 'All of them! Good arm.') : n ? `${n} down. ${any(['One can laughs.', 'Paint everywhere.', 'The rest look nervous.'])}` : 'Right past them. They wave.');
+    if (clean || roll === 2) { rack++; roll = 1; up = [...R.RACK.keys()]; } else roll = 2; st = 'spot'; a = 0; say();
+  }
+  const tap = e => { e.preventDefault(); if (st === 'spot') { st = 'aim'; t.sfx.tap(); t.tell('Now tap to aim.'); } else if (st === 'aim' && !ball) { st = 'roll'; const l = R.bowl(up, x0, a); ball = { y: .08, hit: l.map((i, n) => [i, n]) }; t.sfx.hit('thud'); } };
+  c.addEventListener('pointerdown', tap); c.tabIndex = 0; c.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.stopPropagation(); tap(e); } });
+}
+const any = l => l[Math.floor(Math.random() * l.length)];
+
+/* ---------- whack-a-boss ---------- */
+function whack(t) {
+  const plan = R.whack(t.r, t.floor), H = 330, LOOK = { boss: ['demon', ['#7a1f3a', '#4d1023', '#ffb0c0']], gold: ['demon', ['#ffd166', '#b88a1e', '#fff3b0']], intern: ['npc-bun-imp-tie', ['#d5e4f0', '#98b0c4', '#5a4ad0', '#f0b8a0', '#5a3522']] }, pops = []; let time = 0, n = 0, score = 0, slam = null; const live = probe.live = [];
+  const at = h => [58 + (h % 3) * 107, 118 + Math.floor(h / 3) * 92], grade = () => R.whackGrade(score, plan); npc(['bun', 'imp', 'tie']);
+  t.show('<canvas class="view tall" aria-label="Nine holes with managers popping out"></canvas><p class="tell">Hit the managers. Not the interns.</p>', quit('Stop'), { sofar: grade }, '<small>0</small>');
+  const c = screen(t, H, (x, w, h, dt) => {
+    time += dt; while (plan[n] && plan[n].t <= time) live.push({ ...plan[n++], hit: 0 }); if (time > 27) { t.sfx.level(); return t.end(grade(), { score: Math.max(0, score) }); }
+    x.fillStyle = '#3a1016'; x.fillRect(0, 0, w, h); x.fillStyle = '#5a1a20'; for (let i = 0; i < 40; i++) x.fillRect((i * 83) % w, 40 + (i * 47) % (h - 40), 16, 5); for (let i = 0; i < 9; i++) { const q = Math.sin(time * 3 + i * 1.7) * 8; x.fillStyle = '#ff7a2c'; x.beginPath(); x.moveTo(i * 42 - 6, 34); x.lineTo(i * 42 + 15, 8 + q); x.lineTo(i * 42 + 36, 34); x.fill(); x.fillStyle = '#ffd166'; x.beginPath(); x.moveTo(i * 42 + 5, 34); x.lineTo(i * 42 + 15, 20 + q * .6); x.lineTo(i * 42 + 26, 34); x.fill(); } x.fillStyle = '#2a0a10'; x.fillRect(0, 34, w, 6);
+    for (let k = 0; k < 9; k++) {
+      const [a, b] = at(k), o = live.find(o => o.h === k); x.fillStyle = '#7a2a2c'; x.beginPath(); x.ellipse(a, b + 3, 44, 17, 0, 0, 7); x.fill(); x.fillStyle = '#12050a'; x.beginPath(); x.ellipse(a, b, 38, 13, 0, 0, 7); x.fill();
+      if (o) { const q = time - o.t, y = o.hit ? Math.max(0, .75 - (time - o.hit) * 3) : Math.min(1, q / .14, Math.max(0, (o.s - q) / .14)), wob = o.hit ? Math.sin(time * 60) * 4 : 0; x.save(); x.beginPath(); x.rect(a - 44, b - 92, 88, 94); x.ellipse(a, b, 38, 13, 0, 0, Math.PI); x.clip(); if (o.hit) { x.translate(a, b); x.scale(1.2, .72); x.translate(-a, -b); } x.drawImage(sprite(...LOOK[o.k]), a - 36 + wob, b + 6 - 74 * y, 72, 72); x.restore(); }
+    }
+    for (let i = live.length; i--;) if (live[i].hit ? time - live[i].hit > .3 : time - live[i].t > live[i].s) live.splice(i, 1);
+    if (slam) { const q = (time - slam.t) / .2; if (q > 1) slam = null; else { x.save(); x.translate(slam.x + 26, slam.y + 8); x.rotate(-.9 + .9 * Math.min(1, q * 2)); x.fillStyle = '#c9925a'; x.fillRect(-4, -14, 8, 52); x.fillStyle = '#7fe0c3'; x.fillRect(-26, -34, 52, 26); x.fillStyle = '#4fa89a'; x.fillRect(-26, -14, 52, 6); x.restore(); } }
+    x.font = '700 24px "Pixelify Sans",monospace'; for (const p of pops) { p.t -= dt; p.y -= 40 * dt; x.fillStyle = p.c; x.fillText(p.s, p.x, p.y); } while (pops[0]?.t <= 0) pops.shift(); x.fillStyle = '#ffd166'; x.fillRect(0, 0, w * Math.max(0, 1 - time / 27), 5); t.extra(`${score} bonked`);
+  });
+  c.addEventListener('pointerdown', e => {
+    e.preventDefault(); const q = c.getBoundingClientRect(), x = (e.clientX - q.left) * c.width / q.width, y = (e.clientY - q.top) * c.height / q.height; slam = { x, y, t: time };
+    const o = live.filter(o => !o.hit).find(o => { const [a, b] = at(o.h); return Math.abs(x - a) < 48 && y > b - 76 && y < b + 24; }); if (!o) return t.sfx.miss(); o.hit = time; const v = R.WHACK[o.k]; score = Math.max(0, score + v); pops.push({ x: x - 10, y: y - 20, t: .7, s: (v > 0 ? '+' : '') + v, c: v > 0 ? '#ffd166' : '#ff8a7a' }); v > 0 ? t.sfx.hit('smash') : t.sfx.miss();
+    if (v < 0) t.tell('That was an INTERN. It says “thank you for the feedback.”'); else if (o.k === 'gold') t.tell('The golden one! That was somebody’s boss’s boss.');
+  });
+}
+
+/* ---------- stacking pillowcases ---------- */
+function stack(t) {
+  const H = 420, TH = 21, C = ['#ffd9f0', '#c9b8ff', '#9ff3e4', '#ffe9a8', '#ffb3c8', '#a8d4ff'], pile = [{ x: 105, w: 120 }], bits = []; let cur, dir = 1, time = 0, cam = 0, over = false, flash = 0;
+  const n = () => pile.length - 1, fresh = () => { cur = { x: dir > 0 ? -40 : 330 - pile.at(-1).w + 40, w: pile.at(-1).w }; }; fresh();
+  t.show('<canvas class="view chute" aria-label="A stack of pillowcases"></canvas><p class="tell">Tap to drop it.</p>', quit('Stop'), { sofar: () => R.stackGrade(n()) }, '<small>0 of 12</small>');
+  const c = screen(t, H, (x, w, h, dt) => {
+    time += dt; flash = Math.max(0, flash - dt * 2.5); if (!over) { cur.x += dir * dt * (120 + n() * 11 + 2 * t.floor); if (cur.x > w - cur.w + 45) dir = -1; if (cur.x < -45) dir = 1; } cam += ((Math.max(0, n() - 6) * TH) - cam) * Math.min(1, dt * 6); Object.assign(probe, { x: cur.x, on: pile.at(-1).x, over });
+    x.fillStyle = '#14113a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { x.fillStyle = i % 4 ? '#ffe9a8' : '#9ff3e4'; x.globalAlpha = .35 + .35 * Math.sin(time * 1.5 + i); x.fillRect((i * 73) % w, ((i * 131) % 700 + cam * .4) % h, 2, 2); } x.globalAlpha = 1;
+    const Y = i => h - 62 - i * TH + cam, sheet = (o, i, y) => { const k = C[i % 6]; x.fillStyle = k; x.fillRect(Math.round(o.x), y, Math.round(o.w), TH - 2); x.fillStyle = '#ffffff88'; x.fillRect(Math.round(o.x), y, Math.round(o.w), 4); x.fillStyle = '#0003'; x.fillRect(Math.round(o.x), y + TH - 6, Math.round(o.w), 4); if (o.w > 24) { x.fillStyle = '#ffffff99'; x.fillRect(Math.round(o.x + o.w / 2), y + 4, 2, TH - 10); } };
+    x.fillStyle = '#6a5fc0'; x.fillRect(50, Y(0) + TH - 2, 230, 9); x.fillStyle = '#4a4090'; x.fillRect(66, Y(0) + TH + 7, 10, 80); x.fillRect(254, Y(0) + TH + 7, 10, 80);
+    pile.forEach((o, i) => sheet(o, i, Y(i))); if (flash) { const o = pile.at(-1); x.globalAlpha = flash; x.fillStyle = '#fff'; x.fillRect(o.x - 6, Y(n()) - 3, o.w + 12, TH + 4); x.globalAlpha = 1; } if (!over) sheet(cur, n() + 1, Y(n() + 1) - 8);
+    for (const b of bits) { b.v += 700 * dt; b.y += b.v * dt; b.x += b.d * 50 * dt; x.globalAlpha = .8; sheet(b, b.i, b.y + cam); x.globalAlpha = 1; } while (bits[0]?.y > h + 300) bits.shift(); x.drawImage(sprite(...art(t.G.pic)), 4, h - 74 - (flash ? 6 : 0), 58, 58);
+  });
+  const finish = m => { over = true; probe.over = true; t.tell(m); setTimeout(() => t.over || t.end(R.stackGrade(n()), { score: n() }), 1300); };
+  const tap = e => { e.preventDefault(); if (over) return; const u = pile.at(-1), g = R.drop(u, cur.x), i = n() + 1, y = H - 62 - i * TH;
+    if (!g) { bits.push({ ...cur, y, v: 0, d: dir, i }); t.sfx.miss(); return finish(i > 8 ? 'It slides off into forever. You were so close.' : 'It slides off into forever. The shape sighs with all of its corners.'); }
+    if (!g.neat) { const d = cur.x - u.x; bits.push({ x: d > 0 ? u.x + u.w : cur.x, w: Math.abs(d), y, v: 0, d: Math.sign(d), i }); } delete g.neat; pile.push(g); if (g.w === u.w) { flash = 1; t.sfx.loot(); t.tell('PERFECT CORNERS.'); } else { t.sfx.hit('thud'); t.tell('A little fell off. It will not mention it. It noticed.'); }
+    t.extra(`${n()} of 12`); if (n() >= 12) { t.sfx.level(); return finish('Twelve, and straight as a wall. The shape has to sit down.'); } dir = -dir; fresh(); };
+  c.addEventListener('pointerdown', tap); c.tabIndex = 0; c.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.stopPropagation(); tap(e); } });
+}
+
+/* ---------- the ferry ---------- */
+function river(t) {
+  let s = [0, 0, 0, 0], who = -1, bad = 0, hints = 0, trips = 0, busy = false; const PIC = [['hound', ['#a8402a', '#6a2015', '#ffd166']], ['npc-bald-ghost-tie', ['#4a5568', '#2d3748', '#e8443a', '#dfe8f5', '#dfe8f5']], ['burrito', ['#f0d9a0', '#c9a05a', '#5fbf5a']]]; npc(['bald', 'ghost', 'tie']);
+  t.show('<div class="river"></div><p class="tell">Tap somebody to put them in the boat.</p>', `${quit('Give up')}${hintBtn(t)}<button class="hot" data-act="cross">Row across</button>`, {
+    ride(i) { if (busy) return; i = +i; if (who === i) who = -1; else if (s[i] === s[3]) who = i; else { t.sfx.miss(); return t.tell(`The ${R.RIDERS[i].name.toLowerCase()} is on the other side. It waves.`); } t.sfx.tap(); draw(); },
+    async cross() {
+      if (busy) return; busy = true; const n = [...s]; n[3] ^= 1; if (who >= 0) n[who] ^= 1; trips++; t.sfx.splash(); s = n; draw(true); await sleep(650); if (t.over) return; who = -1; const w = R.trouble(s);
+      if (w) { bad++; t.sfx.miss(); draw(); t.tell(w === 'dog' ? 'Behind you: barking, and a very professional scream. The hellhound got the accountant. Everybody swims back to the start.' : 'You look back. The accountant is wiping his mouth. There is no sandwich. Somebody makes a new one, and you start over.'); await sleep(1500); if (t.over) return; s = [0, 0, 0, 0]; busy = false; return draw(); }
+      if (s[0] && s[1] && s[2]) { draw(); t.sfx.found(); t.tell('All three, all in one piece! The trainee cries. It is mostly river.'); await sleep(1400); return t.over || t.end(Math.max(1, 3 - hints - Math.max(0, bad - 1)), { score: trips }); }
+      busy = false; draw(); t.tell(['Nobody got eaten. A good trip.', 'The river mumbles something about you.', 'So far, so good.'][trips % 3]);
+    },
+    hint() { if (busy) return; hints++; const k = R.ferry(s); who = k; draw(); t.tell(`${t.pet.name} seems to say: “${k < 0 ? 'Go back with an empty boat.' : `Take the ${R.RIDERS[k].name.toLowerCase()} this time.`}”`); } });
+  const draw = move => { const man = i => `<button data-act="ride:${i}" class="${who === i ? 'in' : ''}" aria-label="${R.RIDERS[i].name}">${img(PIC[i])}<span>${R.RIDERS[i].name}</span></button>`, on = b => [0, 1, 2].filter(i => s[i] === b && who !== i).map(man).join(''); Object.assign(probe, { s, best: R.ferry(s), busy });
+    t.q('.river').innerHTML = `<div class="bank">${on(1)}</div><div class="water"><div class="boat ${s[3] ? 'far' : ''} ${move ? (s[3] ? 'up' : 'dn') : ''}">${img(art(t.G.pic))}${who >= 0 ? man(who) : '<i>Empty seat</i>'}</div></div><div class="bank">${on(0)}</div>`; const b = document.querySelector('#sheet footer [data-act=cross]'); if (b) b.textContent = who < 0 ? 'Row alone' : 'Row across'; }; draw();
 }
 
 /* ---------- checkers ---------- */

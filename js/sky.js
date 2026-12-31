@@ -40,16 +40,16 @@ export function open(o) {
   const links = tree.links.map(([a, b]) => ({ a, b, A: a < 0 ? root : N[a], B: b < 0 ? root : N[b] })), depth = N.map(() => 99); for (let k = 0; k < 40; k++) for (const { a, b } of links) { const da = a < 0 ? 0 : depth[a], db = b < 0 ? 0 : depth[b]; if (a >= 0) depth[a] = Math.min(da, db + 1); if (b >= 0) depth[b] = Math.min(db, da + 1); }
   const far0 = tree.title.length * 3.7 % 11, far = Math.max(...depth), dust = Array.from({ length: 260 }, (_, i) => ({ x: noise(i) * 2 - 1, y: noise(i + 500) * 2 - 1, d: .15 + .85 * noise(i + 900) ** 2, w: noise(i + 1300), s: .4 + 1.5 * noise(i + 1700) ** 3, c: ['#ffffff', '#cfe0ff', '#ffe6c8'][i % 3] }));
   const xs = N.map(n => n.X), wide = Math.max(...xs.map(Math.abs)) * 2 + 18, tall = 190; let w = 0, h = 0, dpr = 1, fit = 2, cam = { x: 0, y: 0, z: 1 }, to = { x: 0, y: 0, z: 1 }, v = { x: 0, y: 0 }, tilt = { x: 0, y: 0 }, picked = -1, T0 = performance.now(), last = T0, raf = 0, flash = 0, sparks = [], rings = [], surge = null, frame = 0;
-  const IN = calm ? 0 : o.quick ? 1.1 : 3; let intro = IN; // seconds of falling into the sky
+  const IN = calm || !o.scene ? 0 : 3; let intro = IN; // seconds of falling into the sky
   const size = () => { w = box.clientWidth; h = box.clientHeight; dpr = Math.min(2, devicePixelRatio || 1); c.width = w * dpr; c.height = h * dpr; const k = Math.min(1, 300 / w); gas.width = Math.round(w * k); gas.height = Math.round(h * k); fit = Math.min(w / wide, (h - 290) / tall * 1.12); }; size(); addEventListener('resize', size);
   const mid = () => ({ x: w / 2, y: (h - 190) / 2 + 42 });
   /** Where a point of the tree lands on the screen, and how close it is. */
   const put = (p, sway) => { const X = p.X - cam.x, Y = p.Y - cam.y, a = tilt.x + sway[0], b = tilt.y + sway[1], x1 = X * Math.cos(a) + p.Z * Math.sin(a), z1 = p.Z * Math.cos(a) - X * Math.sin(a), y1 = Y * Math.cos(b) - z1 * Math.sin(b), z2 = z1 * Math.cos(b) + Y * Math.sin(b), k = 320 / (320 + z2), s = fit * cam.z * k, c = Math.cos(sway[2]), n = Math.sin(sway[2]), m = mid(); return [m.x + (x1 * c - y1 * n) * s, m.y + (x1 * n + y1 * c) * s, s]; };
   let sway = [0, 0, 0];
-  const state = n => o.taken().includes(n) ? 2 : o.can(n) ? 1 : 0;
+  const state = n => o.can(n) ? 1 : o.taken().includes(n) ? 2 : 0;
   function card() {
     const p = o.points(), n = N[picked], s = n && state(picked); $('.pts').textContent = p ? `${p} point${p === 1 ? '' : 's'} to spend` : 'No points to spend';
-    $('.card').innerHTML = n ? `<h3 style="color:${n.hue}">${n.name}</h3><p>${n.desc}</p>${n.rule ? '<small>Changes how you play</small>' : ''}<footer><button data-sky="close">Done</button>${s === 2 ? '<span>Learned</span>' : s && p ? '<button class="gold" data-sky="learn">Learn</button>' : `<span>${s ? 'Level up for a point' : 'Light a star next to it first'}</span>`}</footer>` : `<p>${p ? 'Pick a glowing star. Drag to look around, pinch to get closer.' : 'You earn a point every time you level up. Drag to look around.'}</p><footer><button data-sky="close">Done</button></footer>`;
+    $('.card').innerHTML = n ? `<h3 style="color:${n.hue}">${n.name}</h3><p>${n.desc}</p>${n.rule ? '<small>Changes how you play</small>' : `<small>${o.rank(picked)}</small>`}<footer><button data-sky="close">Done</button>${s === 2 ? '<span>Learned</span>' : s && p ? `<button class="gold" data-sky="learn">${o.taken().includes(picked) ? 'Make it better' : 'Learn'}</button>` : `<span>${s ? 'Level up for a point' : 'Light a star next to it first'}</span>`}</footer>` : `<p>${p ? 'Pick a glowing star. Drag to look around, pinch to get closer.' : 'You earn a point every time you level up. Drag to look around.'}</p><footer><button data-sky="close">Done</button></footer>`;
   }
   const pick = i => { picked = i; if (i >= 0) { to.x = clamp(N[i].X, -60, 60); to.y = N[i].Y; to.z = Math.max(to.z, 1.7); sfx.hit('ping'); } card(); };
   function burst(i) {
@@ -57,7 +57,7 @@ export function open(o) {
     sfx.hit(n.rule || n.big ? 'keystar' : 'starlit'); try { navigator.vibrate?.(n.rule ? [30, 40, 90] : 25); } catch { /* no buzz */ }
   }
   function learn() {
-    const i = picked, before = o.taken(); if (surge || !o.learn(i)) return; const from = tree.links.flatMap(([a, b]) => a === i ? [b] : b === i ? [a] : []).find(k => k < 0 || before.includes(k)) ?? -1; card(); if (calm) return burst(i); surge = { A: from < 0 ? root : N[from], B: N[i], i, t: 0 };
+    const i = picked, before = o.taken(); if (surge || !o.learn(i)) return; if (before.includes(i)) { card(); return burst(i); } const from = tree.links.flatMap(([a, b]) => a === i ? [b] : b === i ? [a] : []).find(k => k < 0 || before.includes(k)) ?? -1; card(); if (calm) return burst(i); surge = { A: from < 0 ? root : N[from], B: N[i], i, t: 0 };
   }
   const close = () => { if (!now) return; now = null; cancelAnimationFrame(raf); removeEventListener('resize', size); clearInterval(hum); G?.end(); box.classList.add('out'); setTimeout(() => box.remove(), calm ? 0 : 260); o.close(); };
   box.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-sky]'); if (b) ({ close: () => { sfx.tap(); close(); }, learn })[b.dataset.sky](); });
@@ -102,11 +102,13 @@ export function open(o) {
     { const [X, Y, s] = R0, r = 5 * Math.min(s, 6); lamp(GOLD, X, Y, r * 4.2, .9); flare(X, Y, r * 1.5, 8, t * .1, '#ffffff'); }
     const names = [], order = N.map(n => n.i).sort((a, b) => pos[a][2] - pos[b][2]);
     for (const i of order) {
-      const n = N[i], [X, Y, s] = pos[i], g = clamp((grow - depth[i] + .6) * 1.6, 0, 1); if (!g || X < -80 || X > w + 80 || Y < -80 || Y > h + 80) continue; const on = have.includes(i) && surge?.i !== i, can = !on && o.can(i), r = n.r * Math.min(s, 7) * .82 * (1 + (1 - g) * 1.5), pulse = .5 + .5 * Math.sin(t * 2.6 + i), sel = i === picked;
+      const n = N[i], [X, Y, s] = pos[i], g = clamp((grow - depth[i] + .6) * 1.6, 0, 1); if (!g || X < -80 || X > w + 80 || Y < -80 || Y > h + 80) continue; const on = have.includes(i) && surge?.i !== i, can = !on && o.can(i), up = on && pts > 0 && o.can(i), times = on ? have.filter(k => k === i).length : 0, r = n.r * Math.min(s, 7) * .82 * (1 + (1 - g) * 1.5), pulse = .5 + .5 * Math.sin(t * 2.6 + i), sel = i === picked;
       if (on) { lamp(n.hue, X, Y, r * (4.4 + pulse * .5), .95 * g); lamp('#ffffff', X, Y, r * 1.7, .9 * g); x.globalAlpha = g; flare(X, Y, r * 2.1, n.rule ? 8 : n.big ? 6 : 4, n.rule ? t * .25 : Math.PI / 4 * (n.big ? 0 : 0) + Math.sin(t + i) * .06, '#ffffff'); }
       else if (can) { lamp(n.hue, X, Y, r * (2.6 + (pts ? pulse * 1.3 : 0)), (pts ? .85 : .45) * g); x.globalAlpha = g; x.fillStyle = n.hue; x.beginPath(); x.arc(X, Y, r * .5, 0, TAU); x.fill(); if (pts) { x.strokeStyle = '#ffffff'; x.lineWidth = 1.3; x.globalAlpha = g * (1 - pulse) * .9; x.beginPath(); x.arc(X, Y, r * (.8 + pulse * 1.1), 0, TAU); x.stroke(); } }
       else { lamp('#8fa3d8', X, Y, r * 1.7, .34 * g); x.globalAlpha = .75 * g; x.fillStyle = '#b9c6ea'; x.beginPath(); x.arc(X, Y, r * .3, 0, TAU); x.fill(); }
       if (n.rule || n.big) { x.globalAlpha = (on ? .95 : can ? .8 : .42) * g; x.strokeStyle = on || can ? n.hue : '#aebbe2'; x.lineWidth = n.rule ? 1.5 : 1; const u = r * (n.rule ? 1.55 : 1.3), y = t * (n.rule ? .35 : -.2) + i; x.beginPath(); if (n.rule) { for (let j = 0; j < 2; j++) for (let e = 0; e <= 4; e++) { const a = y * (j ? -1 : 1) + e * TAU / 4; x[e ? 'lineTo' : 'moveTo'](X + Math.cos(a) * u, Y + Math.sin(a) * u); } } else x.arc(X, Y, u, y, y + TAU * .8); x.stroke(); }
+      if (up) { x.globalAlpha = (1 - pulse) * .9 * g; x.strokeStyle = '#ffffff'; x.lineWidth = 1.3; x.beginPath(); x.arc(X, Y, r * (1.6 + pulse * 1.4), 0, TAU); x.stroke(); }
+      for (let j = 0; j < times && times > 1; j++) { x.globalAlpha = g; x.fillStyle = GOLD; x.beginPath(); x.arc(X + (j - (times - 1) / 2) * 9, Y - r * 2 - 5, 2.6, 0, TAU); x.fill(); }
       if (sel) { x.globalAlpha = 1; x.strokeStyle = GOLD; x.lineWidth = 1.6; for (let j = 0; j < 4; j++) { const a = t * .8 + j * TAU / 4; x.beginPath(); x.arc(X, Y, r * 2.2 + 4, a, a + .9); x.stroke(); } }
       if (sel || (n.rule || n.big) && cam.z > 1.25 || cam.z > 2.1) names.push([sel ? 1e9 : s + (on || can ? 9 : 0), i, X, Y + r * 2.2 + 20, (sel ? 1 : on || can ? .85 : .55) * g, sel]);
     }

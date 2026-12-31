@@ -196,7 +196,16 @@ HITS.keystar = t => { HITS.choir(t); HITS.starlit(t + .1); tone(t, 55, 1.6, { to
 HITS.thud = t => { tone(t, 90, .3, { to: 34, v: .4 }); hiss(t, .18, { f: 300, v: .3, kind: 'lowpass' }); };
 HITS.sob = t => many(3, .3, (d, i) => { tone(t + d, 760 - i * 70, .2, { to: 520 - i * 50, type: 'triangle', v: .13, a: .03, vib: 26, rate: 11, wet: .4 }); hiss(t + d + .19, .08, { f: 2200, v: .06, a: .02 }); }); // sniff
 HITS.violin = t => [[69, 0, .8], [72, .7, .6], [71, 1.2, 1.5]].forEach(([n, d, l]) => { tone(t + d, hz(n), l, { type: 'sawtooth', v: .07, a: .16, vib: 5, rate: 5.5, cut: 2100, wet: .6 }); tone(t + d, hz(n - 12), l, { type: 'triangle', v: .07, a: .2, wet: .5 }); });
+/** One letter of somebody talking: a buzz through two filters set the way a mouth would be for that letter. */
+const MOUTH = { a: [820, 1250], e: [530, 1850], i: [330, 2300], o: [500, 900], u: [350, 760], y: [340, 2100] };
+function letter(t, ch, { f, rough }, { shout, ask } = {}) {
+  const vowel = MOUTH[ch], [m1, m2] = vowel || [[300, 1100], [420, 1500], [260, 1900]][ch.charCodeAt(0) % 3], d = vowel ? .075 : .05, k = 1 + ((ch.charCodeAt(0) * 7) % 9 - 4) * .028, p = f * k * (shout ? 1.22 : 1), o = ac.createOscillator(), g = ac.createGain(), mix = ac.createGain();
+  o.type = rough > .4 ? 'sawtooth' : 'square'; o.frequency.setValueAtTime(p, t); o.frequency.linearRampToValueAtTime(p * (ask ? 1.28 : .96), t + d); env(g, t, d, (vowel ? .34 : .2) * (shout ? 1.45 : 1), .008); const small = Math.max(1, f / 230) ** .5; // small creatures have small mouths
+  for (const [m, q, v] of [[m1, 5, 1], [m2, 8, .55]]) { const b = ac.createBiquadFilter(), w = ac.createGain(); b.type = 'bandpass'; b.frequency.value = m * small; b.Q.value = q; w.gain.value = v; o.connect(b).connect(w).connect(mix); }
+  const low = ac.createGain(); low.gain.value = .1; o.connect(low).connect(mix); wire(mix, g, { wet: .05 }); o.start(t); o.stop(t + d + .05); if (rough > .55) tone(t, p / 2, d, { type: 'sawtooth', v: .03, cut: 700 }); if (!vowel && 'stfkpcxz'.includes(ch)) hiss(t, .02, { f: 4200, v: .025 });
+}
 export const sfx = {
+  letter: S(letter),
   tap: S(t => tone(t, 620, .03, { type: 'square', v: .02 })), loot: S(t => chord(t, [72, 76, 79, 84], .07, { type: 'square', v: .04, d: .16 })), level: S(t => chord(t, [67, 72, 76, 79, 84], .08, { type: 'triangle', v: .12, d: .35, wet: .3 })),
   die: S(t => { chord(t, [64, 62, 60, 56, 52], .28, { type: 'triangle', v: .13, d: .9, wet: .6 }); tone(t + 1.3, 60, 2, { to: 28, type: 'sawtooth', v: .22, cut: 300 }); }), foeDie: S(t => { tone(t, 330, .5, { to: 45, type: 'square', v: .11, cut: 1500 }); hiss(t + .1, .4, { f: 1200, to: 150, v: .16 }); }),
   crit: S(t => { tone(t, 1600, .2, { to: 2400, type: 'triangle', v: .1 }); tone(t, 120, .22, { to: 40, v: .32 }); }), warn: S(t => { tone(t, 82, .7, { to: 185, type: 'sawtooth', v: .2, a: .3, cut: 800 }); hiss(t, .7, { f: 200, to: 1500, v: .1, a: .5 }); }),
@@ -210,6 +219,6 @@ export const NAMES = { hits: Object.keys(HITS), voices: Object.keys(VOICES), eve
 /** Render a few seconds off-line, for tests: returns { rms, peak } of a song, effect, voice or event. */
 export async function measure(kind, id, mode, secs = 6) {
   const keep = [ac, out], ctx = new OfflineAudioContext(2, 44100 * secs, 44100); ac = ctx; out = build(ctx);
-  try { if (kind === 'song') { const p = player(id, mode, false); advance(p, secs); } else ({ hits: HITS, voices: VOICES, events: EVENTS })[kind][id](.05, kind === 'voices' ? 1 : {}); } finally { [ac, out] = keep; }
+  try { if (kind === 'song') { const p = player(id, mode, false); advance(p, secs); } else if (kind === 'letters') [...id].forEach((c, i) => letter(.05 + i * .06, c, { f: mode || 220, rough: .5 })); else ({ hits: HITS, voices: VOICES, events: EVENTS })[kind][id](.05, kind === 'voices' ? 1 : {}); } finally { [ac, out] = keep; }
   const d = (await ctx.startRendering()).getChannelData(0); let s = 0, peak = 0; for (const v of d) { s += v * v; peak = Math.max(peak, Math.abs(v)); } return { rms: Math.sqrt(s / d.length), peak };
 }

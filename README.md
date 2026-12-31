@@ -9,7 +9,7 @@ A turn-based, permadeath dungeon crawler for phones. Mom asks you to get the lau
     npm run sim 200  # a bot plays 200 full runs and reports deaths per floor
     CLASS=medic PET=frog npm run sim 100   # the same, for one class or pet
     node tests/ui.cjs [screenshot-folder]   # browser test on an emulated iPhone (needs Playwright)
-                   # PART=play, sound, games, rooms, allies, mood, sad, casino or close runs one part
+                   # PART=play, sound, games, newgames, rooms, allies, mood, sad, casino or close runs one part
 
 ## Where things are
 
@@ -17,6 +17,10 @@ A turn-based, permadeath dungeon crawler for phones. Mom asks you to get the lau
 |---|---|
 | `js/data.js` | All content: story scenes, floors, townsfolk and their dialogue, monsters, pets and their orders, skills, classes, gear, items, achievements, the Monster Book, and the score for every floor and boss |
 | `js/extras.js` | More content: odd items and what each does to each monster, secret ways to beat bosses, wandering people, strange rooms, Mom's phone calls, floor twists, the announcer, and the Sock Drawer unlocks |
+| `js/locals.js` | The people who live on each floor. The oddities who turn up anywhere are in `js/extras.js` |
+| `js/home.js` | Your house, the first level: rooms, things to look at, and what Mom says |
+| `js/growth.js` | What a level gives you: traits, promotions, titles and star ranks |
+| `js/speak.js` | How people talk: text a letter at a time, with a voice for each person |
 | `js/trees.js` | Damage types, fighting styles, every star and the skill tree of each class |
 | `js/sky.js` | The skill tree screen: WebGL clouds, stars, camera, learning a star |
 | `js/games.js` | Mini games and puzzles: hosts, rules, the checkers opponent, escape rooms and prizes |
@@ -37,7 +41,7 @@ A turn-based, permadeath dungeon crawler for phones. Mom asks you to get the lau
 
 A run is one plain JSON object. When its shape changes, extend `migrate()` in `js/engine.js` so existing saves keep working. Bumping `VERSION` discards old saves, so keep that for changes that cannot be converted.
 
-After changing anything that affects combat or loot, run `npm run sim`. The current settings let the bot win roughly 5 to 35% of runs, depending on class and pet.
+After changing anything that affects combat or loot, run `npm run sim`. The current settings let the bot win roughly 5 to 20% of runs, depending on class and pet.
 
 ## Home Screen app
 

@@ -122,3 +122,21 @@ export function backdrop(F, floor) {
   for (let j = 0; j < 5; j++) for (let i = 0; i < 9; i++) { R(i, line + j, 1, 1, (i + j) % 2 ? F.tile : F.alt); x.save(); x.translate(-40 * S, line * S); ground(R, floor, i + 40, j, () => true, false, 1); x.restore(); }
   const d = x.createLinearGradient(0, line * S, 0, h); d.addColorStop(0, '#00000055'); d.addColorStop(.25, '#00000000'); d.addColorStop(1, '#00000033'); x.fillStyle = d; x.fillRect(0, line * S, w, h); return backs[floor] = el.toDataURL();
 }
+
+/* ---------- your house ---------- */
+/** Colors for each room, by its number on the map: your room, the living room and the kitchen. */
+export const HOUSE = { 1: { wall: '#5f7fb0', face: '#7f9fd0', tile: '#c99a68', alt: '#c39462', trim: '#f4ead8' }, 5: { wall: '#a8744e', face: '#d9a878', tile: '#b98556', alt: '#b37f50', trim: '#fff4dc' }, 6: { wall: '#c99a4a', face: '#f2c078', tile: '#f4e9d8', alt: '#d9826a', trim: '#fff' } };
+const RUGS = { 1: { x: 12, y: 3, w: 3, h: 2, a: '#e8745a', b: '#ffd166' }, 5: { x: 11, y: 12, w: 5, h: 3, a: '#5a8f8a', b: '#f4e9d8' } };
+export function houseFloor(R, room, x, y, open, stair) {
+  const h = HOUSE[room] || HOUSE[5]; if (stair) { for (let i = 0; i < 4; i++) { R(x, y + i / 4, 1, .25, ['#b98a55', '#a87a48', '#98693c', '#875c33'][i]); R(x, y + i / 4, 1, .04, '#e0b57c'); } R(x, y, .08, 1, '#5a3f28'); R(x + .92, y, .08, 1, '#5a3f28'); return; }
+  R(x, y, 1, 1, (x + y) % 2 ? h.tile : h.alt); if (room === 6) { R(x, y, 1, .03, '#ffffff55'); R(x, y, .03, 1, '#ffffff44'); } else ground(R, 3, x, y, open, true, 0);
+  const q = RUGS[room]; if (q && x >= q.x && y >= q.y && x < q.x + q.w && y < q.y + q.h) { const l = x === q.x, t = y === q.y, r = x === q.x + q.w - 1, b = y === q.y + q.h - 1; R(x, y, 1, 1, q.a); if (t) R(x, y + .12, 1, .08, q.b); if (b) R(x, y + .8, 1, .08, q.b); if (l) { R(x + .12, y, .08, 1, q.b); for (let i = 0; i < 5; i++) R(x - .08, y + .06 + i * .2, .1, .08, q.b); } if (r) { R(x + .8, y, .08, 1, q.b); for (let i = 0; i < 5; i++) R(x + 1, y + .06 + i * .2, .08, .08, q.b); } R(x + .42, y + .42, .16, .16, q.b + '99'); }
+  if (room === 6 && !open(0, -1)) R(x, y, 1, .12, '#0000002a');
+}
+/** Seen from above, and from the front when there is a room below it. */
+export function houseWall(R, room, x, y, front) {
+  const h = HOUSE[room] || HOUSE[5]; R(x, y, 1, 1, h.wall); R(x, y, 1, .06, '#ffffff22'); if (!front) return;
+  R(x, y + .3, 1, .7, h.face); if (room === 1) { R(x + .2, y + .42, .1, .1, '#fff6'); R(x + .7, y + .6, .1, .1, '#fff6'); } else if (room === 5) for (const i of [.1, .43, .76]) R(x + i, y + .3, .12, .7, '#ffffff22'); else { for (const i of [.33, .66]) R(x + i, y + .3, .03, .7, '#ffffff55'); for (const i of [.53, .76]) R(x, y + i, 1, .03, '#ffffff55'); }
+  R(x, y + .27, 1, .06, h.trim); R(x, y + .9, 1, .1, h.trim); R(x, y + .97, 1, .03, '#0004');
+  if (room === 6 && x === 20) { R(x + .05, y - .08, 1.3, .84, '#7a4a35'); R(x + .13, y, 1.14, .68, '#8fd0f0'); R(x + .13, y + .48, 1.14, .2, '#7fc06a'); R(x + .9, y + .06, .2, .2, '#fff3c4'); R(x + .66, y, .07, .68, '#7a4a35'); R(x + .02, y - .1, .2, .8, '#d8574a'); R(x + 1.17, y - .1, .2, .8, '#d8574a'); }
+}

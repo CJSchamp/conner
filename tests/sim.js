@@ -8,6 +8,8 @@ const count = (G, k) => G.bag.filter(i => i.key === k).length;
 /** Lights stars the way a player with a plan would: whatever suits the build first, then the way to it. */
 const LIKE = { brute: 9, tank: 9, second: 9, wildfire: 7, chain: 7, epidemic: 7, redmist: 7, double: 9, brawler: 3, overflow: 7, shatter: 6, mean: 6, beef: 8, thick: 6, leech: 9, sharp: 5, crunch: 4, wall: 3, hydrate: 3, juice: 3, goose: 3, echo: 4, spiky: 2, quick: 3, arson: 3 };
 export function spend(G) {
+  for (let o; (o = E.offers(G)).length;) E.promote(G, ['posture', 'grip', 'plate', 'crowd', 'closer', 'steady', 'legend', 'stubborn'].find(k => o.includes(k)) || o[0]);
+  for (const t = G.hero.tr; G.hero.tp > 0;) E.train(G, (t.muscle || 0) < 5 ? (t.guts || 0) < (t.muscle || 0) ? 'guts' : 'muscle' : (t.guts || 0) < 10 ? 'guts' : (t.muscle || 0) < 10 ? 'muscle' : 'heart');
   for (let t = E.treeOf(G); t && G.hero.pts > 0;) {
     const f = E.focus(G), like = k => k === 'leash' || k === 'glass' ? 0 : LIKE[k] ?? (f.has(k.replace('2', '')) ? k.endsWith('2') ? 9 : 5 : 1), next = n => t.links.flatMap(([a, b]) => a === n ? [b] : b === n && a >= 0 ? [a] : []).filter(m => !G.hero.tree.includes(m));
     const o = t.stars.map((s, n) => [n, like(s.k) + .6 * Math.max(0, ...next(n).map(m => like(t.stars[m].k)))]).filter(([n]) => E.reachable(G, n)).sort((a, b) => b[1] - a[1])[0]; if (!o || !E.light(G, o[0])) break;
