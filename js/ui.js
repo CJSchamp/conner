@@ -1,4 +1,5 @@
 // Everything the player sees and touches. Rules live in engine.js, content in data.js.
+import { backdrop, ground, wallFace, wallTop } from './scenery.js';
 import * as E from './engine.js';
 import { BESTIARY, SKILL_USES, SLOTS, PET, PETS, OPENING, FINALE, FLOORS, MUSIC, did, SKILLS, CLASSES, PERKS, CONSUMABLES, ACHIEVEMENTS, RARITY, BOXES, MOD_LABEL, EPITAPHS } from './data.js';
 import { ODD, SECRETS, WANDERERS, RUMOR, EVENTS, ODDBEASTS, TWISTS, INTERCOM, DRAWER } from './extras.js';
@@ -76,6 +77,13 @@ function sheet(title, body, foot, handlers = {}, extra = '') {
 // Two buttons on the map open these six screens as tabs.
 const TABOF = { gear: 'pack', bag: 'pack', boxes: 'pack', hero: 'me', skills: 'me', pet: 'me' }, lastTab = { pack: 'gear', me: 'hero' };
 const tabs = cur => `<div class="tabs top">${Object.entries({ pack: { gear: 'Gear', bag: 'Items', boxes: `Boxes${G.boxes.length ? ` (${G.boxes.length})` : ''}` }, me: { hero: 'Stats', skills: 'Skills', pet: my().name } }[TABOF[cur]]).map(([k, t]) => `<button aria-pressed="${k === cur}" data-act="to:${k}">${t}</button>`).join('')}</div>`;
+/** Your health and juice, and how they just changed. was: [health, juice] before. */
+const vitals = was => { const s = E.stats(G), h = G.hero, t = (n, a, b, m) => `${n} ${a !== undefined && a !== b ? `${a} → ${b}` : b}/${m}`; return `<div class="vitals">${bar('', h.hp, s.hp, t('Health', was?.[0], h.hp, s.hp))}${bar('mp', h.mp, s.mp, t('Juice', was?.[1], h.mp, s.mp))}</div>`; };
+/** What using an item would do to your bars, found by using it on a copy of you. */
+function gains(i) {
+  if (i.kind !== 'use' || !(CONSUMABLES[i.key].heal || CONSUMABLES[i.key].mp)) return ''; const C = JSON.parse(JSON.stringify(G)), h = G.hero; C.battle = null; if (!E.useItem(C, i.id)) return ''; const a = C.hero.hp !== h.hp, b = C.hero.mp !== h.mp;
+  return `${a ? `<span class="gain">Health ${h.hp} → ${C.hero.hp}</span>` : ''}${b ? `<span class="gain mp">Juice ${h.mp} → ${C.hero.mp}</span>` : ''}${a || b ? '' : '<span class="gain full">You are already full</span>'}`;
+}
 const closeBtn = (t = 'Close') => `<button data-act="close">${t}</button>`;
 let up = null; // the title menu to go back to: 'play' or 'more'
 function closeSheet() { if (!G && up) return main[up](); $('sheet').hidden = true; settle(); }
@@ -155,17 +163,17 @@ function gear() {
     slot(k) { slotTab = k; gear(); }, wear(id) { E.equip(G, +id); if (Object.values(G.hero.gear).some(i => i?.id === +id && i.cursed)) pa('curse'); save(); refresh(); resheet(gear); },
   }, `<small>Bag ${G.bag.length}/${E.BAG_MAX}</small>`);
 }
-function bag() {
+function bag(was) {
   const seen = {}, use = G.bag.filter(i => i.kind !== 'gear' && (seen[i.key] = (seen[i.key] || 0) + 1) === 1);
-  sheet('Bag', tabs('bag') + (use.map(i => `<div class="row"><img alt="" src="${icon(i)}"><div>${rar(i)}${seen[i.key] > 1 ? `<span class="qty">×${seen[i.key]}</span>` : ''}${describe(i)}</div>${i.kind === 'odd' || ['bomb', 'smoke', 'soap'].includes(i.key) ? '<small>Try it in a fight</small>' : `<button class="mint" data-act="use:${i.id}">Use</button>`}</div>`).join('') || '<p>No items left. The safe room has a shop.</p>'), closeBtn(), {
-    use(id) { const it = G.bag.find(i => i.id === +id), m = E.useItem(G, +id); if (m) sfx.hit(FX.ITEM_FX[it.key] || 'juice'); save(); refresh(); resheet(bag); if (m) $('sheet').querySelector('header small').textContent = m; },
+  sheet('Bag', `<div class="stuck">${tabs('bag')}${vitals(Array.isArray(was) ? was : null)}</div>` + (use.map(i => `<div class="row"><img alt="" src="${icon(i)}"><div>${rar(i)}${seen[i.key] > 1 ? `<span class="qty">×${seen[i.key]}</span>` : ''}${describe(i)}${gains(i)}</div>${i.kind === 'odd' || ['bomb', 'smoke', 'soap'].includes(i.key) ? '<small>Try it in a fight</small>' : `<button class="mint" data-act="use:${i.id}">Use</button>`}</div>`).join('') || '<p>No items left. The safe room has a shop.</p>'), closeBtn(), {
+    use(id) { const it = G.bag.find(i => i.id === +id), was = [G.hero.hp, G.hero.mp], m = E.useItem(G, +id); if (m) sfx.hit(FX.ITEM_FX[it.key] || 'juice'); save(); refresh(); resheet(() => bag(was)); if (m) $('sheet').querySelector('header small').textContent = m; },
   }, `<small>Bag ${G.bag.length}/${E.BAG_MAX}</small>`);
 }
 const petMods = () => { const m = {}, l = G.pet.lvl - 1; for (const [k, v] of Object.entries(my().mods)) m[k] = Math.round(v + (my().grow[k] || 0) * l); return m; };
 function pet() {
-  const p = G.pet, top = p.lvl >= PET.max, food = G.bag.filter(i => i.kind === 'gear').sort((a, b) => E.isUpgrade(G, a) - E.isUpgrade(G, b) || E.power(a) - E.power(b));
+  const p = G.pet, top = p.lvl >= PET.max, food = G.bag.filter(i => i.kind === 'gear' || i.key === 'trout').sort((a, b) => (b.key === 'trout') - (a.key === 'trout') || E.isUpgrade(G, a) - E.isUpgrade(G, b) || E.power(a) - E.power(b));
   sheet(my().name, `${tabs('pet')}<img class="hero" alt="" src="${petURL()}">${bar('xp', top ? 1 : p.xp, top ? 1 : E.petNeed(p.lvl), top ? 'Fully grown' : `${p.xp}/${E.petNeed(p.lvl)} to level ${p.lvl + 1}`)}
-  ${top ? '' : `<h3>How ${my().name} levels up</h3><p>Win fights: +1 for monsters, +3 for a warden, +5 for a boss. Or feed ${my().name} gear you do not need.</p>${food.slice(0, 3).map(i => row(i, `<button class="${E.isUpgrade(G, i) ? '' : 'mint'}" data-act="feed:${i.id}">Feed +${E.petFood(i)}</button>`)).join('') || '<p style="margin-top:8px">You have no spare gear right now.</p>'}${food.length > 3 ? `<p><small>And ${food.length - 3} more after these.</small></p>` : ''}`}
+  ${top ? '' : `<h3>How ${my().name} levels up</h3><p>Win fights: +1 for monsters, +3 for a warden, +5 for a boss. Or feed ${my().name} gear you do not need. A fish is a feast.</p>${food.slice(0, 3).map(i => row(i, `<button class="${E.isUpgrade(G, i) ? '' : 'mint'}" data-act="feed:${i.id}">Feed +${E.petFood(i)}</button>`)).join('') || '<p style="margin-top:8px">You have no spare gear right now.</p>'}${food.length > 3 ? `<p><small>And ${food.length - 3} more after these.</small></p>` : ''}`}
   <h3>Orders</h3><p>Free to use in a fight when the pet meter is full.</p>${Object.values(my().orders).map(o => `<div class="row ${p.lvl < o.lvl ? 'off' : ''}"><div><b>${o.name}</b><small>${o.desc}</small></div>${p.lvl < o.lvl ? `<small>Level ${o.lvl}</small>` : ''}</div>`).join('')}
   <div class="row"><div><b>Nose</b><small>${PET.nose}${p.lvl >= 4 ? ' ' + PET.nose4 : ' From level 4, wardens too.'}</small></div></div><div class="row"><div><b>${my().trait}</b><small>${modText(petMods())}. Grows with each level.</small></div></div>`, closeBtn(), {
     feed(id) { const f = E.feed(G, +id); if (f) f.ups ? sfx.level() : sfx.hit('bite'); save(); refresh(); resheet(pet); jolt($('sheet').querySelector('.hero'), 'lunge'); if (f?.ups) $('sheet').querySelector('header small').textContent = `Level ${G.pet.lvl}!`; },
@@ -215,11 +223,11 @@ const purse = () => `<b style="color:var(--gold);white-space:nowrap">${G.gold} g
 function shop(said) {
   const k = FLOORS[G.floor - 1].keeper, tabs = `<div class="tabs"><button aria-pressed="${shopTab === 'buy'}" data-act="tab:buy">Buy</button><button aria-pressed="${shopTab === 'sell'}" data-act="tab:sell">Sell</button></div>`;
   const list = shopTab === 'buy' ? G.map.shop.map((o, n) => row(o.i, `<button class="mint" ${G.gold < o.p || G.bag.length >= E.BAG_MAX ? 'disabled' : ''} data-act="buy:${n}">${o.p} gold</button>`)).join('') || '<p>Sold out. You did this.</p>' : G.bag.map(i => row(i, `<button data-act="sell:${i.id}">${E.sellPrice(G, i)} gold</button>`)).join('') || '<p>You have nothing to sell.</p>';
-  sheet(k.name, `<div class="talk"><img alt="" src="${spriteURL(...folk(k))}"><p>“${said || k.line}”</p></div>${said ? '' : '<button class="pick" data-act="way"><b>How do I get out of here?</b></button>'}${tabs}${list}`, `${fightBtn}${closeBtn('Leave')}`, { way() { const t = E.askWay(G); save(); refresh(); shop(t); }, brawl: () => brawl('shop'), tab(t) { shopTab = t; shop(); }, buy(n) { if (E.buy(G, +n)) sfx.loot(); save(); refresh(); resheet(() => shop()); }, sell(id) { E.sell(G, +id); save(); refresh(); resheet(() => shop()); } }, purse());
+  sheet(k.name, `<div class="talk"><img alt="" src="${spriteURL(...folk(k))}"><p>“${said || k.line}”</p></div>${way()}${tabs}${vitals()}${list}`, `${fightBtn}${closeBtn('Leave')}`, { way() { const t = E.askWay(G); save(); refresh(); shop(t); }, brawl: () => brawl('shop'), tab(t) { shopTab = t; shop(); }, buy(n) { if (E.buy(G, +n)) sfx.loot(); save(); refresh(); resheet(() => shop()); }, sell(id) { E.sell(G, +id); save(); refresh(); resheet(() => shop()); } }, purse());
 }
 function story() {
   const g = FLOORS[G.floor - 1].guide, H = G.map.heard, face = `<img alt="" src="${spriteURL(...folk(g))}">`;
-  const show = (text, extra = '') => sheet(g.name, `<div class="talk">${face}<p>“${text}”</p></div>${extra}${g.talk.map(([q], n) => `<button class="pick ${H.includes(n) ? 'old' : ''}" data-act="ask:${n}"><b>${q}</b></button>`).join('')}<button class="pick" data-act="way"><b>How do I get out of here?</b></button>${H.length < 3 ? '<p><small>Hear their whole story for a gift.</small></p>' : ''}`, `${fightBtn}${closeBtn('Leave')}`, {
+  const show = (text, extra = '') => sheet(g.name, `<div class="talk">${face}<p>“${text}”</p></div>${extra}${g.talk.map(([q], n) => `<button class="pick ${H.includes(n) ? 'old' : ''}" data-act="ask:${n}"><b>${q}</b></button>`).join('')}${way()}${H.length < 3 ? '<p><small>Hear their whole story for a gift.</small></p>' : ''}`, `${fightBtn}${closeBtn('Leave')}`, {
     brawl: () => brawl('lore'), way() { const t = E.askWay(G); save(); refresh(); show(t); },
     ask(n) { const gift = E.listen(G, +n); save(); refresh(); if (gift) sfx.loot(); show(g.talk[n][1], gift ? `<h3>“Here. Take this with you.”</h3>${row(gift, gift.kind === 'gear' && G.bag.includes(gift) ? `<button class="mint" data-act="wear:${gift.id}">Equip</button>` : '')}` : ''); },
     wear(id) { E.equip(G, +id); save(); refresh(); $('sheet').querySelector(`[data-act="wear:${id}"]`).outerHTML = '<small>Equipped</small>'; },
@@ -236,7 +244,7 @@ const cash = v => v.toLocaleString('en-US');
 function casino(id) { const e = G.map.e.find(e => e.id === id); if (E.broke(e)) return sheet(CASINOS[G.floor].name, `<div class="talk"><img alt="" src="${spriteURL(...folk(E.who(G, e)))}"><p>“You cleaned us out. We are selling the chandelier. Please leave.”</p></div>`, `${fightBtn}${closeBtn('Leave')}`, { brawl: () => brawl('casino', id) }); (e.t === 'bj' ? cards : wheel)(e); }
 /** Broke, and still here. */
 const pity = () => { const i = E.comp(G); return i ? `<p class="note">The house feels bad for you: +1 ${i.name}.</p>` : ''; };
-const cardOf = (c, hid) => hid ? '<span class="card back"></span>' : `<span class="card ${'♥♦'.includes(suit(c)) ? 'r' : ''}"><b>${cardFace(c)}</b>${suit(c)}</span>`;
+const cardOf = (c, hid) => hid ? '<span class="pcard back"></span>' : `<span class="pcard ${'♥♦'.includes(suit(c)) ? 'r' : ''}"><b>${cardFace(c)}</b>${suit(c)}</span>`;
 let stake = 0; // the last chip used, so you can keep tapping
 function cards(e) {
   const C = CASINOS[G.floor], n = C.bj, H = e.hand, live = H?.live, chips = C.chips; if (!chips.includes(stake)) stake = chips[0];
@@ -279,6 +287,7 @@ async function roll(c, n) { // the ball ends in the winning pocket, whatever the
   await new Promise(done => { const f = now => { const t = Math.min(1, (now - t0) / T), k = 1 - (1 - t) ** 3, a = 7 * k, drop = Math.max(0, (t - .55) / .45), b = a + at - (1 - k) * 34, r = 80 - 22 * Math.min(1, drop * 1.4) + Math.abs(Math.sin(drop * 14)) * 9 * (1 - drop) * (drop > 0); if (!c.isConnected) return done(); paintWheel(c, a, [b, r], t === 1 ? n : undefined); if (Math.floor(k * 46) > tick) { tick = Math.floor(k * 46); sfx.tap(); } t < 1 ? requestAnimationFrame(f) : done(); }; requestAnimationFrame(f); });
 }
 const fightBtn = '<button class="slim" data-act="brawl">Fight</button>';
+const old = on => on ? 'old' : '', way = () => `<button class="pick ${old(G.map.way)}" data-act="way"><b>How do I get out of here?</b></button>`; // questions you have asked go grey
 /** Fighting somebody who has done nothing wrong. Always asks first. */
 function brawl(k, id) {
   id = +id; const e = G.map.e.find(e => id ? e.id === id : e.k === k), n = E.who(G, e); if (!n) return; const wiz = e.a === 'wizard';
@@ -286,7 +295,7 @@ function brawl(k, id) {
 }
 function wanderer(id) {
   const e = G.map.e.find(e => e.id === id), n = WANDERERS[e.w], face = `<img alt="" src="${spriteURL(...folk(n))}">`;
-  const show = text => sheet(n.name, `<div class="talk">${face}<p>${text.startsWith('(') ? text : `“${text}”`}</p></div><button class="pick" data-act="ask:secret"><b>Is anything hidden around here?</b></button>${G.told ? `<button class="pick ${e.told ? 'old' : ''}" data-act="ask:boss"><b>How do I beat ${FLOORS[G.floor - 1].boss[0]}?</b></button>` : '<button class="pick" data-act="way"><b>How do I get out of here?</b></button>'}<button class="pick" data-act="chat"><b>${n.ask[0]}</b></button>`, `${fightBtn}${closeBtn('Leave')}`, { ask(w) { const t = E.askNpc(G, e, w); save(); refresh(); show(t); }, way() { const t = E.askWay(G); save(); refresh(); show(t); }, chat() { show(n.ask[1]); }, brawl: () => brawl('npc', id) });
+  const show = text => sheet(n.name, `<div class="talk">${face}<p>${text.startsWith('(') ? text : `“${text}”`}</p></div><button class="pick ${old(e.hid)}" data-act="ask:secret"><b>Is anything hidden around here?</b></button>${G.told ? `<button class="pick ${e.told ? 'old' : ''}" data-act="ask:boss"><b>How do I beat ${FLOORS[G.floor - 1].boss[0]}?</b></button>` : way()}<button class="pick ${old(e.chat)}" data-act="chat"><b>${n.ask[0]}</b></button>`, `${fightBtn}${closeBtn('Leave')}`, { ask(w) { const t = E.askNpc(G, e, w); save(); refresh(); show(t); }, way() { const t = E.askWay(G); save(); refresh(); show(t); }, chat() { e.chat = 1; save(); show(n.ask[1]); }, brawl: () => brawl('npc', id) });
   show(e.thanks ? 'You! You saved my life. And my shoes. Ask me anything.' : e.sour ? 'Oh. You. I saw you leave. I won, by the way. By myself. With a spoon.' : G.s.brawls && G.lastHit ? RUMOR[id % 2].replace('{who}', G.lastHit) : n.line);
 }
 /* A strange room, or your mom on the phone: some text, some options, and a result. */
@@ -327,9 +336,9 @@ function helper(id) {
   const e = G.map.e.find(e => e.id === id), d = ALLIES[e.a], q = d.quest, face = `<div class="talk"><img alt="" src="${spriteURL(...folk(d))}"><p>`, lv = `<small>Level ${d.lvl || G.hero.lvl + 1}</small>`;
   const swap = G.ally && !['wizard'].includes(G.ally.a) ? `<p><small>${ALLIES[G.ally.a].name} will go home if somebody else joins.</small></p>` : '';
   const joined = pay => { const r = E.recruit(G, e, pay); if (!r) return; save(); refresh(); sfx.level(); sheet(`${d.name} joins you`, `${face}${d.join}</p></div>${e.a === 'wizard' ? '<p>He is level 99. This is going to be so easy.</p>' : `<p>${d.name} attacks when you do, and takes some of the hits. Nothing can heal them, so they will leave when they have had enough.</p>`}`, closeBtn('Come on, then')); };
-  const ask = (n, said = '') => { const o = q.qs[n]; if (!o) return joined(); const l = o.a.map((t, i) => [t, i]).sort((a, b) => (a[0].length * 7 + id) % 5 - (b[0].length * 7 + id) % 5 || a[1] - b[1]); sheet(d.name, `${face}${said || ''} ${o.q}</p></div>${l.map(([t, i]) => `<button class="pick" data-act="say:${n}:${i}"><b>“${t}”</b></button>`).join('')}`, closeBtn('Leave'), { say(n, i) { +i ? (sfx.miss(), ask(+n, q.qs[n].bad)) : (sfx.pet([520, 780]), ask(+n + 1)); } }, lv); };
+  const ask = (n, said = '', no = []) => { const o = q.qs[n]; if (!o) return joined(); const l = o.a.map((t, i) => [t, i]).sort((a, b) => (a[0].length * 7 + id) % 5 - (b[0].length * 7 + id) % 5 || a[1] - b[1]); sheet(d.name, `${face}${said || ''} ${o.q}</p></div>${l.map(([t, i]) => `<button class="pick ${old(no.includes(i))}" ${no.includes(i) ? 'disabled' : ''} data-act="say:${n}:${i}"><b>“${t}”</b></button>`).join('')}`, closeBtn('Leave'), { say(n, i) { +i ? (sfx.miss(), ask(+n, q.qs[n].bad, [...no, +i])) : (sfx.pet([520, 780]), ask(+n + 1)); } }, lv); };
   const st = E.favour(G, e), c = E.bribe(G);
-  sheet(d.name, `${face}${d.line}</p></div>${q.ask ? `<p>${st === 'done' ? '' : q.ask}</p>` : ''}${st === 'done' ? `<p class="note">${q.t === 'item' ? `You found it: ${q.name}` : 'You already won one!'}</p>` : st === 'pay' ? '<p>There are no games left on this floor. “Nobody wins them all. Buy me a snack and we will call it even.”</p>' : ''}${swap}`, `${fightBtn}${closeBtn('Leave')}${q.t === 'talk' ? '<button class="hot" data-act="go">Answer</button>' : st === 'done' ? `<button class="hot" data-act="go">${q.t === 'item' ? 'Hand it over' : 'Tell them'}</button>` : st === 'pay' ? `<button class="hot" ${G.gold < c ? 'disabled' : ''} data-act="pay">Buy a snack: ${c} gold</button>` : ''}`, { brawl: () => brawl('ally', id), go() { q.t === 'talk' ? ask(0) : joined(); }, pay: () => joined(true) }, lv);
+  sheet(d.name, `${face}${d.line}</p></div>${q.ask ? `<p>${st === 'done' ? '' : q.ask}</p>` : ''}${st === 'done' ? `<p class="note">${q.t === 'item' ? `You found it: ${q.name}` : q.t === 'fish' ? 'You have a fish. She knows you have a fish.' : 'You already won one!'}</p>` : st === 'pay' ? `<p>${q.t === 'fish' ? 'Nobody is fishing on this floor any more. She looks at your purse. She has heard of tuna.' : 'There are no games left on this floor. “Nobody wins them all. Buy me a snack and we will call it even.”'}</p>` : ''}${swap}`, `${fightBtn}${closeBtn('Leave')}${q.t === 'talk' ? '<button class="hot" data-act="go">Answer</button>' : st === 'done' ? `<button class="hot" data-act="go">${q.t === 'item' ? 'Hand it over' : q.t === 'fish' ? 'Give her the fish' : 'Tell them'}</button>` : st === 'pay' ? `<button class="hot" ${G.gold < c ? 'disabled' : ''} data-act="pay">${q.t === 'fish' ? 'Buy her tuna' : 'Buy a snack'}: ${c} gold</button>` : ''}`, { brawl: () => brawl('ally', id), go() { q.t === 'talk' ? ask(0) : joined(); }, pay: () => joined(true) }, lv);
 }
 const friend = () => { const a = G.ally, d = a && ALLIES[a.a]; return a ? `<h3>With you</h3><div class="row"><img alt="" src="${spriteURL(...folk(d))}"><div><b>${d.name}</b><small>Level ${a.lvl}. Cannot be healed.</small>${bar('', a.hp, a.max, a.a === 'wizard' ? 'Inevitable' : undefined)}</div></div>` : ''; };
 
@@ -337,7 +346,13 @@ const friend = () => { const a = G.ally, d = a && ALLIES[a.a]; return a ? `<h3>W
 function trouble(id) {
   const e = G.map.e.find(e => e.id === id), n = E.who(G, e), f = e.foes[0], many = e.foes.length > 1;
   sheet(`${n.name} is in trouble`, `<div class="versus"><img alt="" src="${spriteURL(...folk(n))}"><b>vs</b>${e.foes.map(f => `<img alt="" src="${spriteURL(f.spr, f.pal)}">`).join('')}</div><p>${e.foes.map(f => `${f.name} (${lvTag(f)})`).join(' and ')} ${many ? 'have' : 'has'} ${n.name} backed into a corner. ${['“A little HELP?”', '“I am FINE. I am not fine.”', '“Kid! Hey! Kid! Do you have a stick?”'][id % 3]}</p><p>${many ? 'They look' : 'It looks'} tired already.</p>`, `<button data-act="leave">Leave them</button><button class="hot" data-act="help">Help</button>`, {
-    leave() { E.leaveScrap(G, e); save(); closeSheet(); log('You back away slowly. Nobody saw. Somebody saw.'); }, help() { if (!E.assist(G, e)) return; $('sheet').hidden = true; save(); clash(); } });
+    leave() { E.leaveScrap(G, e); save(); closeSheet(); log('You back away slowly. Nobody saw. Somebody saw.'); }, help() {
+      const swap = e.swap; if (!E.assist(G, e)) return; const fight = () => { $('sheet').hidden = true; clash(); }; save(); if (swap === undefined) return fight();
+      const m = G.battle.mate.n; sfx.hit('smash'); sheet('Oh no', `<div class="versus"><img alt="" src="${spriteURL(G.battle.mate.spr, G.battle.mate.pal)}"><img alt="" src="${spriteURL(...heroPic())}"><b>vs</b><img alt="" src="${spriteURL(...folk(n))}"></div>${[
+        `<p>You close your eyes, scream, and swing as hard as you can.</p><p>You open your eyes. You have hit ${n.name}.</p><p>${m} looks at you. It gives you a tiny, grateful nod. “WHOSE SIDE ARE YOU ON?” yells ${n.name}, and comes at you both.</p>`,
+        `<p>“Hang on!” you yell, and tackle the first thing you reach. It is wearing shoes. Monsters do not wear shoes.</p><p>${m} has already climbed onto your shoulder. You are a team now. Nobody asked you.</p>`,
+        `<p>You run in. ${m} bursts into tears. “He STARTED it,” it seems to say. It has a little bandage on. You look at ${n.name}, who is holding its lunch.</p><p>Fine. FINE. You change sides.</p>`,
+        `<p>You throw your best punch at ${m}. It ducks. ${n.name} does not.</p><p>“Oh,” you say. “Oh NO,” says ${n.name}. ${m} is thrilled, and high-fives your ankle.</p>`][swap]}`, '<button class="hot" data-act="close">Well. Fight!</button>', { close: fight }); } });
 }
 function oddity(id) { const e = G.map.e.find(e => e.id === id), v = evOf(e); ponder(v.name, `<img alt="" src="${spriteURL(...evPic(v))}">`, v.text, v.opts, e); }
 const MOMPIC = [['ponytail', 'human', 'apron'], ['#4a78c0', '#2f5188', '#fff', '#e9b48c', '#8a4a2a']];
@@ -458,21 +473,21 @@ function move(dx, dy) {
 }
 let still = 0;
 function clash() { // a fight has begun
-  $('toasts').replaceChildren(); menu = 'main'; target = 0; const b = G.battle, f = FLOORS[G.floor - 1]; log(b.tier === 'boss' ? `${b.foes[0].name}: “${f.boss[5]}”` : b.ambush ? `Ambush! ${b.foes[0].name} gets the first hit.` : b.tier === 'npc' ? `${b.foes[0].name} rolls up both sleeves.` : `You face ${b.foes.map(f => f.name).join(', ')}.`); sfx.voice(b.foes[0].spr, b.tier); tune(); meet(b.foes); refresh(); setTimeout(opener, 900);
+  $('toasts').replaceChildren(); menu = 'main'; target = 0; const b = G.battle, f = FLOORS[G.floor - 1]; log(b.tier === 'boss' ? `${b.foes[0].name}: “${f.boss[5]}”` : b.ambush ? `Ambush! ${b.foes[0].name} gets the first hit.` : b.tier === 'npc' ? `${b.foes[0].name} rolls up both sleeves.` : b.show === 1 ? 'Six of them. From MUCH further down. They all turn around.' : b.show === 2 ? `One ${b.foes[0].name} is standing in the way. It is level 1.` : `You face ${b.foes.map(f => f.name).join(', ')}.`); sfx.voice(b.foes[0].spr, b.tier); tune(); meet(b.foes); refresh(); setTimeout(opener, 900);
 }
 /* ---------- close-ups ---------- */
 let pics = true; // off in tests, unless they ask
 /** Maybe show the detailed picture of k. The first one always comes, then only now and then, and new ones before old ones. Resolves when it is put away. */
-async function glimpse(k, kept = false, odds = .4) {
+async function glimpse(k, odds = .4) {
   const C = meta.close; if (!k || !pics) return; if (C.wait > 0) { C.wait--; store.set('s9.meta', meta); return; }
-  if (C.seen.length && Math.random() > (C.seen.includes(k) ? odds * .3 : odds)) return; await closeup(k, kept);
+  if (C.seen.length && Math.random() > (C.seen.includes(k) ? odds * .3 : odds)) return; await closeup(k, true);
 }
-async function closeup(k, kept = false) {
+/** Only the picture. An item gets its name as well. Tap to go back. */
+async function closeup(k, named = false) {
   const c = CLOSE[k], im = new Image(); im.src = `img/close/${k}.jpg`; try { await Promise.race([im.decode(), sleep(1500).then(() => { throw 0; })]); } catch { return; } // no picture, no joke
   meta.close.wait = 2; if (!meta.close.seen.includes(k)) meta.close.seen.push(k); store.set('s9.meta', meta); im.alt = c.name; im.style.objectPosition = `50% ${c.at ?? 40}%`; letGo(); walking++; $('close')?.remove();
-  const d = document.createElement('div'), say = Array.isArray(c.say) ? c.say[+kept] : c.say; d.id = 'close'; if (calm) d.className = 'still'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', c.name); d.append(im);
-  d.insertAdjacentHTML('beforeend', `<div class="plaque"><h2>${c.name}</h2><p>${say}</p><div class="chat" aria-label="Viewer chat">${c.chat.map(([n, t], i) => `<p style="animation-delay:${1.6 + i * .9}s"><b style="color:${['#7fe0c3', '#ffd166', '#ff9ad0'][i]}">${n}</b> ${t}</p>`).join('')}</div><button class="hot" autofocus>Anyway</button></div>`);
-  document.body.append(d); sfx.hit(c.who && !c.item ? 'violin' : 'choir'); const b = d.querySelector('button'); b.focus({ preventScroll: true }); await new Promise(done => { b.onclick = done; }); d.remove(); sfx.tap();
+  const d = document.createElement('button'); d.id = 'close'; if (calm) d.className = 'still'; d.append(im); if (named && c.item) d.insertAdjacentHTML('beforeend', `<b>${c.name}</b>`);
+  document.body.append(d); sfx.hit(c.who && !c.item ? 'violin' : 'choir'); d.focus({ preventScroll: true }); await sleep(450); await new Promise(done => { d.onclick = done; }); d.remove(); sfx.tap();
 }
 
 /* ---------- the scare ---------- */
@@ -577,6 +592,7 @@ function near() {
   if (h !== nearHTML) { $('near').innerHTML = nearHTML = h; $('near').scrollLeft = 0; }
 }
 addEventListener('keydown', e => {
+  if (busy && (e.key === 'Enter' || e.key === ' ')) { skip = true; e.preventDefault(); return; }
   if (e.target.tagName === 'TEXTAREA') return; const d = { ArrowUp: 0, w: 0, ArrowRight: 1, d: 1, ArrowDown: 2, s: 2, ArrowLeft: 3, a: 3 }[e.key];
   if (e.key === 'Enter' && tale && $('sheet').hidden && e.target.tagName !== 'BUTTON') main.next();
   if (d !== undefined && G && $('sheet').hidden) { e.preventDefault(); move(...E.DIRS[d]); } if (e.key === 'Escape' && !$('sheet').hidden && $('sheet').querySelector('[data-act=close]')) acts.close();
@@ -604,8 +620,8 @@ function decor(x, y, n, g, R, now) { // one floor tile
     for (const s of [-1, 1]) if (!o(s, 0) && !o(0, -1)) for (let i = 0; i < 5; i++) { const w = .5 - i * .1; R(s < 0 ? x : x + 1 - w, y + i * .1, w, .025, '#ffffff' + a(.3)); R(s < 0 ? x + i * .1 : x + .97 - i * .1, y, .025, w, '#ffffff' + a(.22)); }
   } else if (g < -.02) R(x, y, 1, 1, `rgba(255,178,84,${(-.13 * g).toFixed(3)})`);
 }
-function trim(x, y, n, g, R, now) { // the wall above a floor tile
-  if (g > .3) { R(x, y + .42, 1, .58, `rgba(20,4,34,${(.4 * g).toFixed(3)})`); if (EYES(x, n)) { const t = (now * .35 + n * .137) % 1; if (t > .3 && t < .93 && !(t > .6 && t < .62)) { const l = Math.sin(now * .8 + n) * .05; for (const i of [0, .22]) { R(x + .33 + i + l, y + .6, .1, .09, '#ffcf4a'); R(x + .36 + i + l * 1.5, y + .61, .04, .07, '#1a0410'); } } } else if (n % 4 === 1) for (let i = 0; i < 3; i++) R(x + .3 + i * .17, y + .46, .05, .3 + (n + i * 3) % 4 * .06, '#3a0a16aa'); }
+function trim(x, y, n, g, R, now, full) { // the wall above a floor tile
+  if (g > .3) { R(x, y + .42, 1, .58, `rgba(20,4,34,${(.4 * g).toFixed(3)})`); if (full) return; if (EYES(x, n)) { const t = (now * .35 + n * .137) % 1; if (t > .3 && t < .93 && !(t > .6 && t < .62)) { const l = Math.sin(now * .8 + n) * .05; for (const i of [0, .22]) { R(x + .33 + i + l, y + .6, .1, .09, '#ffcf4a'); R(x + .36 + i + l * 1.5, y + .61, .04, .07, '#1a0410'); } } } else if (n % 4 === 1) for (let i = 0; i < 3; i++) R(x + .3 + i * .17, y + .46, .05, .3 + (n + i * 3) % 4 * .06, '#3a0a16aa'); }
   else if (g < -.3 && LAMP(x, n)) { R(x + .42, y + .5, .16, .04, '#5a3522'); R(x + .4, y + .54, .2, .24, '#ffd98a'); R(x + .46, y + .58, .08, .14, '#fff8dc'); R(x + .38, y + .78, .24, .05, '#5a3522'); }
 }
 function draw() {
@@ -614,16 +630,14 @@ function draw() {
   cam = cam || { x: M.x, y: M.y }; ease(cam, M.x, M.y); cx.imageSmoothingEnabled = false; cx.fillStyle = '#241726'; cx.fillRect(0, 0, cv.width, cv.height);
   const ox = cv.width / 2 - (cam.x + .5) * T, oy = cv.height / 2 - (cam.y + .5) * T, R = (x, y, w, h, c) => { cx.fillStyle = c; cx.fillRect(Math.floor(ox + x * T), Math.floor(oy + y * T), Math.ceil(w * T) + 1, Math.ceil(h * T) + 1); };
   const S = M.safe, x0 = Math.max(0, Math.floor(-ox / T)), y0 = Math.max(0, Math.floor(-oy / T)), x1 = Math.min(W - 1, Math.ceil((cv.width - ox) / T)), y1 = Math.min(H - 1, Math.ceil((cv.height - oy) / T));
+  const stood = new Set(M.e.filter(e => !['mob', 'warden', 'boss'].includes(e.k)).map(e => e.y * W + e.x));
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     if (!M.seen[y * W + x]) continue; const n = noise(x, y);
     if (E.at(G, x, y)) {
       const safe = x >= S.x && y >= S.y && x < S.x + S.w && y < S.y + S.h;
       R(x, y, 1, 1, safe ? ((x + y) % 2 ? '#e9b872' : '#deaa62') : (x + y) % 2 ? f.tile : f.alt);
-      if (n < 14) { R(x + .2 + n / 40, y + .3, .14, .07, '#0002'); R(x + .3 + n / 40, y + .37, .07, .18, '#0002'); }
-      if (f.speck && !safe && n > 60) R(x + (n % 7) / 8, y + (n % 5) / 6, .07, .07, f.speck);
-      const k = E.roomAt(G, x, y), g = k < 0 ? 0 : gloom[k]; if (k >= 0 && k === M.den) { R(x, y, 1, 1, (x + y) % 2 ? '#7a1f3d' : '#691734'); R(x + .42, y + .3, .16, .4, '#ffd16655'); R(x + .3, y + .42, .4, .16, '#ffd16655'); } else if (g < -.3 && !safe) { const q = M.rooms[k]; if (Math.abs(x - q.cx) < 2 && Math.abs(y - q.cy) < 2) { const e = Math.abs(x - q.cx) === 1 || Math.abs(y - q.cy) === 1; R(x, y, 1, 1, e ? '#b0483f' : '#d9705a'); if (e) R(x + .4, y + .4, .2, .2, '#ffd98a'); } } decor(x, y, n, g, R, now);
-      if (!E.at(G, x, y - 1)) R(x, y, 1, .16, '#0003');
-    } else { R(x, y, 1, 1, f.wall); if (y < H - 1 && E.at(G, x, y + 1)) { R(x, y + .42, 1, .58, f.face); R(x, y + .38, 1, .06, '#fff3'); if (n % 3 === 0) R(x + .5, y + .5, .05, .42, '#0003'); const k = E.roomAt(G, x, y + 1); if (k >= 0 && k === M.den) { for (let i = 0; i < 4; i++) R(x + .08 + i * .25, y + .5, .1, .1, (i + x + Math.floor(now * 3)) % 2 ? '#ffd166' : '#ff5a4d'); if (x === M.rooms[k].cx) marquee = [x + .5, y + .3]; } else if (k >= 0) { trim(x, y, n, gloom[k], R, now); if (gloom[k] < -.3 && LAMP(x, n) && E.visible(G, x, y + 1)) lamps.push([x + .5, y + .7, -gloom[k], n]); } } else if (n < 20) R(x + .25, y + .3, .3, .06, '#0002'); }
+      const k = E.roomAt(G, x, y), g = k < 0 ? 0 : gloom[k]; if (k >= 0 && k === M.den) { R(x, y, 1, 1, (x + y) % 2 ? '#7a1f3d' : '#691734'); R(x + .42, y + .3, .16, .4, '#ffd16655'); R(x + .3, y + .42, .4, .16, '#ffd16655'); } else if (g < -.3 && !safe) { const q = M.rooms[k]; if (Math.abs(x - q.cx) < 2 && Math.abs(y - q.cy) < 2) { const e = Math.abs(x - q.cx) === 1 || Math.abs(y - q.cy) === 1; R(x, y, 1, 1, e ? '#b0483f' : '#d9705a'); if (e) R(x + .4, y + .4, .2, .2, '#ffd98a'); if (y === Math.ceil(q.cy) + 1 || y === Math.floor(q.cy) + 1) for (let i = 0; i < 5; i++) R(x + .06 + i * .2, y + .94, .08, .1, '#f0c890'); } } { const open = (a, b) => E.at(G, x + a, y + b); ground(R, G.floor, x, y, open, safe || k === M.den || k < 0 || g < -.3 || stood.has(y * W + x), now); } decor(x, y, n, g, R, now);
+    } else { R(x, y, 1, 1, f.wall); wallTop(R, G.floor, x, y, (a, b) => E.at(G, x + a, y + b)); if (y < H - 1 && E.at(G, x, y + 1)) { R(x, y + .42, 1, .58, f.face); R(x, y + .38, 1, .06, '#fff3'); const k = E.roomAt(G, x, y + 1), lit = k >= 0 && gloom[k] < -.3 && LAMP(x, n), bare = lit || k === M.den || stood.has(y * W + x) || (M.secret && !M.secret.open && Math.abs(M.secret.x - x) < 2 && M.secret.y === y), full = wallFace(R, G.floor, x, y, bare); if (k >= 0 && k === M.den) { for (let i = 0; i < 4; i++) R(x + .08 + i * .25, y + .5, .1, .1, (i + x + Math.floor(now * 3)) % 2 ? '#ffd166' : '#ff5a4d'); if (x === M.rooms[k].cx) marquee = [x + .5, y + .3]; } else if (k >= 0) { trim(x, y, n, gloom[k], R, now, full); if (gloom[k] < -.3 && LAMP(x, n) && E.visible(G, x, y + 1)) lamps.push([x + .5, y + .7, -gloom[k], n]); } } }
     if (!E.visible(G, x, y)) R(x, y, 1, 1, '#24172688');
   }
   if (lamps.length) { cx.globalCompositeOperation = 'lighter'; for (const [x, y, a, n] of lamps) { const p = ox + x * T, q = oy + y * T, r = T * (1.9 + Math.sin(now * 5 + n) * .1), g = cx.createRadialGradient(p, q, 0, p, q, r); g.addColorStop(0, `rgba(255,170,70,${.3 * a})`); g.addColorStop(1, 'rgba(255,170,70,0)'); cx.fillStyle = g; cx.fillRect(p - r, q - r, r * 2, r * 2); } cx.globalCompositeOperation = 'source-over'; }
@@ -638,11 +652,20 @@ function draw() {
     const vis = E.visible(G, e.x, e.y); if (!vis && !(fixed[e.k] && M.seen[e.y * W + e.x])) { ghosts.delete(e.id); continue; }
     let g = ghosts.get(e.id); if (!g) ghosts.set(e.id, g = { x: e.x, y: e.y }); ease(g, e.x, e.y);
     if (e.k === 'scrap') { const m = e.foes[0], b = calm ? 0 : Math.sin(now * 7 + e.id) * .09, hit = Math.sin(now * 7 + e.id) > .6; pic(sprite(...folk(WANDERERS[e.w])), g.x - .36 + b, g.y, 1, .04); pic(sprite(m.spr, m.pal), g.x + .38 - b, g.y, .98); if (hit) label('✶', g.x + .5, g.y + .3, '#fff'); label('Help!', g.x + .1, g.y - .12, '#ff8a7a'); continue; }
+    if (e.k === 'game' && e.g === 'fish') { // the hole he is fishing in
+      for (const [q, k] of [[.86, '#0004'], [.8, '#8a7f74'], [.72, '#1f5f86'], [.6, '#2f86b4']]) { cx.fillStyle = k; cx.beginPath(); cx.ellipse(ox + (g.x + .5) * T, oy + (g.y + .92) * T, T * q, T * q * .42, 0, 0, 7); cx.fill(); }
+      for (let i = 0; i < 2; i++) { const p = (now * .4 + i / 2) % 1; cx.strokeStyle = `rgba(220,245,255,${(.8 * (1 - p)).toFixed(2)})`; cx.lineWidth = T * .035; cx.beginPath(); cx.ellipse(ox + (g.x + .72) * T, oy + (g.y + 1.02) * T, T * .3 * p, T * .11 * p, 0, 0, 7); cx.stroke(); }
+    }
+    if (E.inWall(e) && !E.at(G, e.x, e.y)) { // hung on the wall, facing you
+      const s = e.g === 'lights' || e.ev === 'mirror' ? .95 : 1.3, im = sprite(...look(e)); if (s > 1) R(g.x + .5 - s * .4, g.y + 1.06 - s * .92, s * .8, s * .92, '#1b1014'); cx.drawImage(im, Math.round(ox + (g.x + .5 - s / 2) * T), Math.round(oy + (g.y + 1.05 - s) * T), Math.round(s * T), Math.round(s * T)); if (s > 1) R(g.x + .15, g.y + 1.02, .7, .07, '#0005');
+      label(e.k === 'game' ? 'Play' : '?', g.x + .5, g.y - .24, e.k === 'game' ? '#7fe0c3' : '#e58bff'); continue;
+    }
+    if (e.show === 1) { e.foes.forEach((f, i) => pic(sprite(f.spr, f.pal), g.x + (i % 3 - 1) * .95, g.y - .55 + (i > 2) * .8, 1.05)); label(`Lv ${Math.max(...e.foes.map(f => f.lvl))}`, g.x + .5, g.y + 1.5, '#ff8a7a'); label('6', g.x + 2, g.y - .5, '#ff5a4e'); continue; }
     if (fixed[e.k]) { if (e.k === 'bed' && !M.bed) cx.globalAlpha = .45; pic(sprite(...look(e)), g.x, g.y, 1.05, .04); cx.globalAlpha = 1; if (e.k === 'event') label('?', g.x + .5, g.y - .1, '#e58bff'); if (e.k === 'game') label('Play', g.x + .5, g.y - .1, '#7fe0c3'); if (e.k === 'casino') label(e.t === 'bj' ? '21' : 'Spin', g.x + .5, g.y - .1, '#ffd166'); if (e.k === 'smith') label('Legendary', g.x + .5, g.y - .1, '#ffd166'); if (e.k === 'ally') label('!', g.x + .5, g.y - .1, '#ffd166'); if ((e.k === 'lore' && M.heard.length < 3) || (e.k === 'npc' && !e.told)) label('…', g.x + .9, g.y - .02, '#ffd166'); continue; }
     const m = e.foes[0], s = e.k === 'boss' ? 1.9 : e.k === 'warden' ? 1.45 : 1.05; pic(sprite(m.spr, m.pal), g.x, g.y, s);
     label(`Lv ${m.lvl}`, g.x + .5, g.y + 1.12, m.lvl >= G.hero.lvl + 3 ? '#ff8a7a' : m.lvl <= G.hero.lvl - 2 ? '#9fe8b8' : '#fff'); if (e.foes.length > 1) label(String(e.foes.length), g.x + .9, g.y + .1, '#ff5a4e'); if (e.nap) label('z', g.x + .85, g.y - .1, '#fff'); if (e.k === 'boss' && G.told && E.wardensLeft(G)) label(`${E.wardensLeft(G)} wardens left`, g.x + .5, g.y - 1.15, '#ffd166');
   }
-  function label(t, x, y, c) { cx.font = `700 ${Math.round(T * .36)}px "Pixelify Sans",monospace`; cx.textAlign = 'center'; cx.lineWidth = T * .1; cx.strokeStyle = '#1b1420'; cx.strokeText(t, ox + x * T, oy + y * T); cx.fillStyle = c; cx.fillText(t, ox + x * T, oy + y * T); }
+  function label(t, x, y, c) { cx.font = `700 ${Math.round(T * .37)}px "Atkinson Hyperlegible",system-ui,sans-serif`; cx.lineJoin = 'round'; cx.textAlign = 'center'; cx.lineWidth = T * .1; cx.strokeStyle = '#1b1420'; cx.strokeText(t, ox + x * T, oy + y * T); cx.fillStyle = c; cx.fillText(t, ox + x * T, oy + y * T); }
   if (marquee) label('CASINO', marquee[0], marquee[1], '#ffd166');
   if (!drawn) me();
   if (dread > .02) { // the dark leans in, and something drifts through it
@@ -684,16 +707,16 @@ main.skills = () => {
     const s = E.skill(G, k), n = G.hero.sk[k] || 0, next = SKILL_USES[s.lvl], from = SKILL_USES[s.lvl - 1];
     return `<b>${s.name}</b><small>${s.mp} juice. ${SKILLS[k].desc}</small>${bar('xp', next ? n - from : 1, next ? next - from : 1, next ? `Level ${s.lvl}: ${next - n} more use${next - n > 1 ? 's' : ''} to level ${s.lvl + 1}` : 'Level 5: mastered')}`;
   };
-  sheet('Skills', `${fight ? '' : tabs('skills')}<p style="margin-bottom:12px">${fight ? '' : 'The first two get their own buttons in a fight. '}Skills level up as you use them: 10% stronger each level, cheaper at 3 and 5, and ailments last longer from 4.</p>${G.hero.skills.map((k, n) => fight ? `<button class="pick" ${G.hero.mp < E.skill(G, k).mp ? 'disabled' : ''} data-act="cast:${k}">${line(k)}</button>` : `<div class="pick card">${line(k)}${n > 1 ? `<button data-act="pin:${k}">Move to first</button>` : ''}</div>`).join('')}`, closeBtn(fight ? 'Back' : 'Close'), { pin(k) { E.pin(G, k); save(); resheet(main.skills); }, cast(id) { $('sheet').hidden = true; battleAct({ t: 'skill', id, target }); } }, `<small>${G.hero.mp} juice</small>`);
+  sheet('Skills', `${fight ? '' : tabs('skills')}<p style="margin-bottom:12px">${fight ? '' : 'The first two get their own buttons in a fight. '}Skills level up as you use them: 10% stronger each level, cheaper at 3 and 5, and ailments last longer from 4.</p>${G.hero.skills.map((k, n) => fight ? `<button class="pick" ${G.hero.mp < E.skill(G, k).mp ? 'disabled' : ''} data-act="cast:${k}">${line(k)}</button>` : `<div class="pick skill">${line(k)}${n > 1 ? `<button data-act="pin:${k}">Move to first</button>` : ''}</div>`).join('')}`, closeBtn(fight ? 'Back' : 'Close'), { pin(k) { E.pin(G, k); save(); resheet(main.skills); }, cast(id) { $('sheet').hidden = true; battleAct({ t: 'skill', id, target }); } }, `<small>${G.hero.mp} juice</small>`);
 };
 main.cast = id => battleAct({ t: 'skill', id, target });
-main.talk = () => { const f = G.battle.foes[target], m = meta.react[f.name] || {}; sheet(`Talk to ${esc(f.name)}`, `${E.talkOptions(G, f).map(o => `<button class="pick ${o.boss ? 'odd' : ''}" data-act="say:${o.id}"><b>${o.q}</b>${m['talk:' + o.id] ? `<small>You know this one: ${KIND[m['talk:' + o.id]]}.</small>` : ''}</button>`).join('')}<p><small>The right words cost a monster its turn, or make a friend. The wrong ones make it angry.</small></p>`, closeBtn('Back'), { say(...id) { $('sheet').hidden = true; battleAct({ t: 'talk', id: id.join(':'), target }); } }); };
+main.talk = () => { const f = G.battle.foes[target], m = meta.react[f.name] || {}; sheet(`Talk to ${esc(f.name)}`, `${E.talkOptions(G, f).map(o => `<button class="pick ${o.boss ? 'odd' : ''} ${old(f.asked?.includes(o.id))}" data-act="say:${o.id}"><b>${o.q}</b>${m['talk:' + o.id] ? `<small>You know this one: ${KIND[m['talk:' + o.id]]}.</small>` : ''}</button>`).join('')}<p><small>The right words cost a monster its turn, or make a friend. The wrong ones make it angry.</small></p>`, closeBtn('Back'), { say(...id) { $('sheet').hidden = true; battleAct({ t: 'talk', id: id.join(':'), target }); } }); };
 main.orders = () => sheet(my().name, `<p style="margin-bottom:12px">${E.petReady(G) ? 'Orders are free. You still get your turn.' : `The pet meter is at ${G.pet.charge} of ${PET.charge}. It fills by one each turn, or two if you guard.`}</p>${Object.entries(my().orders).map(([k, o]) => { const no = G.pet.lvl < o.lvl, spent = o.fx.fetch && G.battle.fetched; return `<button class="pick" ${no || spent || !E.petReady(G) ? 'disabled' : ''} data-act="cast:${k}"><b>${o.name}</b><small>${no ? `Unlocks at level ${o.lvl}. ` : spent ? 'Already used this fight. ' : ''}${o.desc}</small></button>`; }).join('')}`, closeBtn('Back'), { cast(k) { $('sheet').hidden = true; battleAct({ t: 'pet', id: k, target }); } }, `<small>Level ${G.pet.lvl}</small>`);
 main.items = () => {
   const f = G.battle.foes[target], seen = {}, m = meta.react[f.name] || {}, tricks = (SECRETS[f.name] || []).filter(s => (meta.tricks[f.name] || []).includes(s.id));
   const all = G.bag.filter(i => i.kind !== 'gear' && (seen[i.key] = (seen[i.key] || 0) + 1) === 1).sort((a, b) => (b.kind === 'odd') - (a.kind === 'odd')), spare = G.bag.filter(i => i.kind === 'gear' && !E.isUpgrade(G, i)).sort((a, b) => E.power(a) - E.power(b)).slice(0, 4);
   const hint = k => tricks.some(s => s.item === k) ? '<small class="up">You know what this does to it.</small>' : m[k] ? `<small class="up">You know this one: ${KIND[m[k]]}.</small>` : '', give = i => `<button class="odd" data-act="give:${i.id}">Try it</button>`;
-  sheet('Items', `<p style="margin-bottom:8px"><b>Use</b> it yourself, or <b>try it</b> on ${esc(f.name)} and see what happens. If nothing does, you keep it.</p>${all.map(i => `<div class="row"><img alt="" src="${icon(i)}"><div>${rar(i)}${seen[i.key] > 1 ? `<span class="qty">×${seen[i.key]}</span>` : ''}${describe(i)}${hint(i.key)}</div><div class="two">${i.kind === 'use' && i.key !== 'manual' && !(i.key === 'smoke' && !E.canFlee(G)) ? `<button class="mint" data-act="use:${i.id}">Use</button>` : ''}${give(i)}</div></div>`).join('') || '<p>Your pockets are empty.</p>'}${spare.length ? `<h3>Throw spare gear</h3>${spare.map(i => `<div class="row"><img alt="" src="${icon(i)}"><div>${rar(i)}<small>Hurts, once. You will not get it back.</small>${hint('gear')}</div><button class="odd" data-act="give:${i.id}">Throw</button></div>`).join('')}` : ''}`, closeBtn('Back'), { use(id) { $('sheet').hidden = true; battleAct({ t: 'item', id: +id, target }); }, give(id) { $('sheet').hidden = true; battleAct({ t: 'give', id: +id, target }); } });
+  sheet('Items', `<div class="stuck">${vitals()}</div><p style="margin-bottom:8px"><b>Use</b> it yourself, or <b>try it</b> on ${esc(f.name)} and see what happens. If nothing does, you keep it.</p>${all.map(i => `<div class="row"><img alt="" src="${icon(i)}"><div>${rar(i)}${seen[i.key] > 1 ? `<span class="qty">×${seen[i.key]}</span>` : ''}${describe(i)}${gains(i)}${hint(i.key)}</div><div class="two">${i.kind === 'use' && i.key !== 'manual' && !(i.key === 'smoke' && !E.canFlee(G)) ? `<button class="mint" data-act="use:${i.id}">Use</button>` : ''}${give(i)}</div></div>`).join('') || '<p>Your pockets are empty.</p>'}${spare.length ? `<h3>Throw spare gear</h3>${spare.map(i => `<div class="row"><img alt="" src="${icon(i)}"><div>${rar(i)}<small>Hurts, once. You will not get it back.</small>${hint('gear')}</div><button class="odd" data-act="give:${i.id}">Throw</button></div>`).join('')}` : ''}`, closeBtn('Back'), { use(id) { $('sheet').hidden = true; battleAct({ t: 'item', id: +id, target }); }, give(id) { $('sheet').hidden = true; battleAct({ t: 'give', id: +id, target }); } });
 };
 
 const INTENT = { attack: 'Attack', slam: 'Huge hit', charge: 'Winding up', guard: 'Cover', heal: 'Regrow', poison: 'Poison', burn: 'Burn', stun: 'Stun', weak: 'Weaken', steal: 'Steal', drain: 'Drain', multi: 'Triple hit', lost: 'Confused' };
@@ -703,7 +726,7 @@ function farewell() { const b = G.battle.bye; adieu = { s: b.s, f: G.battle.foes
 const TEARS = '<i class="tear"></i><i class="tear b"></i>';
 function drawAdieu() { // built once, then only the pose changes, so every move is slow and smooth
   const f = adieu.f, art = spriteURL(f.spr, f.pal), kid = `<span class="kid"><img alt="" src="${art}">${TEARS}</span>`, big = f.tier === 'boss' ? 'huge' : '';
-  $('battle').hidden = false; $('battle').innerHTML = `<div class="adieu"><div class="lit"></div><div class="dying ${big}"><img class="soul" alt="" src="${art}"><span class="body"><img alt="${esc(f.name)}" src="${art}">${TEARS}</span></div>${FAREWELLS[adieu.s].k === 'babies' ? `<div class="kids ${adieu.s === 'party' ? 'hats' : ''}">${kid.repeat(f.tier === 'boss' ? 7 : 3)}</div>` : ''}<div class="party"><img alt="" src="${spriteURL(...heroPic())}"><img alt="" src="${petURL()}"></div></div>`; void $('battle').offsetWidth;
+  $('battle').hidden = false; $('battle').style.backgroundImage = `url(${backdrop(FLOORS[G.floor - 1], G.floor)})`; $('battle').innerHTML = `<div class="adieu"><div class="lit"></div><div class="dying ${big}"><img class="soul" alt="" src="${art}"><span class="body"><img alt="${esc(f.name)}" src="${art}">${TEARS}</span></div>${FAREWELLS[adieu.s].k === 'babies' ? `<div class="kids ${adieu.s === 'party' ? 'hats' : ''}">${kid.repeat(f.tier === 'boss' ? 7 : 3)}</div>` : ''}<div class="party"><img alt="" src="${spriteURL(...heroPic())}"><img alt="" src="${petURL()}"></div></div>`; void $('battle').offsetWidth;
 }
 function mourn() {
   const s = FAREWELLS[adieu.s], [pose, text] = s.beats[adieu.i], el = $('battle').firstElementChild, kids = s.beats.findIndex(b => b[0] === 'kids'); if (kids >= 0 && adieu.i >= kids) el.classList.add('brood');
@@ -716,14 +739,17 @@ Object.assign(main, {
 });
 function drawBattle(v) {
   if (adieu) return $('battle').querySelector('.adieu') ? undefined : drawAdieu();
-  const B = v?.B || G.battle; if (!B) return; $('battle').hidden = false;
+  const B = v?.B || G.battle; if (!B) return; $('battle').hidden = false; $('battle').style.backgroundImage = `url(${backdrop(FLOORS[G.floor - 1], G.floor)})`;
   if (!(B.foes[target]?.hp > 0)) target = Math.max(0, B.foes.findIndex(f => f.hp > 0));
-  $('battle').innerHTML = `<div class="foes">${B.foes.map((f, i) => { const dmg = E.forecast(G, f); return `<button class="foe ${f.tier} ${i === target && B.foes.length > 1 ? 'sel' : ''} ${f.hp <= 0 ? 'dead' : ''}" data-act="foe:${i}" aria-label="Target ${esc(f.name)}"><span class="tag ${['charge', 'slam'].includes(f.intent) ? 'warn' : ''}">${INTENT[f.intent]}${dmg ? ` ${dmg}` : ''}</span><img alt="" src="${spriteURL(f.spr, f.pal)}"><span class="st">${stText(f.st)}</span><span class="nm">${lvTag(f)} ${esc(f.name)}</span>${bar('', f.hp, f.max)}</button>`; }).join('')}</div><div class="party"><img alt="" src="${spriteURL(...heroPic())}"><img alt="" src="${petURL()}">${G.ally ? `<div class="pal"><img alt="" src="${spriteURL(...folk(ALLIES[G.ally.a]))}">${G.ally.a === 'wizard' ? '<span class="bar"><span>Lv 99</span></span>' : bar('', G.ally.hp, G.ally.max)}</div>` : ''}${B.pal !== undefined ? `<div class="pal bud"><img alt="" src="${spriteURL(...folk(WANDERERS[B.pal]))}"></div>` : ''}${stText(B.st) ? `<p>${stText(B.st)}</p>` : ''}<button data-act="about">About</button></div>`;
+  $('battle').innerHTML = `<div class="foes ${B.foes.length > 3 ? 'many' : ''}">${B.foes.map((f, i) => { const dmg = E.forecast(G, f); return `<button class="foe ${f.tier} ${i === target && B.foes.length > 1 ? 'sel' : ''} ${f.hp <= 0 ? 'dead' : ''}" data-act="foe:${i}" aria-label="Target ${esc(f.name)}"><span class="tag ${['charge', 'slam'].includes(f.intent) ? 'warn' : ''}">${INTENT[f.intent]}${dmg ? ` ${dmg}` : ''}</span><img alt="" src="${spriteURL(f.spr, f.pal)}"><span class="st">${stText(f.st)}</span><span class="nm">${lvTag(f)} ${esc(f.name)}</span>${bar('', f.hp, f.max)}</button>`; }).join('')}</div><div class="party"><img alt="" src="${spriteURL(...heroPic())}"><img alt="" src="${petURL()}">${G.ally ? `<div class="pal"><img alt="" src="${spriteURL(...folk(ALLIES[G.ally.a]))}">${G.ally.a === 'wizard' ? '<span class="bar"><span>Lv 99</span></span>' : bar('', G.ally.hp, G.ally.max)}</div>` : ''}${B.pal !== undefined ? `<div class="pal bud"><img alt="" src="${B.mate ? spriteURL(B.mate.spr, B.mate.pal) : spriteURL(...folk(WANDERERS[B.pal]))}"></div>` : ''}${stText(B.st) ? `<p>${stText(B.st)}</p>` : ''}<button data-act="about">About</button></div>`;
 }
 for (const k of ['battle', 'controls', 'log']) $(k).addEventListener('pointerdown', () => { if (busy) skip = true; });
 function pop(el, text, cls = '') { if (!el) return; const r = el.getBoundingClientRect(), s = $('stage').getBoundingClientRect(), p = document.createElement('span'); p.className = 'pop ' + cls; p.textContent = text; p.style.left = r.left - s.left + r.width / 2 - 18 + Math.random() * 16 + 'px'; p.style.top = r.top - s.top + r.height * .25 + 'px'; $('stage').append(p); setTimeout(() => p.remove(), 850); }
 const jolt = (el, c) => { if (!el) return; const all = ['shake', 'lunge', 'strike']; el.classList.remove(...all); void el.offsetWidth; el.classList.add(c); el.onanimationend = () => el.classList.remove(...all); };
 
+/** Lines like these are somebody saying or doing something, so they stay until you tap. Plain hits go by on their own. */
+const STORY = ['owed', 'cry', 'wipe', 'slip', 'bye', 'said', 'react', 'hush', 'trick', 'shrug'];
+async function tapped() { await sleep(160); skip = false; $('log').classList.add('wait'); while (!skip && $('log').classList.contains('wait')) await sleep(40); $('log').classList.remove('wait'); skip = false; sfx.tap(); }
 async function battleAct(a) {
   if (busy || !G?.battle) return; const B = G.battle, chum = G.ally && { ...G.ally }, r = E.act(G, a);
   if (r.err) return log(r.err);
@@ -732,14 +758,15 @@ async function battleAct(a) {
   const show = (name, to, from, o) => { if (!to) return; sfx.hit(name); if (!calm) FX.play(name, spot(to), from ? spot(from) : undefined, o); };
   let mine = FX.ATTACK_FX[G.hero.cls] || 'slash', pets = FX.PET_FX[G.pet.kind].bite, own = false; // the look of the current action, and whether it was already shown on ourselves
   for (const e of r.ev) {
-    if (e.end) continue; const read = (e.m || '').length > 64; if (read) skip = false; log(e.m); if (e.hp !== undefined) hud(e);
+    if (e.end) continue; const read = (e.m || '').length > 64 || STORY.some(k => e[k] !== undefined); log(e.m); if (e.hp !== undefined) hud(e);
+    if (e.owed === undefined) $('battle').querySelector('.owed')?.remove();
     const els = $('battle').querySelectorAll('.foe'), [me, pal] = $('battle').querySelectorAll('.party img'), mate = $('battle').querySelector('.pal:not(.bud) img'), bud = $('battle').querySelector('.bud img');
     if (chum && e.ally !== undefined && mate) { const b = $('battle').querySelector('.pal .bar'); if (chum.a !== 'wizard') { b.firstChild.style.width = 100 * e.ally / chum.max + '%'; b.lastChild.textContent = `${e.ally}/${chum.max}`; } }
     e.foes?.forEach((hp, i) => { const b = els[i]?.querySelector('.bar'); if (b) { b.firstChild.style.width = 100 * hp / B.foes[i].max + '%'; b.lastChild.textContent = `${hp}/${B.foes[i].max}`; } });
     const im = els[e.at]?.querySelector('img'), foe = els[e.from]?.querySelector('img'), aim = () => [...els].filter((el, i) => e.foes[i] > 0 && (a.all || i === target)).map(el => el.querySelector('img')), tint = { tint: G.pet.kind === 'frog' && e.pet ? 'poison' : 'water' };
     if (e.learn) { (meta.react[e.learn[0]] ||= {})[e.learn[1]] = e.learn[2]; store.set('s9.meta', meta); await glimpse(forItem(e.learn[1])); }
     if (e.cry) { jolt(mate, 'lunge'); sfx.pet([300, 420]); }
-    else if (e.zap) { show('bolt', im, mate); sfx.crit(); setTimeout(() => sfx.hit('bomb'), 120); if (!calm) FX.play('bomb', spot(im)); jolt($('battle'), 'shake'); pop(im, e.n, 'crit'); pa('zap'); }
+    else if (e.wipe) { const w = document.createElement('div'); w.className = 'wipe'; $('stage').append(w); setTimeout(() => w.remove(), 1600); sfx.crit(); sfx.hit('bomb'); setTimeout(() => sfx.hit('smash'), 260); jolt($('battle'), 'shake'); await sleep(calm ? 0 : 420); [...els].forEach((el, i) => { const t = el.querySelector('img'); if (!calm) { FX.play('bolt', spot(t), spot(mate || me)); FX.play('bomb', spot(t)); } pop(t, e.n, 'crit'); el.classList.add('dead'); }); for (const f of B.foes) meta.book[f.name] = (meta.book[f.name] || 0) + 1; pa('zap'); }
     else if (e.slip) { mate?.parentElement.classList.add('slip'); sfx.miss(); setTimeout(() => { sfx.hit('smash'); jolt($('battle'), 'shake'); }, 750); pa('slip'); }
     else if (e.bye) { mate?.parentElement.classList.add('gone'); sfx.foeDie(); }
     else if (e.hurt) { jolt(foe, 'strike'); show(FX.foeFx(B.foes[e.from].spr, e.move), mate, foe); jolt(mate, 'shake'); pop(mate, '-' + e.n, 'me'); }
@@ -753,7 +780,7 @@ async function battleAct(a) {
     else if (e.hush) show('notes', im, me);
     else if (e.said) { if (e.said === 'meh') sfx.miss(); else show(e.said === 'good' ? 'notes' : 'shout', im, me); jolt(im, 'shake'); }
     else if (e.rest) { const d = $('battle').querySelector('.adieu'); if (d) d.dataset.rest = e.rest; sfx.hit(e.rest === 'end' ? 'violin' : 'heal'); }
-    else if (e.owed) { const p = document.createElement('img'); p.className = 'owed'; p.alt = ''; p.src = spriteURL(...e.owed); $('battle').append(p); sfx.level(); await sleep(calm ? 0 : 420); show('smash', im); jolt(im, 'shake'); pop(im, e.n, 'crit'); setTimeout(() => p.remove(), 2600); }
+    else if (e.owed) { const p = document.createElement('img'); p.className = 'owed'; p.alt = ''; p.src = spriteURL(...e.owed); $('battle').append(p); sfx.level(); await sleep(calm ? 0 : 420); show('smash', im); jolt(im, 'shake'); pop(im, e.n, 'crit'); p.dataset.owed = 1; }
     else if (e.linger) { els[e.die]?.classList.add('sink'); sfx.voice(B.foes[e.die].spr, 'warden'); meta.book[B.foes[e.die].name] = (meta.book[B.foes[e.die].name] || 0) + 1; }
     else if (e.die !== undefined) { els[e.die]?.classList.add('dead'); sfx.foeDie(); if (!calm) FX.play('smoke', spot(els[e.die].querySelector('img'))); meta.book[B.foes[e.die].name] = (meta.book[B.foes[e.die].name] || 0) + 1; }
     else if (e.order) { const fx = my().orders[e.order].fx; pets = FX.PET_FX[G.pet.kind][e.order]; a.all = fx.all || fx.cancel === 'all'; sfx.pet(my().voice); log(`${e.m} ${any(my().lines)}`); jolt(pal, 'lunge'); if (FX.SELF_FX.includes(pets)) { own = true; show(pets, me); } else if (!fx.dmg) aim().forEach(t => show(pets, t, pal, tint)); }
@@ -771,9 +798,9 @@ async function battleAct(a) {
     else if (e.regrow) show('heal', im); else if (e.cover) show('shield', im); else if (e.stolen) show('coins', me);
     else if ((e.heal || e.guard) && !own) show(e.guard ? 'shield' : 'heal', me);
     if (e.crit && e.n > 40 * G.floor) pa('big');
-    for (let t = 0, w = read ? Math.min(6000, 900 + e.m.length * 32) : e.n !== undefined || e.miss ? 460 : 540; t < w && !skip; t += 40) await sleep(40); if (skip) await sleep(60);
+    if (read) await tapped(); else { for (let t = 0, w = e.n !== undefined || e.miss ? 460 : 540; t < w && !skip; t += 40) await sleep(40); if (skip) await sleep(60); }
   }
-  const end = r.ev.at(-1) || {}; if (end.fate && adieu) await glimpse(forFoe(adieu.f), ['save', 'feed'].includes(end.fate), .7);
+  const end = r.ev.at(-1) || {}; if (end.fate && adieu && pics && forFoe(adieu.f)) await closeup(forFoe(adieu.f));
   busy = false;
   if (end.end === 'bye') { store.set('s9.meta', meta); await sleep(300); return farewell(); }
   if (end.end) { adieu = null;
@@ -785,7 +812,7 @@ async function battleAct(a) {
     if (end.trick) { const l = meta.tricks[end.trick.foe] ||= []; if (!l.includes(end.trick.id)) l.push(end.trick.id); } if (G.hero.hp < E.stats(G).hp * .2) pa('low');
     store.set('s9.meta', meta); tune(); refresh(); sfx.loot();
     if (end.tier === 'mob' && !end.loot.length && end.fate !== 'save') { log(`Victory! +${end.gold} gold, +${end.xp} XP.`); return settle(); }
-    return sheet(end.trick ? end.trick.name : end.fate ? { save: 'You let it live', end: end.tier === 'npc' ? 'You finished them' : 'You finished it', feed: 'Good kid', go: 'Goodbye' }[end.fate] : { mob: end.thanks ? 'You saved them' : 'Victory', warden: 'Warden down', boss: 'Boss defeated', npc: 'Well, that happened' }[end.tier], `${end.trick ? `<p class="tale">${end.trick.win}</p><p class="learned" style="margin:10px 0">Secret win ${meta.tricks[end.trick.foe].length} of ${SECRETS[end.trick.foe].length} against ${end.trick.foe}. Platinum box earned.</p>` : ''}<p><b style="color:var(--gold)">${end.gold} gold</b>, ${end.xp} XP${end.tier === 'boss' ? '. The stairs are open.' : end.tier === 'warden' ? `. ${G.told ? (E.wardensLeft(G) ? 'One warden left.' : 'The boss will see you now.') : E.wardensLeft(G) ? 'Somewhere far off, one of two heavy locks falls open.' : 'Somewhere far off, the last lock falls open.'}` : ''}</p>${end.fate === 'save' || end.fate === 'feed' ? '<p class="note">They will not forget this.</p>' : ''}${end.thanks ? `<div class="talk"><img alt="" src="${spriteURL(...folk(WANDERERS[end.thanks.w]))}"><p>“You stayed! Nobody ever stays. Here, take this. I was going to sell it.”</p></div>` : ''}<div style="margin-top:10px">${end.loot.map(i => row(i, i.kind === 'gear' && G.bag.includes(i) ? `<button class="mint" data-act="wear:${i.id}">Equip</button>` : '')).join('')}</div>${['warden', 'boss'].includes(end.tier) ? '<p>You also earned a box.</p>' : ''}`, closeBtn('Continue'), { wear(id) { E.equip(G, +id); save(); hud(); $('sheet').querySelector(`[data-act="wear:${id}"]`).outerHTML = '<small>Equipped</small>'; } });
+    return sheet(end.trick ? end.trick.name : end.fate ? { save: 'You let it live', end: end.tier === 'npc' ? 'You finished them' : 'You finished it', feed: 'Good kid', go: 'Goodbye' }[end.fate] : { mob: end.thanks ? 'You saved them' : 'Victory', warden: 'Warden down', boss: 'Boss defeated', npc: end.thanks ? 'You helped. Sort of.' : 'Well, that happened' }[end.tier], `${end.trick ? `<p class="tale">${end.trick.win}</p><p class="learned" style="margin:10px 0">Secret win ${meta.tricks[end.trick.foe].length} of ${SECRETS[end.trick.foe].length} against ${end.trick.foe}. Platinum box earned.</p>` : ''}<p><b style="color:var(--gold)">${end.gold} gold</b>, ${end.xp} XP${end.tier === 'boss' ? '. The stairs are open.' : end.tier === 'warden' ? `. ${G.told ? (E.wardensLeft(G) ? 'One warden left.' : 'The boss will see you now.') : E.wardensLeft(G) ? 'Somewhere far off, one of two heavy locks falls open.' : 'Somewhere far off, the last lock falls open.'}` : ''}</p>${end.fate === 'save' || end.fate === 'feed' ? '<p class="note">They will not forget this.</p>' : ''}${end.thanks ? `<div class="talk"><img alt="" src="${end.thanks.m ? spriteURL(end.thanks.m.spr, end.thanks.m.pal) : spriteURL(...folk(WANDERERS[end.thanks.w]))}"><p>${end.thanks.m ? `${end.thanks.m.n} hugs your shin, hands you something that was not its to give, and scurries off. It will remember you. So will the other one.` : '“You stayed! Nobody ever stays. Here, take this. I was going to sell it.”'}</p></div>` : ''}<div style="margin-top:10px">${end.loot.map(i => row(i, i.kind === 'gear' && G.bag.includes(i) ? `<button class="mint" data-act="wear:${i.id}">Equip</button>` : '')).join('')}</div>${['warden', 'boss'].includes(end.tier) ? '<p>You also earned a box.</p>' : ''}`, closeBtn('Continue'), { wear(id) { E.equip(G, +id); save(); hud(); $('sheet').querySelector(`[data-act="wear:${id}"]`).outerHTML = '<small>Equipped</small>'; } });
   }
   settle();
 }

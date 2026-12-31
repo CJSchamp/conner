@@ -34,6 +34,7 @@ export const ODD = {
 // What an item does to a kind of creature, by sprite, or by name for exceptions.
 // break: ruins it. friend: it leaves happy. scare: it runs. sleep: it misses turns. charm: it hits its friends. grow: you have made this worse, but it will drop more.
 export const REACT = {
+  trout: { 'Porch Hound': ['friend', '{n} eats the fish in one bite, bones and all, and then leans on you with its entire weight.'], toad: ['friend', 'You hold out the fish. {n} holds out a smaller fish. You have made a trade. You have made a friend.'], serpent: ['sleep', '{n} swallows the fish whole and has to lie down about it.'], crab: ['charm', '{n} grabs the fish with both claws and refuses to share. It is swinging it around.'], imp: ['scare', '{n} gets a noseful of fish and remembers an appointment.'], spider: ['sleep', '{n} wraps the fish up neatly for later. This takes all eight hands.'], ghost: ['friend', '“Is that… Tuesday fish?” {n} was a person once. It loved Tuesdays.'] },
   boot: { 'Gutter Toad': ['friend', '{n} climbs into the boot. {n} has been looking for a place in this area for YEARS.'], golem: ['grow', '{n} puts the boot on. {n} is now taller, and very pleased.'] },
   homework: { 'Pitchfork Imp': ['sleep', '{n} starts correcting your long division. This will take a while.'], imp: ['scare', '{n} sees homework and remembers it has some of its own, due today.'] },
   coupon: { 'Unpaid Soul': ['friend', '{n} reads the coupon. Ten cents off. That was EXACTLY what it owed. It is free.'] },

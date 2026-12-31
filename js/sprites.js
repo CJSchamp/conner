@@ -1,6 +1,57 @@
 // Pixel art as text. Each row is the LEFT half (mirrored), unless the sprite is listed in FULL.
 // a main, b shade, c light, w white, k black, r red, g gold, n skin, u blue. Outlines are automatic.
 const S = {
+shoes: `
+........
+........
+..bbbb..
+..baab..
+..aaca..
+..aaca..
+..aaaa..
+..aaaa..
+..aaaa..
+.aaacaa.
+aaaaaaa.
+aacaaaa.
+aaaaaaa.
+bbbbbbb.
+bbbbbbb.
+........`,
+gloves: `
+........
+..a.a...
+.aa.aa..
+.aa.aaa.
+.aacaaa.
+.aacaaa.
+.aacaaaa
+.aaaaaaa
+.aaaaa.a
+.aaaaa..
+.aaaaa..
+.baaab..
+.ccccc..
+.ccccc..
+.bbbbb..
+........`,
+pack: `
+......bb
+.....bb.
+.....b..
+...aaaaa
+..aaaaaa
+..acaaaa
+..acaaaa
+..aaaaaa
+..bbbbbb
+.baaaaac
+.baccccc
+.bacaaaa
+.bacaaaa
+.bacaaaa
+..aaaaaa
+..bbbbbb`,
 shell: `
 ........
 ........

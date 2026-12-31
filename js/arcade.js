@@ -52,17 +52,33 @@ function screen(t, h, draw) { // calls draw(ctx, w, h, seconds) every frame unti
 }
 
 /* ---------- fishing ---------- */
+const SEA = 82; // where the water starts
+const WEEDS = [[86, 9], [120, 6], [262, 11], [300, 7], [318, 10]], PADS = [[258, 142, 15], [292, 106, 12], [150, 206, 17]], ROCKS = [[0, 34, 15], [36, 26, 11], [66, 30, 9], [232, 26, 9], [262, 40, 13], [306, 30, 16]];
+/** A pond at the bottom of a basement: a stone bank, deep water, things swimming under it. */
+function water(x, w, h, time, st, bx, by) {
+  const R = (a, b, c, d, k) => { x.fillStyle = k; x.fillRect(Math.round(a), Math.round(b), Math.round(c), Math.round(d)); }, oval = (a, b, p, q, k) => { x.fillStyle = k; x.beginPath(); x.ellipse(a, b, p, q, 0, 0, 7); x.fill(); };
+  R(0, 0, w, SEA, '#3b3450'); for (let j = 0; j < 5; j++) for (let i = -1; i < 9; i++) R(i * 42 + (j % 2) * 21, j * 17, 40, 15, (i * 7 + j * 5) % 4 ? '#443c5c' : '#4b4365'); const g0 = x.createLinearGradient(0, 0, 0, SEA); g0.addColorStop(0, '#0d0a18b0'); g0.addColorStop(1, '#0d0a1800'); x.fillStyle = g0; x.fillRect(0, 0, w, SEA);
+  R(236, 12, 38, 26, '#241f36'); R(239, 15, 32, 20, '#22395e'); oval(262, 23, 6, 6, '#fff3c4'); R(254, 15, 2, 20, '#241f36'); // a window, and the moon in it
+  const g = x.createLinearGradient(0, SEA, 0, h); g.addColorStop(0, '#4fb0cf'); g.addColorStop(.25, '#2f86b4'); g.addColorStop(.65, '#1b5580'); g.addColorStop(1, '#0d2f52'); x.fillStyle = g; x.fillRect(0, SEA, w, h - SEA);
+  for (let i = 0; i < 7; i++) R(262 - 10 - i * 1.5 + Math.sin(time * 2 + i) * 5, SEA + 5 + i * 9, 18 - i, 2.5, `rgba(255,243,196,${.6 - i * .07})`); // moonlight on it
+  for (let i = 0; i < 4; i++) { const d = i % 2 ? 1 : -1, v = 11 + i * 5, a = ((time * v * d + i * 97) % (w + 80) + w + 80) % (w + 80) - 40, b = SEA + 52 + i * 21 + Math.sin(time + i * 2) * 4, k = 'rgba(6,26,48,.42)'; oval(a, b, 15 - i, 5, k); x.beginPath(); x.moveTo(a - d * (12 - i), b); x.lineTo(a - d * 24, b - 6 + Math.sin(time * 8 + i) * 2); x.lineTo(a - d * 24, b + 6 + Math.sin(time * 8 + i) * 2); x.fill(); }
+  for (let j = 0; j < 12; j++) { const y = SEA + 7 + j * 12 + j * j * .12, n = 5 - (j >> 2), len = 16 + j * 2.4; for (let i = 0; i < n; i++) { const a = ((i * w / n + j * 53 + time * (7 + j * 1.6) * (j % 2 ? 1 : -1)) % (w + len) + w + len) % (w + len) - len, q = Math.sin(time * 1.7 + i + j) * 1.5; R(a, y + q, len, 1.6, `rgba(190,235,250,${.42 - j * .025})`); R(a + len * .25, y + q + 2.4, len * .6, 1.4, 'rgba(8,40,70,.28)'); } }
+  if (st !== 'idle' && st !== 'over') for (let i = 0; i < 3; i++) { const p = (time * (st === 'wait' ? .45 : 1.5) + i / 3) % 1; x.strokeStyle = `rgba(230,250,255,${.75 * (1 - p)})`; x.lineWidth = 1.6; x.beginPath(); x.ellipse(bx, by + 4, 5 + 34 * p, 2 + 10 * p, 0, 0, 7); x.stroke(); }
+  for (const [a, b, r] of PADS) { const q = Math.sin(time * 1.3 + a) * 1.5; oval(a, b + q + 3, r, r * .36, '#0a2c4466'); oval(a, b + q, r, r * .36, '#3f8f4a'); oval(a - 1, b + q - 1, r * .8, r * .26, '#57ad5c'); R(a, b + q - 1, r, 1.5, '#2f86b4'); if (r > 14) { oval(a - 3, b + q - 5, 5, 3.4, '#f7b6d0'); oval(a - 3, b + q - 6, 2.4, 2, '#fff3c4'); } }
+  R(0, SEA - 7, w, 9, '#5b5068'); for (const [a, b, c] of ROCKS) { oval(a + b / 2, SEA + 1, b / 2 + 3, c * .55, '#4a4157'); oval(a + b / 2 - 1, SEA - 2, b / 2, c * .45, '#7c7089'); R(a + b * .25, SEA - 3 - c * .2, b * .3, 1.6, '#ffffff33'); }
+  for (const [a, k] of WEEDS) for (let i = 0; i < 3; i++) { const s = Math.sin(time * 1.2 + a + i) * 2; x.strokeStyle = i % 2 ? '#3f7a3a' : '#5c9a48'; x.lineWidth = 2.4; x.beginPath(); x.moveTo(a + i * 4, SEA + 5); x.quadraticCurveTo(a + i * 4, SEA - k, a + i * 5 - 4 + s, SEA - k * 2.4 - i * 3); x.stroke(); if (i === 1) R(a + 1 + s, SEA - k * 2.4 - 12, 4, 11, '#7a4a2a'); }
+}
 function fish(t) {
-  let casts = 3, st = 'idle', clock = 0, wait = 0, hold = false, pull = .3, got = 0, phase = 0, time = 0; const haul = [], done = () => haul.length;
+  let casts = 3, st = 'idle', clock = 0, wait = 0, hold = false, pull = .3, got = 0, phase = 0, time = 0, splash = -9; const haul = [], done = () => haul.length;
   const b = () => t.q('.reel'), label = s => { b().textContent = s; };
   t.show(`<canvas class="view" aria-label="A fishing hole"></canvas><p class="tell">Cast your line.</p><button class="reel hot">Cast</button><p class="creel"></p>`, quit('Stop fishing'), { sofar: () => done(), quit: () => t.end(done(), { haul, score: done() }) }, '<small>3 casts left</small>');
   const next = m => { st = 'idle'; t.tell(m); label('Cast'); t.extra(`${casts} cast${casts === 1 ? '' : 's'} left`); if (!casts) { st = 'over'; b().disabled = true; setTimeout(() => t.over || t.end(done(), { haul, score: done() }), 1500); } };
   const down = e => { e.preventDefault(); hold = true;
-    if (st === 'idle') { casts--; t.extra(`${casts} cast${casts === 1 ? '' : 's'} left`); st = 'wait'; wait = 1.3 + t.r() * 2.6; clock = 0; t.sfx.splash(); t.tell('Wait for it…'); label('Hook it!'); }
+    if (st === 'idle') { casts--; t.extra(`${casts} cast${casts === 1 ? '' : 's'} left`); st = 'wait'; wait = 1.3 + t.r() * 2.6; clock = 0; t.sfx.splash(); splash = time + .1; t.tell('Wait for it…'); label('Hook it!'); }
     else if (st === 'wait') { t.sfx.miss(); next('Too soon! You scared it. And the bear.'); }
     else if (st === 'bite') { st = 'reel'; pull = .5; got = .25; phase = t.r() * 6; t.sfx.splash(); t.tell('Hold to reel, let go to rest. Stay in the green!'); label('Hold to reel'); } };
   b().addEventListener('pointerdown', down); for (const k of ['pointerup', 'pointercancel', 'pointerleave']) b().addEventListener(k, () => { hold = false; }); b().addEventListener('contextmenu', e => e.preventDefault());
-  screen(t, 190, (x, w, h, dt) => {
+  screen(t, 230, (x, w, h, dt) => {
     clock += dt; time += dt; probe.st = st; probe.pull = pull;
     if (st === 'wait' && clock > wait) { st = 'bite'; clock = 0; t.sfx.warn(); t.tell('NOW!'); } if (st === 'bite' && clock > 1.15) next('It got away. It looked back, too.');
     if (st === 'reel') {
@@ -70,10 +86,15 @@ function fish(t) {
       if (pull >= 1) { t.sfx.miss(); next('SNAP. The line breaks. Something laughs in bubbles.'); } else if (pull <= 0 || got <= 0) { t.sfx.miss(); next('Too loose. It swims off with your hook, and your respect.'); }
       else if (got >= 1) { const k = R.hook(t.r, t.floor); haul.push(k); t.sfx.loot(); t.q('.creel').textContent = `So far: ${haul.map(k => R.CATCH[k].replace(/[.!…]+$/, '').replace(/\..*/, '')).join(', ')}`; next(`You caught ${R.CATCH[k]}`); }
     }
-    x.fillStyle = '#3a2a3f'; x.fillRect(0, 0, w, h); x.fillStyle = '#2a6a94'; x.fillRect(30, 66, w - 60, h - 66); x.fillStyle = '#3f8bb8'; for (let i = 0; i < 7; i++) x.fillRect(38 + (i * 47 + time * 14) % (w - 100), 80 + (i * 29) % 90, 26, 3);
-    x.drawImage(sprite(...art(t.G.pic)), 4, 2, 72, 72); const by = 84 + (st === 'bite' ? 13 : Math.sin(time * 3) * 3), bx = st === 'reel' ? w / 2 + Math.sin(time * 5) * 22 : w / 2;
-    if (st !== 'idle' && st !== 'over') { x.strokeStyle = '#fff'; x.beginPath(); x.moveTo(66, 38); x.quadraticCurveTo(w / 2, st === 'reel' ? 20 : 60, bx, by); x.stroke(); if (st !== 'reel') { x.fillStyle = '#e8443a'; x.fillRect(bx - 5, by - 5, 10, 6); x.fillStyle = '#fff'; x.fillRect(bx - 5, by + 1, 10, 5); } else { x.globalAlpha = .75; x.drawImage(sprite('trout', ['#1d4a68', '#163a52', '#2b6386']), bx - 26, by - 8, 52, 52); x.globalAlpha = 1; } }
-    if (st === 'bite') { x.fillStyle = '#ffd166'; x.font = '700 44px "Pixelify Sans",monospace'; x.fillText('!', bx - 8, 58); }
+    if (st === 'bite' && clock < dt * 1.5) splash = time; const by = SEA + 34 + (st === 'bite' ? 9 + Math.sin(time * 22) * 3 : Math.sin(time * 2.4) * 2.5), bx = st === 'reel' ? w * .6 + Math.sin(time * 5) * 26 : w * .6;
+    water(x, w, h, time, st, bx, by); x.drawImage(sprite(...art(t.G.pic)), 2, SEA - 58, 72, 72);
+    if (st !== 'idle' && st !== 'over') {
+      x.strokeStyle = '#6b4a2c'; x.lineWidth = 3; x.beginPath(); x.moveTo(52, SEA - 14); x.lineTo(104, SEA - 52); x.stroke(); x.strokeStyle = '#ffffffcc'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(104, SEA - 52); x.quadraticCurveTo((104 + bx) / 2, st === 'reel' ? SEA - 48 : SEA + 6, bx, by - 6); x.stroke();
+      if (st !== 'reel') { x.fillStyle = '#0a2c4455'; x.fillRect(bx - 6, by + 5, 12, 3); x.fillStyle = '#e8443a'; x.fillRect(bx - 5, by - 7, 10, 6); x.fillStyle = '#fff'; x.fillRect(bx - 5, by - 1, 10, 5); x.fillRect(bx - 1, by - 11, 2, 4); }
+      else { x.save(); x.globalAlpha = .8; x.translate(bx, by + 12); x.rotate(Math.sin(time * 9) * .25); x.drawImage(sprite('trout', ['#1d4a68', '#163a52', '#2b6386']), -28, -24, 56, 56); x.restore(); for (let i = 0; i < 5; i++) { const p = (time * 1.8 + i / 5) % 1; x.fillStyle = `rgba(255,255,255,${.9 * (1 - p)})`; x.fillRect(bx + (i - 2) * 8 * (1 + p), by - Math.sin(p * 3.1) * 16, 3, 3); } }
+    }
+    { const p = (time - splash) / .7; if (p >= 0 && p < 1) for (let i = 0; i < 9; i++) { x.fillStyle = `rgba(255,255,255,${1 - p})`; x.fillRect(bx + Math.cos(i * .8 + 3) * 34 * p, by - Math.sin(p * 3.1) * (18 + i % 3 * 7), 3, 4); } }
+    if (st === 'bite') { x.fillStyle = '#ffd166'; x.font = '700 46px "Atkinson Hyperlegible",sans-serif'; x.fillText('!', bx - 7, SEA + 14); }
     if (st === 'reel') { x.fillStyle = '#1b1420'; x.fillRect(40, h - 50, w - 80, 20); x.fillStyle = '#d83f3f'; x.fillRect(43, h - 47, w - 86, 14); x.fillStyle = '#5fbf5a'; x.fillRect(43 + (w - 86) * .3, h - 47, (w - 86) * .45, 14); x.fillStyle = '#fff'; x.fillRect(40 + (w - 86) * pull, h - 54, 6, 28); x.fillStyle = '#1b1420'; x.fillRect(40, h - 22, w - 80, 12); x.fillStyle = '#ffd166'; x.fillRect(43, h - 19, (w - 86) * Math.min(1, got), 6); }
   });
 }

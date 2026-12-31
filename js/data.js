@@ -227,12 +227,18 @@ export const SLOTS = {
   hat: { name: 'Hat', job: 'Juice and some defense' },
   armor: { name: 'Outfit', job: 'Health and defense' },
   trinket: { name: 'Charm', job: 'Special bonuses' },
+  shoes: { name: 'Shoes', job: 'Speed: dodge more, and run away better' },
+  gloves: { name: 'Gloves', job: 'Critical hits' },
+  pack: { name: 'Backpack', job: 'Luck and gold: better loot, and more of it' },
 };
 export const GEAR = {
   weapon: ['Mop', 'Tire Iron', 'Rolling Pin', 'Box Cutter', 'Letter Opener', 'Stop Sign', 'Garden Shears', 'Pipe Wrench', 'Pool Cue', 'Fire Axe'],
   hat: ['Hard Hat', 'Shower Cap', 'Colander', 'Traffic Cone', 'Visor', 'Bike Helmet', 'Top Hat', 'Beanie'],
   armor: ['Bathrobe', 'Hi-Vis Vest', 'Apron', 'Cardboard Suit', 'Raincoat', 'Welding Smock', 'Hockey Jersey', 'Doorman Coat'],
   trinket: ['Key Ring', 'Mood Ring', 'Lanyard', 'Lucky Coin', 'Name Badge', 'Pocket Watch', 'Rubber Duck', 'Locket'],
+  shoes: ['Rain Boots', 'Bowling Shoes', 'Bunny Slippers', 'Roller Skates', 'Flip-Flops', 'Dance Shoes', 'Moon Boots', 'Crocs'],
+  gloves: ['Oven Mitts', 'Dish Gloves', 'Boxing Gloves', 'Mittens', 'Puppet Hands', 'Gardening Gloves', 'Goalie Gloves', 'Foam Finger'],
+  pack: ['School Bag', 'Fanny Pack', 'Picnic Basket', 'Tool Belt', 'Lunch Box', 'Pillowcase', 'Tuba Case', 'Baby Carrier'],
 };
 export const PREFIX = [['Used', 'Dented', 'Borrowed', 'Sticky'], ['Sturdy', 'Polished', 'Decent'], ['Vicious', 'Enchanted', 'Certified'], ['Forbidden', 'Screaming', 'Eldritch'], ['Mythic', 'Litigated', 'Cosmic']];
 
@@ -257,7 +263,7 @@ export const UNIQUES = [
 export const CONSUMABLES = {
   snack: { name: 'Stale Pretzel', desc: 'Restores 30% health', heal: .3, price: 12, w: 34 },
   burrito: { name: 'Gas Station Burrito', desc: 'Restores 65% health', heal: .65, price: 28, w: 14 },
-  trout: { name: 'Suspicious Fish', desc: 'Restores 45% health. Do not look it in the eye.', heal: .45, price: 14, w: 0 },
+  trout: { name: 'Suspicious Fish', desc: 'Restores 45% health. Pets love it. So does something with whiskers.', heal: .45, price: 14, w: 0 },
   soda: { name: 'Mystery Soda', desc: 'Restores 60% juice', mp: .6, price: 16, w: 22 },
   bomb: { name: 'Shaken Soda Keg', desc: 'Blasts every enemy', bomb: 2.2, price: 26, w: 12 },
   smoke: { name: 'Smoke Bomb', desc: 'Guaranteed escape (not from bosses)', smoke: 1, price: 18, w: 8 },
