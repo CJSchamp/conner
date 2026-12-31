@@ -54,7 +54,7 @@ export function migrate(G) {
   for (const b of G.boxes) if (!b.how) { const a = ACHIEVEMENTS.find(a => a[1] === b.why); b.how = a ? did(a[0]) : b.why; b.title = a ? a[1] : ''; }
   G.s.objected ||= 0; G.map.rooms ||= []; G.extra ||= []; G.tricks ||= []; for (const k of ['friends', 'reacts', 'rooms', 'tricks', 'brawls', 'hard', 'games', 'perfect', 'junk', 'allies', 'wizard', 'helped', 'mercy', 'cold', 'naturals', 'numbers', 'busts', 'legends']) G.s[k] ||= 0; G.wept ||= []; G.saved ||= []; G.calmFor ||= 0;
   if (G.battle) { G.battle.sec ||= {}; G.battle.quiet ||= 0; } for (const e of G.map.e) for (const f of e.foes || []) f.lvl ||= LEVELS[G.floor - 1] + ({ warden: 2, boss: 3 }[f.tier] || 0);
-  const g = G.hero.gear; G.hero.gear = Object.fromEntries(Object.keys(SLOTS).map(k => [k, g[k] || null])); hang(G);
+  const g = G.hero.gear; G.hero.gear = Object.fromEntries(Object.keys(SLOTS).map(k => [k, g[k] || null])); hang(G); clearCrack(G);
   askClass(G); capVitals(G); return G;
 }
 
@@ -196,7 +196,9 @@ function makeEnemy(G, def, tier) {
   return { name, spr, pal, tier, lvl: LEVELS[f - 1] + d + 2 * hard, sp: [].concat(special), hp, max: hp, atk: Math.round(base('atk') * k[1] * (tw.atk || 1) * up), def: Math.round(base('def') * k[2] * (tw.def || 1)), spd: Math.round((6 + 1.3 * f) * (tw.spd || 1)), st: {}, sh: 0, intent: null };
 }
 export const at = (G, x, y) => G.map.t[y * W + x];
-const free = (G, x, y) => at(G, x, y) && !(x === G.map.x && y === G.map.y) && !G.map.e.some(e => e.x === x && e.y === y);
+/** The floor in front of a cracked wall nobody has opened yet. Nothing may stand there. */
+const atCrack = (G, x, y) => { const s = G.map.secret; return !!s && !s.open && s.fx === x && s.fy === y; };
+const free = (G, x, y) => at(G, x, y) && !atCrack(G, x, y) && !(x === G.map.x && y === G.map.y) && !G.map.e.some(e => e.x === x && e.y === y);
 
 /** hard: the scary stairs. Tougher monsters, better loot. */
 export function makeFloor(G, hard = false) {
@@ -274,7 +276,7 @@ function hide(G, rooms) {
     const all = []; for (const c of rooms) { const r = M.rooms[c]; for (const [dx, dy] of DIRS) for (let i = 0; i < (dx ? r.h : r.w); i++) {
       const fx = dx ? (dx > 0 ? r.x + r.w - 1 : r.x) : r.x + i, fy = dy ? (dy > 0 ? r.y + r.h - 1 : r.y) : r.y + i, x = fx + dx, y = fy + dy, rx = dx ? (dx > 0 ? x + 1 : x - w) : x - (w >> 1), ry = dy ? (dy > 0 ? y + 1 : y - h) : y - (h >> 1);
       const pad = dx ? [rx - (dx < 0), ry - 1, rx + w - 1 + (dx > 0), ry + h] : [rx - 1, ry - (dy < 0), rx + w, ry + h - 1 + (dy > 0)];
-      if (solid(...pad) && solid(x - (dy ? 1 : 0), y - (dx ? 1 : 0), x + (dy ? 1 : 0), y + (dx ? 1 : 0))) all.push({ x, y, fx, fy, r: { x: rx, y: ry, w, h } });
+      if (!M.e.some(e => e.x === fx && e.y === fy) && !corners(G, fx, fy) && solid(...pad) && solid(x - (dy ? 1 : 0), y - (dx ? 1 : 0), x + (dy ? 1 : 0), y + (dx ? 1 : 0))) all.push({ x, y, fx, fy, r: { x: rx, y: ry, w, h } });
     } } if (all.length) return pick(G, all);
   }
   return null;
@@ -302,7 +304,7 @@ function quiet(G, r) {
 }
 /** Would somebody standing on (x, y) leave a neighbour with nobody able to reach them, or be unreachable themselves? */
 function corners(G, x, y) {
-  const fixed = (a, b) => G.map.e.find(e => e.x === a && e.y === b && (FIXED.includes(e.k) || e.k === 'chest')), open = (a, b) => DIRS.some(([i, j]) => at(G, a + i, b + j) && !(a + i === x && b + j === y) && !fixed(a + i, b + j));
+  const fixed = (a, b) => atCrack(G, a, b) || G.map.e.find(e => e.x === a && e.y === b && (FIXED.includes(e.k) || e.k === 'chest')), open = (a, b) => DIRS.some(([i, j]) => at(G, a + i, b + j) && !(a + i === x && b + j === y) && !fixed(a + i, b + j));
   return !open(x, y) || DIRS.some(([i, j]) => fixed(x + i, y + j) && !open(x + i, y + j));
 }
 /** Would somebody standing on (x, y) cut the floor in two? */
@@ -348,6 +350,15 @@ function wallSpot(G, r) {
 }
 /** Runs saved before things were hung up: move them onto the wall of the room they are in. */
 function hang(G) { if (!G.map.rooms.length) return; for (const e of G.map.e) if (inWall(e) && at(G, e.x, e.y)) { const r = G.map.rooms[roomAt(G, e.x, e.y)], q = r && wallSpot(G, r); if (q) Object.assign(e, q); } }
+/** Runs saved when people could still stand in front of the cracked wall, or box it in: ask them to move over a little. */
+function clearCrack(G) {
+  const M = G.map, s = M.secret; if (!s || s.open || !M.rooms.length) return; const r = M.rooms[roomAt(G, s.fx, s.fy)]; if (!r) return;
+  const there = (x, y) => M.e.find(e => e.x === x && e.y === y), solid = e => e && (FIXED.includes(e.k) || e.k === 'chest');
+  for (let n = 0; n < 5; n++) {
+    const near = DIRS.map(([a, b]) => [s.fx + a, s.fy + b]).filter(([a, b]) => at(G, a, b)), e = there(s.fx, s.fy) || (near.every(([a, b]) => solid(there(a, b))) && near.map(([a, b]) => there(a, b)).find(e => e)); if (!e) return;
+    const q = quiet(G, r).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0]; if (!q) return; e.x = q.x; e.y = q.y;
+  }
+}
 /** Of some places to stand, the ones with a wall right behind, if there are any. */
 const backed = (G, l) => { const b = l.filter(q => !at(G, q.x, q.y - 1)); if (b.length) return b; const c = l.filter(q => DIRS.some(([a, d]) => !at(G, q.x + a, q.y + d))); return c.length ? c : l; };
 

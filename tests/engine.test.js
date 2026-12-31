@@ -311,3 +311,11 @@ test('every close-up has a picture, words, and something that sets it off', asyn
   for (const [k, c] of Object.entries(CLOSE)) { assert.ok(fs.statSync(new URL(`../img/close/${k}.jpg`, import.meta.url)).size > 9000, k); assert.ok(sw.includes(`img/close/${k}.jpg`), k); assert.ok(c.name && !c.chat && !c.say, k); assert.ok(c.who || c.item, k); for (const n of c.who || []) assert.ok(names.has(n), n); if (c.item) { assert.equal(forItem(c.item), k); assert.ok(ODD[c.item] || CONSUMABLES[c.item], k); } }
   assert.equal(forFoe({ name: 'Sock Rat' }), 'rat'); assert.equal(forFoe({ name: 'Nobody' }), undefined); assert.equal(forItem('magnet'), undefined);
 });
+test('nothing ever stands in front of the cracked wall, and saved runs are put right', () => {
+  let n = 0, moved = 0; for (let s = 1; s <= 60; s++) for (let f = 1; f <= 9; f++) {
+    const G = start(s); G.floor = f; E.makeFloor(G); G.pending = []; const M = G.map, c = M.secret; if (!c) continue; n++; const on = () => M.e.find(e => e.x === c.fx && e.y === c.fy), way = () => { const p = E.path(G, c.fx, c.fy, true); return p && !p.some(([x, y]) => M.e.some(e => E.FIXED.includes(e.k) && e.x === x && e.y === y)); };
+    assert.ok(!on(), `seed ${s} floor ${f}`); assert.ok(way(), `seed ${s} floor ${f}: there is a way to it`);
+    if (s % 6 === 0) { for (let i = 0; i < 40 && !G.battle; i++) { G.hero.hp = 999; E.step(G, 0, 0); assert.ok(!on(), 'and nobody wanders into it'); } G.battle = null; }
+    const e = M.e.find(e => e.k === 'npc'); e.x = c.fx; e.y = c.fy; E.migrate(G); assert.ok(!on() && way(), 'somebody standing there in an old save steps aside'); assert.ok(E.at(G, e.x, e.y)); moved++;
+  } assert.ok(n > 500 && moved === n);
+});
