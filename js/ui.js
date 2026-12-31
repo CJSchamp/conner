@@ -9,6 +9,7 @@ import { sprite, spriteURL, npc } from './sprites.js';
 import { sfx, setMusic, setAudio, playing, NAMES, measure } from './audio.js';
 import * as FX from './fx.js';
 import * as Title from './title.js';
+import { CLOSE, forFoe, forItem } from './closeups.js';
 import { FAREWELLS } from './farewells.js';
 import { CASINOS, SMITHS, RED, WHEEL, SPOTS, face as cardFace, suit, total } from './casino.js';
 
@@ -32,7 +33,7 @@ function endRun() { // recorded once, the moment it happens, so closing the app 
 }
 
 /* ---------- sound ---------- */
-meta.quiet ??= meta.mute; meta.book ||= {}; meta.react ||= {}; meta.tricks ||= {}; meta.drawer ||= []; meta.socks ||= 0; meta.arcade ||= {}; meta.shelf ||= []; meta.ach ||= {}; delete meta.soon;
+meta.quiet ??= meta.mute; meta.book ||= {}; meta.react ||= {}; meta.tricks ||= {}; meta.drawer ||= []; meta.socks ||= 0; meta.arcade ||= {}; meta.shelf ||= []; meta.ach ||= {}; delete meta.soon; meta.close ||= { seen: [], wait: 0 };
 const sound = () => setAudio({ sfx: !meta.mute, music: !meta.quiet }); sound();
 const PLACE = { kitchen: 'home', stairs: 'dread', laundry: 'dread', open: 'dread', fold: 8 };
 function tune(rage = false) { // the right song for whatever is on screen
@@ -306,7 +307,7 @@ function gameStop(id) {
   const e = G.map.e.find(e => e.id === id), g = GAMES[e.g], again = e.tries ? '<p style="margin-top:10px"><b>You were interrupted, so you get one more go.</b></p>' : '';
   if ((e.tries || 0) >= 2) { E.endGame(G, e, 0); save(); refresh(); return sheet(g.name, '<p>They got tired of waiting and packed up. They left something behind. It is not good.</p>', closeBtn()); }
   sheet(g.name, `<div class="talk"><img alt="" src="${spriteURL(...gameFace(e.g))}"><p>${g.text}</p></div><h3>How it works</h3><p>${g.how}</p>${again}`, `${E.who(G, e) ? fightBtn : ''}${closeBtn('Not now')}<button class="hot" data-act="go">Play</button>`, { brawl: () => brawl('game', id), go() { if (!E.startGame(G, e)) return; save(); runGame(e.g, (G.seed ^ e.id * 7919) >>> 0, G.floor, (grade, x) => {
-    const r = E.endGame(G, e, grade, x.haul); shelve(r.got); save(); refresh();
+    const r = E.endGame(G, e, grade, x.haul); shelve(r.got); save(); refresh(); glimpse(r.got.map(i => forItem(i.key)).find(Boolean));
     sheet(GRADE[grade], `<p class="stars" aria-label="${grade} of 3 stars">${stars(grade)}</p>${r.notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}${r.got.map(i => row(i, i.kind === 'gear' && G.bag.includes(i) ? `<button class="mint" data-act="wear:${i.id}">Equip</button>` : '')).join('')}${grade || r.got.length > 1 ? '' : '<p>A prize for trying. It is not a good prize.</p>'}`, closeBtn('Move on'), { wear: wearHere });
   }); } });
 }
@@ -459,6 +460,21 @@ let still = 0;
 function clash() { // a fight has begun
   $('toasts').replaceChildren(); menu = 'main'; target = 0; const b = G.battle, f = FLOORS[G.floor - 1]; log(b.tier === 'boss' ? `${b.foes[0].name}: “${f.boss[5]}”` : b.ambush ? `Ambush! ${b.foes[0].name} gets the first hit.` : b.tier === 'npc' ? `${b.foes[0].name} rolls up both sleeves.` : `You face ${b.foes.map(f => f.name).join(', ')}.`); sfx.voice(b.foes[0].spr, b.tier); tune(); meet(b.foes); refresh(); setTimeout(opener, 900);
 }
+/* ---------- close-ups ---------- */
+let pics = true; // off in tests, unless they ask
+/** Maybe show the detailed picture of k. The first one always comes, then only now and then, and new ones before old ones. Resolves when it is put away. */
+async function glimpse(k, kept = false, odds = .4) {
+  const C = meta.close; if (!k || !pics) return; if (C.wait > 0) { C.wait--; store.set('s9.meta', meta); return; }
+  if (C.seen.length && Math.random() > (C.seen.includes(k) ? odds * .3 : odds)) return; await closeup(k, kept);
+}
+async function closeup(k, kept = false) {
+  const c = CLOSE[k], im = new Image(); im.src = `img/close/${k}.jpg`; try { await Promise.race([im.decode(), sleep(1500).then(() => { throw 0; })]); } catch { return; } // no picture, no joke
+  meta.close.wait = 2; if (!meta.close.seen.includes(k)) meta.close.seen.push(k); store.set('s9.meta', meta); im.alt = c.name; im.style.objectPosition = `50% ${c.at ?? 40}%`; letGo(); walking++; $('close')?.remove();
+  const d = document.createElement('div'), say = Array.isArray(c.say) ? c.say[+kept] : c.say; d.id = 'close'; if (calm) d.className = 'still'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', c.name); d.append(im);
+  d.insertAdjacentHTML('beforeend', `<div class="plaque"><h2>${c.name}</h2><p>${say}</p><div class="chat" aria-label="Viewer chat">${c.chat.map(([n, t], i) => `<p style="animation-delay:${1.6 + i * .9}s"><b style="color:${['#7fe0c3', '#ffd166', '#ff9ad0'][i]}">${n}</b> ${t}</p>`).join('')}</div><button class="hot" autofocus>Anyway</button></div>`);
+  document.body.append(d); sfx.hit(c.who && !c.item ? 'violin' : 'choir'); const b = d.querySelector('button'); b.focus({ preventScroll: true }); await new Promise(done => { b.onclick = done; }); d.remove(); sfx.tap();
+}
+
 /* ---------- the scare ---------- */
 const zombie = new Image(); const load = () => { if (!meta.noscare && !zombie.src) zombie.src = 'img/scare.jpg'; };
 /** Counts down in creepy rooms only. At most one per floor, some floors have none, and the count is in the save so reloading changes nothing. */
@@ -484,7 +500,7 @@ function doStep(dx, dy) {
   refresh(); if (G.news.length && !G.battle && $('sheet').hidden) settle();
   return r.moved && !r.fight && !$('scare');
 }
-const canWalk = () => G && !$('scare') && !busy && !G.battle && $('sheet').hidden && $('story').hidden;
+const canWalk = () => G && !$('scare') && !$('close') && !busy && !G.battle && $('sheet').hidden && $('story').hidden;
 /** Walk step by step. next() returns the remaining route each time, or nothing to stop. */
 async function walk(next, ms = 80) {
   if (!canWalk()) return; const me = ++walking; let foes = seenFoes();
@@ -721,7 +737,7 @@ async function battleAct(a) {
     if (chum && e.ally !== undefined && mate) { const b = $('battle').querySelector('.pal .bar'); if (chum.a !== 'wizard') { b.firstChild.style.width = 100 * e.ally / chum.max + '%'; b.lastChild.textContent = `${e.ally}/${chum.max}`; } }
     e.foes?.forEach((hp, i) => { const b = els[i]?.querySelector('.bar'); if (b) { b.firstChild.style.width = 100 * hp / B.foes[i].max + '%'; b.lastChild.textContent = `${hp}/${B.foes[i].max}`; } });
     const im = els[e.at]?.querySelector('img'), foe = els[e.from]?.querySelector('img'), aim = () => [...els].filter((el, i) => e.foes[i] > 0 && (a.all || i === target)).map(el => el.querySelector('img')), tint = { tint: G.pet.kind === 'frog' && e.pet ? 'poison' : 'water' };
-    if (e.learn) { (meta.react[e.learn[0]] ||= {})[e.learn[1]] = e.learn[2]; store.set('s9.meta', meta); }
+    if (e.learn) { (meta.react[e.learn[0]] ||= {})[e.learn[1]] = e.learn[2]; store.set('s9.meta', meta); await glimpse(forItem(e.learn[1])); }
     if (e.cry) { jolt(mate, 'lunge'); sfx.pet([300, 420]); }
     else if (e.zap) { show('bolt', im, mate); sfx.crit(); setTimeout(() => sfx.hit('bomb'), 120); if (!calm) FX.play('bomb', spot(im)); jolt($('battle'), 'shake'); pop(im, e.n, 'crit'); pa('zap'); }
     else if (e.slip) { mate?.parentElement.classList.add('slip'); sfx.miss(); setTimeout(() => { sfx.hit('smash'); jolt($('battle'), 'shake'); }, 750); pa('slip'); }
@@ -757,7 +773,8 @@ async function battleAct(a) {
     if (e.crit && e.n > 40 * G.floor) pa('big');
     for (let t = 0, w = read ? Math.min(6000, 900 + e.m.length * 32) : e.n !== undefined || e.miss ? 460 : 540; t < w && !skip; t += 40) await sleep(40); if (skip) await sleep(60);
   }
-  busy = false; const end = r.ev.at(-1) || {};
+  const end = r.ev.at(-1) || {}; if (end.fate && adieu) await glimpse(forFoe(adieu.f), ['save', 'feed'].includes(end.fate), .7);
+  busy = false;
   if (end.end === 'bye') { store.set('s9.meta', meta); await sleep(300); return farewell(); }
   if (end.end) { adieu = null;
     await sleep(skip ? 100 : 350); $('battle').hidden = true;
@@ -782,4 +799,4 @@ function refresh() {
 title();
 document.fonts?.ready.then(kick);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.claude && window.top === window) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (new URLSearchParams(location.search).has('debug')) window.S9 = { E, FX, get play() { return Arcade.probe; }, runGame, boo, load, zombie, tile: (x, y) => { const r = cv.getBoundingClientRect(), k = cv.width / r.width, c = cam || G.map; return [r.left + ((x + .5 - c.x - .5) * T + cv.width / 2) / k, r.top + ((y + .5 - c.y - .5) * T + cv.height / 2) / k]; }, audio: { NAMES, measure, playing }, get G() { return G; }, set G(g) { G = E.migrate(g); enter(); }, settle };
+if (new URLSearchParams(location.search).has('debug')) { pics = false; window.S9 = { E, FX, get play() { return Arcade.probe; }, runGame, boo, closeup, set pics(v) { pics = v; }, fresh() { meta.close = { seen: [], wait: 0 }; }, load, zombie, tile: (x, y) => { const r = cv.getBoundingClientRect(), k = cv.width / r.width, c = cam || G.map; return [r.left + ((x + .5 - c.x - .5) * T + cv.width / 2) / k, r.top + ((y + .5 - c.y - .5) * T + cv.height / 2) / k]; }, audio: { NAMES, measure, playing }, get G() { return G; }, set G(g) { G = E.migrate(g); enter(); }, settle }; }

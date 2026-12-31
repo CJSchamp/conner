@@ -9,7 +9,7 @@ A turn-based, permadeath dungeon crawler for phones. Mom asks you to get the lau
     npm run sim 200  # a bot plays 200 full runs and reports deaths per floor
     CLASS=medic PET=frog npm run sim 100   # the same, for one class or pet
     node tests/ui.cjs [screenshot-folder]   # browser test on an emulated iPhone (needs Playwright)
-                   # PART=play, sound, games, rooms, allies, mood, sad or casino runs one part
+                   # PART=play, sound, games, rooms, allies, mood, sad, casino or close runs one part
 
 ## Where things are
 
@@ -20,6 +20,7 @@ A turn-based, permadeath dungeon crawler for phones. Mom asks you to get the lau
 | `js/games.js` | Mini games and puzzles: hosts, rules, the checkers opponent, escape rooms and prizes |
 | `js/arcade.js` | The mini games on screen |
 | `js/title.js` | The start screen picture, painted in code |
+| `js/closeups.js`, `img/close/` | The sudden detailed close-ups: text, and pictures made from code by `tools/closeups.py` (Blender) |
 | `img/scare.jpg` | The jump scare. An original 3D sculpt, rendered in Blender from the free MakeHuman base head; not a real person |
 | `js/allies.js` | People who can join you, what they want first, and how they leave |
 | `js/farewells.js` | Sad endings: what they say, how they fall, and what you can do about it |

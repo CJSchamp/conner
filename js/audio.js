@@ -184,6 +184,7 @@ function scream(t, o = {}) {
   tone(t, 95, .7, { to: 28, v: .5 }); hiss(t, .12, { f: 900, v: .5 });
 }
 HITS.scream = scream;
+HITS.choir = t => [48, 60, 64, 67, 72, 76].forEach((n, i) => { tone(t + i * .05, hz(n), 2.6, { type: i < 2 ? 'triangle' : 'sawtooth', v: .045, a: .5, vib: 4, rate: 5, cut: 1300, wet: .8 }); }); // the sound of a very good brick
 HITS.thud = t => { tone(t, 90, .3, { to: 34, v: .4 }); hiss(t, .18, { f: 300, v: .3, kind: 'lowpass' }); };
 HITS.sob = t => many(3, .3, (d, i) => { tone(t + d, 760 - i * 70, .2, { to: 520 - i * 50, type: 'triangle', v: .13, a: .03, vib: 26, rate: 11, wet: .4 }); hiss(t + d + .19, .08, { f: 2200, v: .06, a: .02 }); }); // sniff
 HITS.violin = t => [[69, 0, .8], [72, .7, .6], [71, 1.2, 1.5]].forEach(([n, d, l]) => { tone(t + d, hz(n), l, { type: 'sawtooth', v: .07, a: .16, vib: 5, rate: 5.5, cut: 2100, wet: .6 }); tone(t + d, hz(n - 12), l, { type: 'triangle', v: .07, a: .2, wet: .5 }); });
