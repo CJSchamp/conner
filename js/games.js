@@ -16,7 +16,7 @@ export const GAMES = {
   pipes: { name: 'Plumbing Emergency', host: 'The Plumber', kind: 'puzzle', pic: { look: ['cap', 'mustache', 'apron'], pal: ['#c94a3a', '#8a2f25', '#4a78c0', '#e9b48c', '#c94a3a'] }, text: '“It is not my fault,” says the plumber, standing in water up to the knee. “Somebody turned all the pipes. It was me. But it is not my fault.”', how: 'Tap a pipe to turn it. Join them all up so the water reaches every piece.' },
   socks: { name: 'Find the Pairs', kind: 'puzzle', pic: { spr: 'basket' }, text: 'A basket of socks sighs when it sees you. “We have been single for so long,” say the socks.', how: 'Turn over two at a time and match every pair. The fewer misses, the better.' },
   tune: { name: 'The Broken Music Box', host: 'The Music Box Doll', kind: 'puzzle', pic: { look: ['tophat', 'doll', 'dress'], pal: ['#c98ad0', '#7f4c8a', '#ffd166', '#f6e3d8', '#5a3522'] }, text: 'A wind-up lady turns slowly on a big music box. She has forgotten the tune. She thinks you might know it. You do. How do you know it?', how: 'Watch and listen, then play the same notes back. It gets one note longer each time.' },
-  closet: { name: 'The Locked Closet', kind: 'puzzle', room: 1, pic: { spr: 'doorway', pal: ['#4a78c0', '#2f5188', '#ffd166'] }, text: 'You step into a closet to look for hangers. The door clicks behind you. It has a lock on the INSIDE, with three dials. Who builds these?', how: 'Look at everything, work out the three dials, and get out. Your pet can help if you get stuck.' },
+  chute: { name: 'The Laundry Chute', by: { name: 'The Chute Operator', look: ['cap', 'human', 'apron'], pal: ['#c9704a', '#8f4a2e', '#7fe0c3', '#c98d62', '#4a5f8a'] }, kind: 'play', pic: { spr: 'basket' }, text: '“INCOMING!” somebody yells, and shoves a basket into your arms. There is a hole in the ceiling. It is rumbling. “Clothes good! Bricks bad! That is the whole training!”', how: 'Slide your finger to move the basket. Catch the clothes. Golden socks count for five. Let the bricks go by: each one you catch knocks clothes out of the basket. It gets faster.', sig: ['gloves', 'Hands of the Catcher', 'Nothing gets past you now. Not even things you wanted to get past you.'] },
   study: { name: 'The Locked Study', kind: 'puzzle', room: 1, pic: { spr: 'doorway', pal: ['#8a5a33', '#5a3522', '#ffd166'] }, text: 'A cozy little study. The door swings shut. Three portraits turn to look at you, then quickly look away.', how: 'Look at everything, work out the three dials, and get out. Your pet can help if you get stuck.' },
   pantry: { name: 'The Locked Pantry', kind: 'puzzle', room: 1, pic: { spr: 'doorway', pal: ['#5b9a4b', '#3a6a30', '#ffd166'] }, text: 'You went in for a snack. This was a trap, and honestly, a good one. The door locks. Something in a jar says “every time.”', how: 'Search the room. Things you find can open other things. Then set the three dials.' },
   clocks: { name: 'The Clock Room', kind: 'puzzle', room: 1, pic: { spr: 'doorway', pal: ['#a5793f', '#6e4d24', '#ffd166'] }, text: 'Tick. Tock. Tick. The door shuts on “tock.” Every clock in here says something different, and one of them is laughing.', how: 'Look at everything, work out the right time, and set it on the door.' },
@@ -77,21 +77,23 @@ export function pipes(r) {
 /** Which pieces the water reaches from the top left. */
 export function wet(t) { const s = new Set([0]), q = [0]; while (q.length) { const i = q.pop(); for (let d = 0; d < 4; d++) { const n = next(i, d); if (n >= 0 && !s.has(n) && t[i] >> d & 1 && t[n] >> ((d + 2) % 4) & 1) { s.add(n); q.push(n); } } } return s; }
 
+/* ---------- the laundry chute ---------- */
+/** Everything that comes down, in order: { t: seconds, x: 0 to 1, k: what, s: how many seconds it takes to fall }. It can always all be caught. */
+export const CHUTE = { sock: 1, shirt: 2, gold: 5, brick: -4 };
+export function chute(r, floor) {
+  const l = []; let t = .6, x = .5; while (t < 30) {
+    const p = t / 30, gap = (.95 - .42 * p) * (1 - .015 * floor), k = r() < .16 + .012 * floor + .08 * p ? 'brick' : r() < .07 ? 'gold' : r() < .35 ? 'shirt' : 'sock';
+    if (k === 'brick') l.push({ t, x: .06 + .88 * r(), k, s: 2.1 - .8 * p }); else { x = Math.max(.06, Math.min(.94, x + (r() - .5) * 1.15 * Math.min(1, gap))); l.push({ t, x, k, s: 2.1 - .8 * p }); } t += gap;
+  } return l;
+}
+export const chuteGrade = (got, l) => { const q = got / l.reduce((t, d) => t + Math.max(0, CHUTE[d.k]), 0); return q >= .85 ? 3 : q >= .62 ? 2 : q >= .35 ? 1 : 0; };
+
 /* ---------- escape rooms ----------
    make(dice) returns { wheels: [choices, …], code: [index, …], things: [...], hints: [three, getting more obvious] }.
    A thing: { id, name, pic, say, art: [[sprite, palette, caption], …], gives: item name, needs: item name, shut: what it says until you have it } */
 const DIGITS = [...'0123456789'], RED = ['#e8443a', '#9c2a26', '#fff'], BLUE = ['#4a8ae0', '#2a58a0', '#fff'], GREEN = ['#5fbf5a', '#357a32', '#fff'], INK = { red: RED, blue: BLUE, green: GREEN };
 const PAPER = ['oddbox', ['#f4f0e6', '#b8b09a', '#4a78c0']], FRAME = ['mirrorframe', ['#d9a441', '#8a5a33', '#fff']];
 export const ROOMS = {
-  closet(r) {
-    const cols = r.mix(['red', 'blue', 'green']), n = { red: r.int(1, 5), blue: r.int(1, 5), green: r.int(1, 5) }; while (n.blue === n.red) n.blue = r.int(1, 5); while (n.green === n.red || n.green === n.blue) n.green = r.int(1, 5);
-    return { wheels: [DIGITS, DIGITS, DIGITS], code: cols.map(c => n[c]), things: [
-      { id: 'line', name: 'Washing line', pic: ['oddsock', cols.map(c => INK[c])[0]], say: 'Socks, pegged up in no order at all. It is upsetting to look at.', art: r.mix(Object.entries(n).flatMap(([c, k]) => Array(k).fill(['oddsock', INK[c], '']))) },
-      { id: 'note', name: 'Note on the door', pic: PAPER, say: `“Dear me. You WILL forget the number again. Count them: ${cols[0]}, then ${cols[1]}, then ${cols[2]}. Love, me.”` },
-      { id: 'coat', name: 'Big coat', pic: ['armor', ['#8a5a33', '#5a3522', '#ffd166']], say: 'You check the pockets. There are smaller pockets in the pockets. That is all.' },
-      { id: 'cal', name: 'Calendar', pic: PAPER, say: 'It is from 1987. Every single day is marked “laundry.”' }],
-      hints: ['The note says what to count. The washing line has something you can count.', `How many ${cols[0]} socks are there? That is the first dial.`, `It is ${cols.map(c => n[c]).join(', ')}.`] };
-  },
   study(r) {
     const SH = ['Moon', 'Star', 'Sun', 'Key', 'Fish'], s = r.mix(SH).slice(0, 3), names = r.mix(['Aunt Petunia', 'Uncle Mort', 'Cousin Ghislaine', 'Great-Aunt Bun']).slice(0, 3), y = r.mix([[1842, 'eighteen forty-two'], [1901, 'nineteen oh-one'], [1950, 'nineteen fifty']]);
     const ppl = names.map((n, i) => ({ n, s: s[i], y: y[i][0] })), old = [...ppl].sort((a, b) => a.y - b.y);

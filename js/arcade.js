@@ -15,7 +15,7 @@ export function start(key, o) {
     end(grade, x = {}) { if (over) return; over = true; probe = {}; o.end(grade, x); },
     q: s => body()?.querySelector(s), tell(m) { const p = t.q('.tell'); if (p) p.textContent = m; }, extra(m) { const e = document.querySelector('#sheet header small'); if (e) e.textContent = m; },
   };
-  if (G.room) escape(t, key); else ({ cups, fish, bats: hunt, birds: hunt, checkers, lights, pipes, socks, tune })[key](t);
+  if (G.room) escape(t, key); else ({ cups, fish, bats: hunt, birds: hunt, checkers, lights, pipes, socks, tune, chute })[key](t);
 }
 const quit = (label = 'Give up') => `<button data-act="quit">${label}</button>`, hintBtn = t => `<button class="mint" data-act="hint">Ask ${t.pet.name}</button>`;
 
@@ -49,6 +49,29 @@ function cups(t) {
 function screen(t, h, draw) { // calls draw(ctx, w, h, seconds) every frame until the game ends
   const c = t.q('canvas'), x = c.getContext('2d'); c.width = 330; c.height = h; x.imageSmoothingEnabled = false; let last = performance.now();
   const f = now => { if (t.over) return; const dt = Math.min(.05, (now - last) / 1000); last = now; draw(x, c.width, h, dt); requestAnimationFrame(f); }; requestAnimationFrame(f); return c;
+}
+
+/* ---------- the laundry chute ---------- */
+function chute(t) {
+  const plan = R.chute(t.r, t.floor), pops = [], H = 420, base = H - 46, LOOK = { sock: ['oddsock', ['#7fe0c3', '#3f9a80', '#ff7a8a']], shirt: ['shirt', ['#6fa8ff', '#3a68b8', '#ffffff']], gold: ['oddsock', ['#ffd166', '#b88a1e', '#fff3b0']], brick: ['oddbox', ['#b5533c', '#7d3526', '#d98a70']] };
+  let time = 0, got = 0, at = .5, want = .5, last = .5, squash = 0, hurt = 0, pile = [], pet = 0; const live = []; let next = 0; probe.plan = plan; probe.aim = x => { want = x; }; Object.defineProperty(probe, 'live', { get: () => live });
+  t.show('<canvas class="view chute" aria-label="Catch the falling laundry"></canvas><p class="tell">Slide your finger to move the basket.</p>', quit('Stop'), { sofar: () => R.chuteGrade(Math.max(0, got), plan) }, '<small>0</small>');
+  const c = screen(t, H, (x, w, h, dt) => {
+    time += dt; while (plan[next] && plan[next].t <= time) live.push({ ...plan[next++], y: 34, a: 0 }); const lx = 26, sx = v => lx + v * (w - lx * 2); at += Math.max(-2.6 * dt, Math.min(2.6 * dt, want - at)); squash = Math.max(0, squash - dt * 5); hurt = Math.max(0, hurt - dt * 2); pet += dt;
+    if (time > 33 && !live.length) { t.sfx.level(); return t.end(R.chuteGrade(Math.max(0, got), plan), { score: Math.max(0, got) }); }
+    const box = (a, b, p, q, k) => { x.fillStyle = k; x.fillRect(Math.round(a), Math.round(b), Math.round(p), Math.round(q)); };
+    box(0, 0, w, h, '#2b3a52'); for (let j = 0; j < 14; j++) for (let i = -1; i < 7; i++) box(i * 56 + (j % 2) * 28 + 1, j * 28 + 1, 54, 26, (i * 5 + j * 3) % 7 ? '#33455f' : '#3b4f6c'); const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0b1020d0'); g.addColorStop(.4, '#0b102000'); g.addColorStop(1, '#0b102060'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    box(0, 0, w, 30, '#8d99a3'); box(0, 24, w, 6, '#5d6873'); box(10, 8, w - 20, 16, '#10131c'); for (let i = 0; i < 9; i++) box(18 + i * 37, 3, 4, 4, '#dfe5e8'); // the hole they fall out of
+    box(0, h - 26, w, 26, '#1c2433'); box(0, h - 26, w, 4, '#46587a');
+    for (const o of live) { const p = (o.y - 34) / (base - 34); o.y += (base - 34) / o.s * dt * (.55 + .9 * Math.max(0, p)); o.a += dt * (o.k === 'brick' ? 2 : 3.4) * (o.x > .5 ? 1 : -1); const X = sx(o.x) + (o.k === 'brick' ? 0 : Math.sin(time * 4 + o.t * 9) * 5), im = sprite(LOOK[o.k][0], LOOK[o.k][1]), s = o.k === 'brick' ? 40 : 42; if (o.k === 'gold') { x.globalAlpha = .3 + .15 * Math.sin(time * 12); x.fillStyle = '#ffd166'; x.beginPath(); x.arc(X, o.y, 27, 0, 7); x.fill(); x.globalAlpha = 1; } x.save(); x.translate(X, o.y); x.rotate(o.a * .6); x.drawImage(im, -s / 2, -s / 2, s, s); x.restore(); }
+    for (let i = live.length; i--;) { const o = live[i]; if (o.y < base - 8) continue; if (o.y < base + 16 && Math.abs(sx(o.x) - sx(at)) < 41) { live.splice(i, 1); const v = R.CHUTE[o.k]; got = Math.max(0, got + v); squash = 1; pops.push({ x: sx(o.x) - 12, y: base - 34, t: .8, s: v > 0 ? `+${v}` : `${v}`, c: v > 0 ? o.k === 'gold' ? '#ffd166' : '#7fe0c3' : '#ff8a7a' }); if (v > 0) { pile = [...pile, LOOK[o.k]].slice(-5); o.k === 'gold' ? t.sfx.loot() : t.sfx.tap(); } else { pile = pile.slice(0, -2); hurt = 1; t.sfx.hit('smash'); t.tell(['CLUNK.', 'That was not clothes.', '“BRICKS BAD!” yells somebody.'][got % 3]); } } else if (o.y > h + 30) live.splice(i, 1); }
+    const X = sx(at), lean = (at - last) * 60; last = at; x.save(); x.translate(X + (hurt ? Math.sin(time * 70) * 5 * hurt : 0), base + 8); x.rotate(Math.max(-.2, Math.min(.2, lean * .12))); x.scale(1 + squash * .14, 1 - squash * .16); pile.forEach((p, i) => x.drawImage(sprite(...p), -34 + (i * 23) % 44, -38 - (i % 2) * 7, 30, 30)); x.drawImage(sprite('basket'), -43, -44, 86, 86); x.restore();
+    x.font = '700 26px "Pixelify Sans",monospace'; for (const p of pops) { p.t -= dt; p.y -= 45 * dt; x.fillStyle = '#0008'; x.fillText(p.s, p.x + 2, p.y + 2); x.fillStyle = p.c; x.fillText(p.s, p.x, p.y); } while (pops[0]?.t <= 0) pops.shift();
+    box(0, 0, w * Math.max(0, 1 - time / 33), 5, '#ffd166'); t.extra(`${got} caught`);
+  });
+  const steer = e => { const q = c.getBoundingClientRect(); want = Math.max(0, Math.min(1, ((e.clientX - q.left) / q.width * c.width - 26) / (c.width - 52))); };
+  c.addEventListener('pointerdown', e => { e.preventDefault(); c.setPointerCapture?.(e.pointerId); steer(e); }); c.addEventListener('pointermove', steer);
+  c.tabIndex = 0; c.addEventListener('keydown', e => { const d = { ArrowLeft: -.14, ArrowRight: .14 }[e.key]; if (d) { want = Math.max(0, Math.min(1, want + d)); e.preventDefault(); e.stopPropagation(); } });
 }
 
 /* ---------- fishing ---------- */

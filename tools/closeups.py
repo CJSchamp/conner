@@ -172,7 +172,7 @@ def eyeball():
         else: a = rs.uniform(-pi, pi); d = 1.1 + abs(rs.gauss(0, .25)); r = rs.uniform(.03, .15); p = Vector((math.cos(a) * d, math.sin(a) * d * .8, -1.12 + r * .7))
         if all((p - q).length > (r + s) * .72 for q, s in placed): placed.append((p, r)); ball(p, r, film, 24)
     box((.95, -1.05, -.98), (.62, .36, .24), mat('soap', (.95, .5, .62), .3, sss=.6, coat=.7), (0, 0, .4), .09, 8); tear((-.35, -1.12, -.62), .08); ball((-.35, -1.0, -.42), .05, WATER())
-def ghost():
+def ghost(tint=(.82, .82, .86), bill=False):
     studio(key=(1, .9, .75), rim=(.4, .6, 1), rp=520, h=4, floor=mat('wood', (.07, .035, .02), .35, bump=[(9, .02, 5)]), floorz=-1.5, cam=(0, -9, .5), aim=(0, 0, -.1)); head = ball((0, 0, .45), (.62, .62, .72)); arm = [ball((s * .72, -.2, -.38), .2) for s in (-1, 1)]; body = cyl((0, 0, -.6), .55, 1.8, r2=.42); fl = D.objects.get('Plane')
     bpy.ops.mesh.primitive_grid_add(x_subdivisions=170, y_subdivisions=170, size=4.5, location=(0, 0, 1.35)); c = bpy.context.object; c.rotation_euler = (0, 0, .5)
     for o in [head, body, fl, *arm]: k = o.modifiers.new('c', 'COLLISION'); o.collision.thickness_outer = .02; o.collision.cloth_friction = 12
@@ -180,10 +180,13 @@ def ghost():
     for f in range(1, 76): s.frame_set(f); bpy.context.view_layer.update()
     bake(c); bpy.context.view_layer.update(); W = c.matrix_world
     for o in [head, body, *arm]: o.hide_render = True
-    m = mat('sheet', (.82, .82, .86), .85, sheen=.5, bump=[(420, .003, 2)]); n, l = m.node_tree.nodes, m.node_tree.links; at = n.new('ShaderNodeAttribute'); at.attribute_name = 'hole'; tr = n.new('ShaderNodeMix'); tr.data_type = 'RGBA'; tr.inputs[6].default_value = (.82, .82, .86, 1); tr.inputs[7].default_value = (.002, .002, .003, 1); rm = n.new('ShaderNodeMapRange'); rm.inputs['From Min'].default_value = .47; rm.inputs['From Max'].default_value = .53; l.new(at.outputs['Fac'], rm.inputs['Value']); l.new(rm.outputs[0], tr.inputs['Factor']); l.new(tr.outputs[2], n['Principled BSDF'].inputs['Base Color'])
+    m = mat('sheet', tint, .85, sheen=.5, bump=[(420, .003, 2)]); n, l = m.node_tree.nodes, m.node_tree.links; at = n.new('ShaderNodeAttribute'); at.attribute_name = 'hole'; tr = n.new('ShaderNodeMix'); tr.data_type = 'RGBA'; tr.inputs[6].default_value = (*tint, 1); tr.inputs[7].default_value = (.002, .002, .003, 1); rm = n.new('ShaderNodeMapRange'); rm.inputs['From Min'].default_value = .47; rm.inputs['From Max'].default_value = .53; l.new(at.outputs['Fac'], rm.inputs['Value']); l.new(rm.outputs[0], tr.inputs['Factor']); l.new(tr.outputs[2], n['Principled BSDF'].inputs['Base Color'])
     a = c.data.attributes.new('hole', 'FLOAT', 'POINT')
     for i, v in enumerate(c.data.vertices): p = W @ v.co; q = min(math.hypot((p.x - s * .24) / .13, (p.z - .52 - s * .02) / .18) for s in (-1, 1)); q = min(q, math.hypot(p.x / .1, (p.z - .13) / .07)); a.data[i].value = max(0, min(1, 1.5 - q)) if p.y < 0 else 0
-    sub = c.modifiers.new('s', 'SUBSURF'); sub.render_levels = 1; link(c, m); wax = mat('wax', (.9, .82, .62), .4, sss=.8); cyl((1.02, -1.1, -1.2), .11, .6, wax); f = lathe([(0, 0), (.035, .03), (.045, .08), (.025, .16), (0, .24)], mat('flame', (1, .45, .08), emit=30), (1.02, -1.1, -.87)); L = D.lights.new('p', 'POINT'); L.energy = 40; L.color = (1, .5, .18); L.shadow_soft_size = .1; o = D.objects.new('p', L); o.location = (1.02, -1.25, -.72); s.collection.objects.link(o)
+    sub = c.modifiers.new('s', 'SUBSURF'); sub.render_levels = 1; link(c, m)
+    if bill: # it has been stamped
+        tag((0, -1.42, -.62), 'UNPAID', .27, (1.15, .03, .42), (.12, 0, .1)); [tear((s * .26, -1.0, .2), .06) for s in (-1, 1)]; return
+    wax = mat('wax', (.9, .82, .62), .4, sss=.8); cyl((1.02, -1.1, -1.2), .11, .6, wax); f = lathe([(0, 0), (.035, .03), (.045, .08), (.025, .16), (0, .24)], mat('flame', (1, .45, .08), emit=30), (1.02, -1.1, -.87)); L = D.lights.new('p', 'POINT'); L.energy = 40; L.color = (1, .5, .18); L.shadow_soft_size = .1; o = D.objects.new('p', L); o.location = (1.02, -1.25, -.72); s.collection.objects.link(o)
 def dryer():
     studio(h=4, aim=(0, 0, 0), cam=(.0, -9, .4), floor=mat('fl', (.1, .13, .16), .15, coat=.5), floorz=-1.62, kp=420); en = mat('enamel', (.78, .77, .72), .22, coat=.8, vary=(2.2, (.8, .79, .74), (.74, .72, .66), (.6, .5, .38)), bump=[(3, .004, 3)]); ch = mat('chrome', (.8, .82, .85), .14, 1); dk = mat('dark', (.015, .012, .02), .7)
     b = box((0, .75, 0), (2.5, 1.9, 3.1), en, bev=.1); k = cyl((0, -.3, -.48), .74, 1.3, rot=(pi / 2, 0, 0), bev=0); q = b.modifiers.new('x', 'BOOLEAN'); q.object = k; q.operation = 'DIFFERENCE'; q.solver = 'EXACT'; k.hide_render = True; cyl((0, .36, -.48), .8, .04, dk, (pi / 2, 0, 0)); 
@@ -250,6 +253,21 @@ def sock():
     col = M('MULTIPLY', s.outputs['X'], 74 * 2 * pi); ab = M('ABSOLUTE', M('SINE', M('MULTIPLY', col, .5), None), None); h = M('MULTIPLY', M('ADD', M('SINE', M('ADD', M('MULTIPLY', s.outputs['Y'], 105 * 2 * pi), M('MULTIPLY', ab, 2.6)), None), 1.4), ab); u = N.new('ShaderNodeBump'); u.inputs['Distance'].default_value = .02; L.new(h, u.inputs['Height']); L.new(u.outputs[0], b.inputs['Normal']); link(o, m); fur(o, 7000, .035, hairmat('fz', (.6, .8, .75), .6), .0014, .1, 1, curl=.6)
     wd = mat('peg', (.6, .36, .16), .5, bump=[(12, .01, 5)]); tube([(-2.6, -.05, 1.66), (0, -.05, 1.5), (2.6, -.05, 1.62)], .02, mat('rope', (.6, .52, .4), .9, bump=[(80, .02, 2)])); [box((x, -.28, 1.45), (.1, .1, .5), wd, (.12, .03, 0), .02) for x in (-.7, -.2)]
 
+def tag(p, text, size, dim, rot): # a card with red letters on it
+    box(p, dim, mat('card', (.9, .87, .78), .5, coat=.3), rot, .02); c = D.curves.new('t', 'FONT'); c.body = text; c.size = size; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.extrude = .006; o = D.objects.new('t', c); R = Matrix.Rotation(rot[2], 4, 'Z') @ Matrix.Rotation(rot[0], 4, 'X')
+    o.matrix_world = Matrix.Translation(Vector(p) + R @ Vector((0, -.022, 0))) @ R @ Matrix.Rotation(pi / 2, 4, 'X'); link(o, mat('red', (.7, .02, .03), .5))
+def star(): # a star mite: warm, soft, five points, and very sorry
+    studio(key=(1, .85, .6), rim=(.5, .45, 1), kp=430, rp=760, h=4.3, aim=(0, 0, .05), cam=(0, -9, .3)); gold = mat('gold', (.95, .6, .1), .38, sss=.55, sssc=(.4, .2, .05), coat=.5, bump=[(9, .02, 4), (70, .005, 2)], vary=(2.4, (.98, .68, .16), (.95, .55, .07), (.85, .38, .04)))
+    P = [ball((0, 0, 0), (.8, .55, .8))]
+    for i in range(5):
+        a = pi / 2 + i * 2 * pi / 5
+        for t in np.linspace(.35, 1, 9): q = .5 * (1 - t) ** .75 + .07; P.append(ball((math.cos(a) * t * 1.5, .05, math.sin(a) * t * 1.5), (q, q * .8, q), seg=24))
+    blend(P, .035, 14, gold); m = eyemat('e', (.24, .12, .38), .36, .74, .2); 
+    for s in (-1, 1):
+        eye((s * .34, -.42, .2), .25, (s * .04, -1, .1), m, gold, .32, s * .5); ball((s * .34, -.66, -.01), .06, WATER(), scale=(2, .8, .6)); tear((s * .42, -.72, -.26), .075); ball((s * .62, -.46, -.18), (.14, .05, .1), mat('blush', (.95, .25, .12), .6, sss=.4), rot=(0, 0, s * .6))
+        tube([(s * (.14 + t * .42), -.62 + t * .12, .64 - t * .18 + .05 * math.sin(t * pi)) for t in np.linspace(0, 1, 12)], .04, mat('brow', (.4, .16, .02), .5), radii=list(np.linspace(1.1, .4, 12)))
+    tube([(x, -.575 + x * x * .4, -.36 - x * x * 1.5) for x in np.linspace(-.2, .2, 20)], .028, mat('mouth', (.12, .03, .01), .5)); rs = random.Random(3)
+    for i in range(46): a, d = rs.uniform(0, 2 * pi), rs.uniform(1.35, 2.6); ball((math.cos(a) * d, rs.uniform(.6, 2), math.sin(a) * d), rs.uniform(.008, .026), mat(f's{i}', rs.choice([(1, .85, .5), (.7, .8, 1), (1, .6, .8)]), emit=9), 12)
 def doll():
     studio(kp=430, rim=(.5, .6, 1), h=3.7, aim=(0, 0, -.12), cam=(0, -9, .4)); por = mat('por', (.86, .7, .64), .13, sss=.35, coat=1, bump=[(2.5, .012, 3)]); o = blend([ball((0, 0, .1), (.86, .8, .92)), ball((0, -.22, -.5), (.6, .5, .42)), ball((-.4, -.42, -.3), .34), ball((.4, -.42, -.3), .34), cyl((0, .1, -1.1), .3, .8, bev=0)], .035, 14, por)
     for s in (-1, 1):
@@ -323,7 +341,7 @@ def imp():
     tg = box((.42, -.72, -1.42), (.56, .03, .34), mat('tag', (.88, .86, .8), .4, coat=.6), (-.35, 0, .12), .02)
     for t, z, k, c in [('HELLO', -1.34, .1, (.7, .05, .05)), ('I am new', -1.5, .11, (.05, .05, .2))]: c1 = D.curves.new('t', 'FONT'); c1.body = t; c1.size = k; c1.align_x = 'CENTER'; c1.align_y = 'CENTER'; c1.extrude = .004; q = D.objects.new('t', c1); q.location = (.42, -.76 - (z + 1.42) * -.36, z); q.rotation_euler = (pi / 2 - .35, 0, .12); link(q, mat('ink', c, .6))
 
-ALL = dict(doll=doll, crab=crab, bat=bat, toad=toad, bones=bones, imp=imp, lint=lint, rat=rat, spider=spider, eye=eyeball, ghost=ghost, dryer=dryer, brick=brick, spoon=spoon, pretzel=pretzel, plunger=plunger, cheese=cheese, rock=rock, sock=sock)
+ALL = dict(star=star, soul=lambda: ghost((.86, .42, .45), True), doll=doll, crab=crab, bat=bat, toad=toad, bones=bones, imp=imp, lint=lint, rat=rat, spider=spider, eye=eyeball, ghost=ghost, dryer=dryer, brick=brick, spoon=spoon, pretzel=pretzel, plunger=plunger, cheese=cheese, rock=rock, sock=sock)
 for nm in names or ALL:
     bpy.ops.wm.read_factory_settings(use_empty=True); ALL[nm](); s = bpy.context.scene; s.render.engine = 'CYCLES'; full = mode == 'full'; s.cycles.samples = (40 if nm == 'lint' else 72) if full else 24; s.cycles.use_denoising = True; s.cycles.max_bounces = 10; s.cycles.transparent_max_bounces = 12
     s.render.resolution_x, s.render.resolution_y = (600, 800) if full else (270, 360); s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.render.image_settings.file_format = 'JPEG' if full else 'PNG'; s.render.image_settings.quality = 82; s.render.filepath = f'{out}/{nm}.' + ('jpg' if full else 'png'); bpy.ops.render.render(write_still=True); print('DONE', nm, flush=True)

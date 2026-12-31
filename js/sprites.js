@@ -35,23 +35,40 @@ gloves: `
 .ccccc..
 .bbbbb..
 ........`,
-pack: `
-......bb
-.....bb.
-.....b..
-...aaaaa
-..aaaaaa
-..acaaaa
-..acaaaa
-..aaaaaa
-..bbbbbb
-.baaaaac
-.baccccc
-.bacaaaa
-.bacaaaa
-.bacaaaa
-..aaaaaa
-..bbbbbb`,
+ring: `
+........
+.....ccc
+....cddc
+....cdaa
+.....caa
+...bbbbb
+..baaaaa
+.baacccc
+.baac...
+baac....
+baac....
+baac....
+.baac...
+.baaaccc
+..bbaaaa
+....bbbb`,
+shirt: `
+........
+........
+..bb..bb
+.baaabcc
+baaaaacc
+baaaaaaa
+baabaaaa
+bab.baaa
+.b..baaa
+....baaa
+....baaa
+....baaa
+....baaa
+....baaa
+....bbbb
+........`,
 shell: `
 ........
 ........

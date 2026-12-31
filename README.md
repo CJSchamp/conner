@@ -15,22 +15,24 @@ A turn-based, permadeath dungeon crawler for phones. Mom asks you to get the lau
 
 | File | What it holds |
 |---|---|
-| `js/data.js` | All content: story scenes, floors, townsfolk and their dialogue, monsters, pets and their orders, skills, classes, perks, gear, items, achievements, the Monster Book, and the score for every floor and boss |
+| `js/data.js` | All content: story scenes, floors, townsfolk and their dialogue, monsters, pets and their orders, skills, classes, gear, items, achievements, the Monster Book, and the score for every floor and boss |
 | `js/extras.js` | More content: odd items and what each does to each monster, secret ways to beat bosses, wandering people, strange rooms, Mom's phone calls, floor twists, the announcer, and the Sock Drawer unlocks |
+| `js/trees.js` | Damage types, fighting styles, every star and the skill tree of each class |
+| `js/sky.js` | The skill tree screen: WebGL clouds, stars, camera, learning a star |
 | `js/games.js` | Mini games and puzzles: hosts, rules, the checkers opponent, escape rooms and prizes |
 | `js/arcade.js` | The mini games on screen |
 | `js/title.js` | The start screen picture, painted in code |
 | `js/closeups.js`, `img/close/` | The sudden detailed close-ups: which monster or item gets one, and pictures made from code by `tools/closeups.py` (Blender) |
 | `img/scare.jpg` | The jump scare. An original 3D sculpt, rendered in Blender from the free MakeHuman base head; not a real person |
 | `js/allies.js` | People who can join you, what they want first, and how they leave |
-| `js/farewells.js` | Sad endings: what they say, how they fall, and what you can do about it |
+| `js/farewells.js` | Sad endings: what they say, how they fall, and what you can do about it. One monster per floor (`star` in `js/data.js`) can have one |
 | `js/casino.js` | Casinos and legendary smiths: people, chips, prices, odds |
 | `js/engine.js` | All rules, with no UI. Difficulty is the `TUNE` line at the top |
 | `js/sprites.js` | Pixel art, drawn as text. Townsfolk are built from hat, face and body parts |
 | `js/audio.js` | Music and sound effects, all synthesised live. No audio files |
 | `js/fx.js` | Attack animations, and which attack uses which |
 | `js/scenery.js` | Floor, wall and battle scenery for each of the nine floors, painted in code |
-| `fonts/` | Pixelify Sans for headings and Atkinson Hyperlegible for text and numbers (both SIL Open Font License) |
+| `fonts/` | Pixelify Sans for headings and Atkinson Hyperlegible for text and numbers and Cinzel for the skill tree (all SIL Open Font License) |
 | `js/ui.js` | Screens, story scenes, map drawing, controls, saving |
 
 A run is one plain JSON object. When its shape changes, extend `migrate()` in `js/engine.js` so existing saves keep working. Bumping `VERSION` discards old saves, so keep that for changes that cannot be converted.

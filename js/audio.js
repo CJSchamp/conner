@@ -185,6 +185,14 @@ function scream(t, o = {}) {
 }
 HITS.scream = scream;
 HITS.choir = t => [48, 60, 64, 67, 72, 76].forEach((n, i) => { tone(t + i * .05, hz(n), 2.6, { type: i < 2 ? 'triangle' : 'sawtooth', v: .045, a: .5, vib: 4, rate: 5, cut: 1300, wet: .8 }); }); // the sound of a very good brick
+HITS.frost = t => { many(6, .035, (d, i) => tone(t + d, 2100 + i * 330, .22, { type: 'triangle', v: .06, wet: .5 })); hiss(t, .3, { f: 5200, v: .12 }); };
+HITS.zap = t => { many(5, .035, d => tone(t + d, R(500, 1900), .05, { type: 'square', v: .08, cut: 4200 })); hiss(t, .2, { f: 3800, v: .16 }); };
+HITS.bleed = t => { HITS.slash(t); hiss(t + .08, .22, { f: 500, v: .24, kind: 'lowpass' }); };
+HITS.sky = t => [36, 43, 48, 55, 60, 67].forEach((n, i) => tone(t + i * .22, hz(n), 7.5 - i * .3, { type: i < 2 ? 'sawtooth' : 'triangle', v: i < 2 ? .035 : .05, a: 2.4, vib: 3, rate: 3 + i * .3, cut: i < 2 ? 420 : 1500, wet: 1, pan: i * .3 - .75 })); // a very large room with nothing in it
+HITS.plunge = t => { hiss(t, 2.2, { f: 300, v: .3, a: 1.1 }); tone(t, 46, 2.6, { to: 184, v: .3, a: .5, wet: .6 }); HITS.keystar(t + 1.5); };
+HITS.ping = t => [84, 91].forEach((n, i) => tone(t + i * .05, hz(n), .9, { type: 'triangle', v: .07, a: .01, wet: .9 }));
+HITS.starlit = t => [60, 67, 72, 76, 79, 84].forEach((n, i) => tone(t + i * .06, hz(n), 1.8, { type: 'triangle', v: .09, a: .02, wet: 1, pan: i % 2 ? .5 : -.5 }));
+HITS.keystar = t => { HITS.choir(t); HITS.starlit(t + .1); tone(t, 55, 1.6, { to: 41, v: .4, wet: .5 }); };
 HITS.thud = t => { tone(t, 90, .3, { to: 34, v: .4 }); hiss(t, .18, { f: 300, v: .3, kind: 'lowpass' }); };
 HITS.sob = t => many(3, .3, (d, i) => { tone(t + d, 760 - i * 70, .2, { to: 520 - i * 50, type: 'triangle', v: .13, a: .03, vib: 26, rate: 11, wet: .4 }); hiss(t + d + .19, .08, { f: 2200, v: .06, a: .02 }); }); // sniff
 HITS.violin = t => [[69, 0, .8], [72, .7, .6], [71, 1.2, 1.5]].forEach(([n, d, l]) => { tone(t + d, hz(n), l, { type: 'sawtooth', v: .07, a: .16, vib: 5, rate: 5.5, cut: 2100, wet: .6 }); tone(t + d, hz(n - 12), l, { type: 'triangle', v: .07, a: .2, wet: .5 }); });

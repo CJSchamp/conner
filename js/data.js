@@ -1,4 +1,5 @@
 // All game content lives here. Add monsters, items, perks and jokes without touching the engine.
+import { STARS } from './trees.js';
 
 export const RARITY = [
   { name: 'Common', color: '#cbbfae', mult: 1, affixes: 0 },
@@ -10,9 +11,9 @@ export const RARITY = [
 
 export const BOXES = {
   bronze: { name: 'Bronze box', color: '#d08a55', items: 1, bonus: 0 },
-  silver: { name: 'Silver box', color: '#cfd8e0', items: 2, bonus: 0.35 },
+  silver: { name: 'Silver box', color: '#cfd8e0', items: 1, bonus: 0.35 },
   gold: { name: 'Gold box', color: '#ffd166', items: 2, bonus: 0.9 },
-  platinum: { name: 'Platinum box', color: '#9ff3e4', items: 3, bonus: 1.5 },
+  platinum: { name: 'Platinum box', color: '#9ff3e4', items: 2, bonus: 1.5 },
 };
 
 // Enemy: [name, sprite, [main, shade, light], special, stat tweaks]
@@ -22,7 +23,7 @@ export const BOXES = {
 export const FLOORS = [
   { name: 'The Laundry Room', wall: '#3f6f8c', face: '#2c5069', tile: '#c9d9d6', alt: '#bccfcc',
     intro: 'Behind the dryer there is a second laundry room, much larger than your house. The machines are all running. Nobody has put anything in them.',
-    mobs: [['Sock Rat', 'rat', ['#a78a7a', '#7b5f54', '#f0b7a8'], 'steal', { hp: .85, spd: 1.3 }],
+    star: 'Sock Rat', mobs: [['Sock Rat', 'rat', ['#a78a7a', '#7b5f54', '#f0b7a8'], 'steal', { hp: .85, spd: 1.3 }],
       ['Lint Lurker', 'blob', ['#b9b4c9', '#8a849e', '#e7e4f2'], 'weak', { hp: 1.1, spd: .7 }],
       ['Angry Dryer', 'machine', ['#dfe5e8', '#9fabb3', '#ff7a5c'], 'burn', { def: 1.3, spd: .7 }]],
     warden: ['Folding Machine', 'golem', ['#9fc4d8', '#64899d', '#fff3c4'], 'stun', {}],
@@ -31,10 +32,10 @@ export const FLOORS = [
     guide: { name: 'The Lint Man', line: 'Do not brush me off. People always brush me off.', look: ['fluff', 'fur', 'robe'], pal: ['#b9b4c9', '#8a849e', '#e7e4f2', '#d5d0e2', '#e7e4f2'], talk: [
       ['Why is the laundry room so scary?', 'Because you noticed. Everyone feels it: the hum, the dark behind the machines. That is the sound of a door that does not close all the way.'],
       ['Where do the socks go?', 'Down. Dryers have always leaked. A sock here, a mitten there. Something at the bottom keeps them, very neatly, in rows.'],
-      ['How do I beat The Spin Cycle?', 'It winds up before it slams you. When you see that, guard. Or let your pet interrupt it. I have seen a goose win an argument with it.']] } },
+      ['Who is The Spin Cycle?', 'It was the first machine down here. They only wanted it to do towels. Then somebody pressed Heavy Duty and went on vacation.']] } },
   { name: 'The Basement', wall: '#6d5a48', face: '#4b3c30', tile: '#aaa090', alt: '#a09686',
     intro: 'Your basement, but it keeps going. There are boxes here labeled with your name, in handwriting you have not learned yet.',
-    mobs: [['Box Spider', 'spider', ['#8a6a4a', '#5a4229', '#e8d2a8'], 'poison', { spd: 1.2 }],
+    star: 'Porcelain Doll', mobs: [['Box Spider', 'spider', ['#8a6a4a', '#5a4229', '#e8d2a8'], 'poison', { spd: 1.2 }],
       ['Paint Can Crab', 'crab', ['#c9574a', '#8a352c', '#cfd6dc'], 'stun', { def: 1.4, spd: .7 }],
       ['Porcelain Doll', 'doll', ['#8fb0d8', '#5a7aa6', '#fff'], 'weak', { hp: .85, spd: 1.2 }]],
     warden: ['Golem of Old Boxes', 'golem', ['#c39a63', '#8a6638', '#f4e3b8'], 'stun', {}],
@@ -43,10 +44,10 @@ export const FLOORS = [
     guide: { name: 'Mabel', line: 'I was your grandmother’s doll. I blink when I want to.', look: ['bow', 'doll', 'dress'], pal: ['#e8615a', '#a63a3a', '#fff', '#fbe9dc', '#5a3522'], talk: [
       ['What is this place?', 'Every basement is the same basement, dear. That is why they all smell alike. You simply walked past where yours is supposed to stop.'],
       ['Did my grandmother come down here?', 'With a rolling pin and a lantern. She was after a tablecloth. She got it back, too. You have her chin.'],
-      ['What about the Furnace?', 'He burns, so bring soap or finish him quickly. He used to be a good furnace. Then someone set him to seventy-four.']] } },
+      ['What about the Furnace?', 'He used to be a good furnace. Sixty-eight degrees, day and night, and never a word. Then someone set him to seventy-four.']] } },
   { name: 'The Crawlspace', wall: '#a8657a', face: '#744354', tile: '#c4a27c', alt: '#b99772',
     intro: 'You have to duck. The pink stuff between the beams is breathing, slowly, like something pretending to be asleep.',
-    mobs: [['Insulation Slime', 'blob', ['#f29ab5', '#bd6480', '#ffe0ea'], 'weak', { hp: 1.15, spd: .8 }],
+    star: 'Rafter Bat', mobs: [['Insulation Slime', 'blob', ['#f29ab5', '#bd6480', '#ffe0ea'], 'weak', { hp: 1.15, spd: .8 }],
       ['Rafter Bat', 'bat', ['#6a5470', '#43344a', '#ff9a8f'], 'drain', { hp: .85, spd: 1.4 }],
       ['Nail Beetle', 'beetle', ['#9aa3ab', '#646c74', '#f2b83b'], 'multi', { def: 1.2 }]],
     warden: ['The Raccoon Regent', 'rat', ['#8b8f98', '#4a4d56', '#e5e7eb'], 'steal', { spd: 1.3 }],
@@ -55,10 +56,10 @@ export const FLOORS = [
     guide: { name: 'Wallace', line: 'I live in the walls. You hum when you brush your teeth. It is nice.', look: ['bald', 'pale', 'robe'], pal: ['#b7a07a', '#84714f', '#e9dcc0', '#dfe3d6', '#dfe3d6'], talk: [
       ['You live in our walls?', 'Between them. There is more between than there is house. I knock sometimes. Your mother knocks back.'],
       ['My mom knows about this?', 'She came through here when she was twelve, mad as a hornet, with a laundry basket on her head. She left the cots for whoever came next. That was her idea.'],
-      ['Who is Mother of Legs?', 'She poisons, and she hits in threes. Guarding stops both. She is not cruel. She just wants everyone to stay for dinner.']] } },
+      ['Who is Mother of Legs?', 'She has four hundred children and she knows every single name. She is not cruel. She just wants everyone to stay for dinner.']] } },
   { name: 'The Drains', wall: '#2f7277', face: '#1e5156', tile: '#9dbcaa', alt: '#91b09e',
     intro: 'All pipes lead here. You can hear every bath anyone has ever taken. Somebody down here is still singing in one.',
-    mobs: [['Drain Eel', 'serpent', ['#4b6a86', '#2e455a', '#b9f0ff'], 'stun', { spd: 1.2 }],
+    star: 'Gutter Toad', mobs: [['Drain Eel', 'serpent', ['#4b6a86', '#2e455a', '#b9f0ff'], 'stun', { spd: 1.2 }],
       ['Gutter Toad', 'toad', ['#7f9a4a', '#566728', '#f0f3b0'], 'poison', { hp: 1.2, spd: .8 }],
       ['Hairball', 'blob', ['#5a4a42', '#382c27', '#a58c7c'], 'weak', { hp: 1.1 }]],
     warden: ['The Grout Knight', 'knight', ['#a9c0b8', '#6c857c', '#f2e6b4'], 'stun', {}],
@@ -67,10 +68,10 @@ export const FLOORS = [
     guide: { name: 'The Last Plumber', line: 'I am a ghost, before you ask. The invoice is still open.', look: ['cap', 'ghost', 'ghostbody'], pal: ['#a9d8e8', '#6fa6ba', '#fff', '#d5f0f8', '#5a8fa6'], talk: [
       ['What happened to you?', 'Your great-grandfather called about a drip. I followed it down. The drip is not water. It is time. It runs downhill, same as anything.'],
       ['What is under the drains?', 'Bones, then fire, then nothing, then something. In that order. Folks think the fire is the bottom. The fire is the halfway mark.'],
-      ['Any advice on The Clog?', 'He drinks your health to mend himself. Hit hard, do not dawdle, and never reach in with your hand.']] } },
+      ['Who is The Clog?', 'He started as one hair. ONE. Everybody saw him and everybody said, “I will get it later.” Later is a big fellow now.']] } },
   { name: 'The Bone Cellar', wall: '#8b8468', face: '#5f5a45', tile: '#d8cfb4', alt: '#ccc3a8',
     intro: 'The walls are stacked with everyone who ever owned your house. They seem pleased to have company.',
-    mobs: [['Restless Relative', 'skeleton', ['#efe9d8', '#b0a68c', '#9a4cb4'], 'drain', {}],
+    star: 'Restless Relative', mobs: [['Restless Relative', 'skeleton', ['#efe9d8', '#b0a68c', '#9a4cb4'], 'drain', {}],
       ['Candle Ghost', 'ghost', ['#ffe2a0', '#c9a24e', '#ffffff'], 'burn', { spd: 1.3, def: .8 }],
       ['Coffin Beetle', 'beetle', ['#5a3f2e', '#38261a', '#d8cfb4'], 'poison', { def: 1.3 }]],
     warden: ['The Crypt Knight', 'knight', ['#75705e', '#4b4739', '#b4e08a'], 'weak', {}],
@@ -79,10 +80,10 @@ export const FLOORS = [
     guide: { name: 'Sister Tallow', line: 'I keep the candles. There is one for you. It is still quite tall.', look: ['veil', 'human', 'robe'], pal: ['#3a3a4a', '#23232f', '#fff', '#d9a987', '#f4f0e6'], talk: [
       ['Who is buried here?', 'Those who went for the laundry and got tired. There is no shame in it. Each made it a little farther than the one before.'],
       ['What are they afraid of?', 'Not the fire. The folding. Listen: crease, smooth, turn. Something below is putting the world away, one lost thing at a time.'],
-      ['How do I face Great-Great-Grandfather?', 'He weakens you, then feeds on you. Guard when he is about to do either. And compliment the wallpaper. He hung it himself.']] } },
+      ['What was Great-Great-Grandfather like?', 'He built this whole cellar with his own two hands, and then he died, and then he kept complaining about the cellar. He is very proud of the wallpaper.']] } },
   { name: 'Hell’s Front Porch', wall: '#9c4a2b', face: '#6b2f1a', tile: '#d09a72', alt: '#c48e66',
     intro: 'There is a doormat. It says WELCOME, and it means it. There is also a line, and you have been moved to the front.',
-    mobs: [['Greeter Imp', 'imp', ['#ff8a3c', '#c04a16', '#ffe58a'], 'burn', { spd: 1.3 }],
+    star: 'Greeter Imp', mobs: [['Greeter Imp', 'imp', ['#ff8a3c', '#c04a16', '#ffe58a'], 'burn', { spd: 1.3 }],
       ['Porch Hound', 'rat', ['#7a2d2c', '#4d1a1b', '#ffb03c'], 'multi', { spd: 1.3, hp: .9 }],
       ['Tar Slime', 'blob', ['#3a2c33', '#21181d', '#ff7a3c'], 'burn', { hp: 1.25, spd: .7 }]],
     warden: ['The Toll Collector', 'demon', ['#b8683e', '#7c3f20', '#fff3c4'], 'steal', {}],
@@ -91,10 +92,10 @@ export const FLOORS = [
     guide: { name: 'A Poet, Lost', line: 'Midway through my life I went for the towels.', look: ['laurel', 'human', 'robe'], pal: ['#c23b3b', '#852525', '#fff', '#e9b48c', '#7fb04a'], talk: [
       ['Is this really Hell?', 'The porch of it. Most people never get past the porch. They argue with the committee about whether they belong here, and that is the punishment.'],
       ['Why does Hell want my laundry?', 'It does not. It is only on the way. Things fall through Hell like coins through a grate. Even the devils wonder who is catching them.'],
-      ['Who is the Welcome Committee?', 'It hits in threes and it burns. Bring soap, bring manners, and do not sign the guest book.']] } },
+      ['Who is the Welcome Committee?', 'There are nine of them in that one suit. They voted on it. They vote on everything. It once took them forty years to say hello.']] } },
   { name: 'Hell, Proper', wall: '#8a1f2c', face: '#5a1019', tile: '#6e4a4a', alt: '#644242',
     intro: 'It is exactly as advertised. Somewhere a dryer buzzes, and buzzes, and nobody is allowed to get it.',
-    mobs: [['Pitchfork Imp', 'imp', ['#d8334a', '#8f1a2c', '#ffd166'], 'multi', { spd: 1.2 }],
+    star: 'Unpaid Soul', mobs: [['Pitchfork Imp', 'imp', ['#d8334a', '#8f1a2c', '#ffd166'], 'multi', { spd: 1.2 }],
       ['Flame Serpent', 'serpent', ['#ff7a2c', '#b8431a', '#ffe58a'], 'burn', { spd: 1.2 }],
       ['Unpaid Soul', 'ghost', ['#e8b0b0', '#a86a6a', '#ffffff'], 'drain', { def: .8 }]],
     warden: ['Middle Management', 'demon', ['#7a1f3a', '#4d1023', '#ffb0c0'], 'weak', {}],
@@ -103,10 +104,10 @@ export const FLOORS = [
     guide: { name: 'The Ferryman', line: 'Off shift. Sit. The river can wait. It has nowhere to be.', look: ['hood', 'void', 'robe'], pal: ['#4a4a5e', '#2e2e40', '#9ff3e4', '#1b1420', '#5e5e76'], talk: [
       ['Do you know who is at the bottom?', 'I have ferried gods who would not say the name. They call it the One Who Folds. It was here before down was a direction.'],
       ['What does it want?', 'Tidiness. It finds a loose thing and folds it away. Socks, at first. Then keys. Then names. When all of it is folded, there will be nothing left out.'],
-      ['How did my mom get past the Devil?', 'She asked him to hold her basket. He was so surprised that he did. If you lack a basket: he burns you, then weakens you. Soap answers both.']] } },
+      ['How did my mom get past the Devil?', 'She walked right by him, humming. He has never told anyone. He still hums it himself when he thinks nobody is around.']] } },
   { name: 'The Ether', wall: '#7fa8c9', face: '#5b82a6', tile: '#e6ecf5', alt: '#d9e2ef', speck: '#ffffff',
     intro: 'The fire ends and there is no floor, only the idea of one. Your footsteps arrive a moment after you do.',
-    mobs: [['Dream Moth', 'moth', ['#f0c8e8', '#b98ab0', '#ffe9a8'], 'weak', { spd: 1.4 }],
+    star: 'Drifting Eye', mobs: [['Dream Moth', 'moth', ['#f0c8e8', '#b98ab0', '#ffe9a8'], 'weak', { spd: 1.4 }],
       ['Forgotten Thought', 'ghost', ['#b8d8f0', '#86a8c6', '#ffffff'], 'drain', { hp: 1.1 }],
       ['Drifting Eye', 'eye', ['#ffd9a0', '#d0a05a', '#7ec8e3'], 'stun', { def: .9 }]],
     warden: ['An Unfinished Angel', 'seraph', ['#fff4d8', '#d8c294', '#ffc93c'], 'heal', {}],
@@ -115,10 +116,10 @@ export const FLOORS = [
     guide: { name: 'Grandma', line: 'Oh, look at you. You are too thin and you are holding that wrong.', look: ['bun', 'glasses', 'ghostbody'], pal: ['#d8c8f0', '#a594c8', '#fff', '#f0d5c0', '#f4f7fb'], talk: [
       ['Grandma? Is it really you?', 'The part that got left over. That is all the ether is, sweet pea: what remains when nobody is looking. It is quite restful.'],
       ['Did you ever reach the bottom?', 'Once. I saw it folding. I threw my rolling pin and I ran. Your mother did better. She made it a deal, and she will not tell me what.'],
-      ['How do I wake The Sleeper?', 'You do not. You finish before it dreams itself well again. Hit it hard whenever it is healing, and guard when it winds up.']] } },
+      ['What does The Sleeper dream about?', 'Everything up here. You. Me. That lamp. It had a bad one last week, and that is why there is no Floor Eight and a Half.']] } },
   { name: 'The Fold', wall: '#2b2a5e', face: '#1a1942', tile: '#4a4a8c', alt: '#434380', speck: '#ffe9a8',
     intro: 'The dark is creased. Stars sit in stacks. At the very end, something vast is folding a pillowcase that belongs to you.',
-    mobs: [['Star Mite', 'star', ['#ffe07a', '#d0a02c', '#ffffff'], 'burn', { spd: 1.4, hp: .9 }],
+    star: 'Star Mite', mobs: [['Star Mite', 'star', ['#ffe07a', '#d0a02c', '#ffffff'], 'burn', { spd: 1.4, hp: .9 }],
       ['Void Eel', 'serpent', ['#6a4ad0', '#3f2a8a', '#9ff3e4'], 'drain', { spd: 1.2 }],
       ['Very Small God', 'doll', ['#7fe0c3', '#3f9a80', '#ffd166'], 'multi', { def: 1.2 }]],
     warden: ['The Choir That Watches', 'seraph', ['#9ff3e4', '#4fa89a', '#ff5a7a'], 'stun', {}],
@@ -127,45 +128,45 @@ export const FLOORS = [
     guide: { name: 'A Girl With a Basket', line: 'You took forever. I am twelve. I am also your mom. Do not make it weird.', look: ['ponytail', 'human', 'dress'], pal: ['#ffc93c', '#c4912a', '#fff', '#e9b48c', '#8a4a2a'], talk: [
       ['Mom?', 'The part of me that stayed. That was the deal: it let the rest of me go home, and I keep it company. I have beaten it at cards four thousand times.'],
       ['Why did you send me down here?', 'I didn’t know it would open for you! …Okay. I hoped it would not. But I packed the cots, didn’t I? I always pack for you.'],
-      ['How do we stop it?', 'It can fold stars. It can fold time. There is one thing in the universe it has never managed to fold, and it is in our laundry. Go get the fitted sheet.']] } },
+      ['How do we stop it?', 'I asked it, once. It said it just wants everything to be neat. It folded my whole street into a square, and then it said “There,” and it sounded so happy.']] } },
 ];
 
 // Total uses needed for skill levels 1 to 5.
 export const SKILL_USES = [0, 10, 30, 60, 100];
 // Skill: mult is damage relative to a basic attack. st: [status, chance, turns]
 export const SKILLS = {
-  haymaker: { name: 'Haymaker', mp: 4, mult: 1.8, desc: 'One big swing at one enemy.' },
-  mop: { name: 'Mop Sweep', mp: 5, mult: .95, all: 1, desc: 'Hits every enemy.' },
-  lob: { name: 'Bleach Lob', mp: 5, mult: 1, st: ['poison', 1, 4], desc: 'Damages and poisons one enemy.' },
+  haymaker: { name: 'Haymaker', mp: 4, ty: 'melee', mult: 1.8, desc: 'One big swing at one enemy.' },
+  mop: { name: 'Mop Sweep', mp: 5, ty: 'melee', mult: .95, all: 1, desc: 'Hits every enemy.' },
+  lob: { name: 'Bleach Lob', mp: 5, ty: 'ranged', el: 'poison', mult: 1, st: ['poison', 1, 4], desc: 'Damages and poisons one enemy.' },
   bandage: { name: 'Duct Tape', mp: 6, heal: .35, desc: 'Restores 35% of your health.' },
-  headbutt: { name: 'Headbutt', mp: 6, mult: 1.2, st: ['stun', .7, 1], desc: 'Likely to stun one enemy.' },
-  fire: { name: 'Aerosol Torch', mp: 7, mult: 1.1, all: 1, st: ['burn', .7, 3], desc: 'Burns every enemy.' },
-  flurry: { name: 'Fork Flurry', mp: 7, mult: .7, hits: 4, desc: 'Four quick hits on one enemy.' },
-  heckle: { name: 'Heckle', mp: 4, mult: .5, all: 1, st: ['weak', 1, 3], desc: 'Weakens every enemy.' },
-  siphon: { name: 'Siphon', mp: 7, mult: 1.5, drain: .6, desc: 'Damage one enemy and heal from it.' },
+  headbutt: { name: 'Headbutt', mp: 6, ty: 'melee', mult: 1.2, st: ['stun', .7, 1], desc: 'Likely to stun one enemy.' },
+  fire: { name: 'Aerosol Torch', mp: 7, ty: 'magic', el: 'fire', mult: 1.1, all: 1, st: ['burn', .7, 3], desc: 'Burns every enemy.' },
+  flurry: { name: 'Fork Flurry', mp: 7, ty: 'melee', el: 'bleed', mult: .7, hits: 4, desc: 'Four quick hits on one enemy.' },
+  heckle: { name: 'Heckle', mp: 4, ty: 'magic', mult: .5, all: 1, st: ['weak', 1, 3], desc: 'Weakens every enemy.' },
+  siphon: { name: 'Siphon', mp: 7, ty: 'magic', mult: 1.5, drain: .6, desc: 'Damage one enemy and heal from it.' },
   bulwark: { name: 'Vending Shield', mp: 6, shield: .4, desc: 'Gain a shield worth 40% of max health.' },
-  audit: { name: 'Hostile Audit', mp: 10, mult: 3, desc: 'Triple damage. Tax deductible.' },
-  meteor: { name: 'Ceiling Collapse', mp: 13, mult: 2, all: 1, desc: 'Drops the building on every enemy.' },
-  bouncer: { name: 'Out You Go', mp: 6, mult: 1.6, st: ['stun', .5, 1], shield: .15, desc: 'Hit, maybe stun, and gain a shield.' },
-  hedge: { name: 'Topiary Bolt', mp: 7, mult: 1.6, all: 1, desc: 'Leafy lightning hits every enemy.' },
-  itemize: { name: 'Itemized Inferno', mp: 7, mult: 1.6, st: ['burn', 1, 4], desc: 'Heavy hit that always burns.' },
-  juggle: { name: 'Knife Juggle', mp: 6, mult: .65, hits: 5, desc: 'Five hits, each can crit.' },
-  triage: { name: 'Triage', mp: 7, heal: .5, cure: 1, desc: 'Heal 50% and cure ailments.' },
-  pocket: { name: 'Five Finger Discount', mp: 5, mult: 1.5, gold: 1, desc: 'Hit one enemy and shake out gold.' },
-  boo: { name: 'Boo', mp: 6, mult: 1.1, all: 1, st: ['weak', 1, 2], desc: 'Hits and weakens every enemy.' },
-  laser: { name: 'Pew Pew', mp: 6, mult: 1.9, st: ['stun', .35, 1], desc: 'A big hit that may stun. You make the noise yourself.' },
+  audit: { name: 'Hostile Audit', mp: 10, ty: 'magic', mult: 3, desc: 'Triple damage. Tax deductible.' },
+  meteor: { name: 'Ceiling Collapse', mp: 13, ty: 'ranged', mult: 2, all: 1, desc: 'Drops the building on every enemy.' },
+  bouncer: { name: 'Out You Go', mp: 6, ty: 'melee', mult: 1.6, st: ['stun', .5, 1], shield: .15, desc: 'Hit, maybe stun, and gain a shield.' },
+  hedge: { name: 'Topiary Bolt', mp: 7, ty: 'magic', el: 'shock', mult: 1.6, all: 1, desc: 'Leafy lightning hits every enemy.' },
+  itemize: { name: 'Itemized Inferno', mp: 7, ty: 'magic', el: 'fire', mult: 1.6, st: ['burn', 1, 4], desc: 'Heavy hit that always burns.' },
+  juggle: { name: 'Knife Juggle', mp: 6, ty: 'ranged', el: 'bleed', mult: .65, hits: 5, desc: 'Five hits, each can crit.' },
+  triage: { name: 'Triage', mp: 8, heal: .35, cure: 1, desc: 'Heal 35% and cure ailments.' },
+  pocket: { name: 'Five Finger Discount', mp: 5, ty: 'melee', el: 'poison', mult: 1.5, gold: 1, desc: 'Hit one enemy and shake out gold.' },
+  boo: { name: 'Boo', mp: 6, ty: 'magic', el: 'frost', mult: 1.1, all: 1, st: ['weak', 1, 2], desc: 'Hits and weakens every enemy.' },
+  laser: { name: 'Pew Pew', mp: 6, ty: 'ranged', el: 'shock', mult: 1.9, st: ['stun', .35, 1], desc: 'A big hit that may stun. You make the noise yourself.' },
 };
 
 // mods apply from level 1, grow is added every level after that. look and pal are the costume.
 export const CLASSES = {
-  bouncer: { name: 'Bouncer', desc: 'Tough and slow. Hits back when hit. Good first pick.', mods: { hp: 10, def: 2, thorns: 12 }, grow: { hp: 1.8, def: .35 }, skill: 'bouncer', weapon: 'Velvet Rope Post', look: ['shades', 'human', 'suit'], pal: ['#2f2f3d', '#1d1d28', '#fff', '#e9b48c', '#1b1420'], costume: 'Dad’s sunglasses and a very serious black suit.' },
-  hedge: { name: 'Hedge Wizard', desc: 'Skills hit every enemy, with juice to spare.', mods: { mp: 6, regen: 1, atk: 1 }, grow: { mp: 1, atk: .55, hp: .8 }, skill: 'hedge', weapon: 'Enchanted Pruner', look: ['wizard', 'human', 'robe'], pal: ['#5b9a4b', '#3a6a30', '#ffd166', '#e9b48c', '#3a6a30'], costume: 'A pointy hat and a bathrobe covered in leaves.' },
-  pyro: { name: 'Pyro-Accountant', desc: 'Big single hits that keep burning.', mods: { atk: 2, burn: 15 }, grow: { atk: .5, burn: .8, hp: .5 }, skill: 'itemize', weapon: 'Flammable Ledger', look: ['flame', 'glasses', 'tie'], pal: ['#f4f0e6', '#b8b09a', '#d8334a', '#e9b48c', '#ff8a2c'], costume: 'Office shirt, red tie, and hair gelled into flames.' },
-  juggler: { name: 'Knife Juggler', desc: 'Fast, dodgy, lots of critical hits.', mods: { spd: 4, crit: 10, atk: 1 }, grow: { spd: .4, atk: .25, crit: .3 }, skill: 'juggle', weapon: 'Three Butter Knives', look: ['jester', 'human', 'motley'], pal: ['#c04fb0', '#5a4ad0', '#ffd166', '#e9b48c', '#c04fb0'], costume: 'A jester’s hat with bells and mismatched everything.' },
-  medic: { name: 'Hall Medic', desc: 'Heals mid-fight and drains health from hits.', mods: { hp: 4, mp: 3, steal: 3 }, grow: { hp: .2, mp: .2, steal: .05 }, skill: 'triage', weapon: 'Expired Defibrillator', look: ['medcap', 'human', 'scrubs'], pal: ['#eef4f5', '#a9bcc2', '#e8443a', '#e9b48c', '#eef4f5'], costume: 'A white coat and a nurse’s cap with a red cross.' },
-  goblin: { name: 'Loot Goblin', desc: 'More gold and better drops. Harder start.', mods: { luck: 10, gold: 40, atk: 1 }, grow: { luck: .6, atk: .7, hp: 1.2 }, skill: 'pocket', weapon: 'Someone’s Umbrella', look: ['goblin', 'human', 'sack'], pal: ['#a5793f', '#73522a', '#ffc93c', '#8fbf5a', '#6f9a3e'], costume: 'Green face paint, big ears, and a sack for the loot.' },
-  ghost: { name: 'Bedsheet Ghost', lock: 1, desc: 'Hard to hit. Scares everything at once.', mods: { spd: 7, luck: 3, mp: 3 }, grow: { spd: .5, atk: .45, hp: .7 }, skill: 'boo', weapon: 'Rattly Chain', look: ['bald', 'ghost', 'ghostbody'], pal: ['#f4f4fb', '#c3c6da', '#fff', '#f4f4fb', '#f4f4fb'], costume: 'The good sheet, with two holes cut in it. Mom does not know yet.' },
-  robot: { name: 'Cardboard Robot', lock: 1, desc: 'Sturdy and loud. Its laser is very real to you.', mods: { hp: 8, def: 3, mp: 2 }, grow: { def: .4, hp: 1.1, mp: .4 }, skill: 'laser', weapon: 'Wrapping Paper Tube', look: ['boxhat', 'human', 'boxbody'], pal: ['#c39a63', '#8a6638', '#9ff3e4', '#e9b48c', '#c39a63'], costume: 'Two boxes, some foil, and a whole roll of tape.' },
+  bouncer: { name: 'Bouncer', desc: 'Tough and slow. Melee, with bleeding. Good first pick.', mods: { hp: 10, def: 2, thorns: 12 }, grow: { hp: 1.4, def: .25 }, skill: 'bouncer', weapon: 'Velvet Rope Post', arm: ['melee', 'bleed'], look: ['shades', 'human', 'suit'], pal: ['#2f2f3d', '#1d1d28', '#fff', '#e9b48c', '#1b1420'], costume: 'Dad’s sunglasses and a very serious black suit.' },
+  hedge: { name: 'Hedge Wizard', desc: 'Magic that hits everybody: lightning and poison.', mods: { hp: 6, mp: 6, regen: 1, atk: 1, def: 1 }, grow: { mp: 1, atk: .75, hp: 2.3, def: .2 }, skill: 'hedge', weapon: 'Enchanted Pruner', arm: ['magic', 'shock'], look: ['wizard', 'human', 'robe'], pal: ['#5b9a4b', '#3a6a30', '#ffd166', '#e9b48c', '#3a6a30'], costume: 'A pointy hat and a bathrobe covered in leaves.' },
+  pyro: { name: 'Pyro-Accountant', desc: 'Fire magic. Big single hits that keep burning.', mods: { atk: 2, burn: 15 }, grow: { atk: .75, burn: .8, hp: 1.6 }, skill: 'itemize', weapon: 'Flammable Ledger', arm: ['magic', 'fire'], look: ['flame', 'glasses', 'tie'], pal: ['#f4f0e6', '#b8b09a', '#d8334a', '#e9b48c', '#ff8a2c'], costume: 'Office shirt, red tie, and hair gelled into flames.' },
+  juggler: { name: 'Knife Juggler', desc: 'Throws things. Fast, with lots of crits and bleeding.', mods: { spd: 4, crit: 10, atk: 1 }, grow: { spd: .4, atk: .55, crit: .3, hp: 1.8 }, skill: 'juggle', weapon: 'Three Butter Knives', arm: ['ranged', 'bleed'], look: ['jester', 'human', 'motley'], pal: ['#c04fb0', '#5a4ad0', '#ffd166', '#e9b48c', '#c04fb0'], costume: 'A jester’s hat with bells and mismatched everything.' },
+  medic: { name: 'Hall Medic', desc: 'Heals mid-fight. Poison and lightning, for medical reasons.', mods: { mp: 3, steal: 1 }, grow: { mp: .1 }, skill: 'triage', weapon: 'Expired Thermometer', arm: ['magic', 'poison'], look: ['medcap', 'human', 'scrubs'], pal: ['#eef4f5', '#a9bcc2', '#e8443a', '#e9b48c', '#eef4f5'], costume: 'A white coat and a nurse’s cap with a red cross.' },
+  goblin: { name: 'Loot Goblin', desc: 'Melee and poison, more gold, better drops. Harder start.', mods: { luck: 10, gold: 40, atk: 1 }, grow: { luck: .6, atk: 1, hp: 3.2, def: .3 }, skill: 'pocket', weapon: 'Someone’s Umbrella', arm: ['melee', 'poison'], look: ['goblin', 'human', 'sack'], pal: ['#a5793f', '#73522a', '#ffc93c', '#8fbf5a', '#6f9a3e'], costume: 'Green face paint, big ears, and a sack for the loot.' },
+  ghost: { name: 'Bedsheet Ghost', lock: 1, desc: 'Frost magic. Hard to hit, and scares everything at once.', mods: { spd: 7, luck: 3, mp: 3 }, grow: { spd: .5, atk: .45, hp: .7 }, skill: 'boo', weapon: 'Rattly Chain', arm: ['magic', 'frost'], look: ['bald', 'ghost', 'ghostbody'], pal: ['#f4f4fb', '#c3c6da', '#fff', '#f4f4fb', '#f4f4fb'], costume: 'The good sheet, with two holes cut in it. Mom does not know yet.' },
+  robot: { name: 'Cardboard Robot', lock: 1, desc: 'Ranged lightning. Sturdy and loud. The laser is very real to you.', mods: { hp: 8, def: 3, mp: 2 }, grow: { def: .4, hp: 1.1, mp: .4 }, skill: 'laser', weapon: 'Wrapping Paper Tube', arm: ['ranged', 'shock'], look: ['boxhat', 'human', 'boxbody'], pal: ['#c39a63', '#8a6638', '#9ff3e4', '#e9b48c', '#c39a63'], costume: 'Two boxes, some foil, and a whole roll of tape.' },
 };
 
 // Companions. Feed them spare gear to level up. Orders are free actions once the meter is full.
@@ -198,30 +199,32 @@ export const PETS = {
 };
 
 export const PERKS = {
-  beef: { name: 'Beefy', desc: '+18 max health', mods: { hp: 18 } },
-  mean: { name: 'Mean Streak', desc: '+3 attack', mods: { atk: 3 } },
-  thick: { name: 'Thick Skin', desc: '+3 defense', mods: { def: 3 } },
-  quick: { name: 'Quick Feet', desc: '+4 speed (dodge and flee)', mods: { spd: 4 } },
-  juice: { name: 'Extra Juice', desc: '+8 max juice', mods: { mp: 8 } },
-  lucky: { name: 'Lucky Socks', desc: '+6 luck (better loot)', mods: { luck: 6 } },
-  sharp: { name: 'Sharp Eye', desc: '+7% crit chance', mods: { crit: 7 } },
-  leech: { name: 'Leech', desc: 'Heal for 5% of damage dealt', mods: { steal: 5 } },
-  spiky: { name: 'Spiky', desc: 'Reflect 12% of damage taken', mods: { thorns: 12 } },
-  hydrate: { name: 'Stay Hydrated', desc: '+1 juice every turn', mods: { regen: 1 } },
-  arson: { name: 'Light Arson', desc: '+12% chance to burn on hit', mods: { burn: 12 } },
-  coupon: { name: 'Coupon Book', desc: '+20% gold found', mods: { gold: 20 } },
-  goose: { name: 'Pet Treats', desc: 'Your pet’s meter fills faster and it hits harder', mods: { goose: 1 } },
-  // These change how you play. At most one is offered at a time, and each can be taken once.
-  glass: { name: 'Glass Cannon', desc: '+50% attack, but 35% less max health', mods: {}, rule: 1 },
-  leash: { name: 'Off the Leash', desc: 'Your pet attacks every turn, but you can never guard', mods: {}, rule: 1 },
-  toxic: { name: 'Acquired Taste', desc: 'Poison heals you instead of hurting you', mods: {}, rule: 1 },
-  echo: { name: 'Echo', desc: 'One in three skills costs no juice', mods: {}, rule: 1 },
-  crunch: { name: 'Adrenaline', desc: 'Below 35% health, you deal 60% more damage', mods: {}, rule: 1 },
-  rich: { name: 'Big Spender', desc: 'The more gold you carry, the harder you hit (up to +50%)', mods: {}, rule: 1 },
-  friendly: { name: 'People Person', desc: 'Monsters who leave as friends heal you 20% and always leave a gift', mods: {}, rule: 1 },
+  beef: { hue: '#ff9a86', name: 'Beefy', desc: '+18 max health', mods: { hp: 18 } },
+  mean: { hue: '#ffb35c', name: 'Mean Streak', desc: '+3 attack', mods: { atk: 3 } },
+  thick: { hue: '#8fb4ff', name: 'Thick Skin', desc: '+3 defense', mods: { def: 3 } },
+  quick: { hue: '#9ff0b8', name: 'Quick Feet', desc: '+4 speed (dodge and flee)', mods: { spd: 4 } },
+  juice: { hue: '#74a8ff', name: 'Extra Juice', desc: '+8 max juice', mods: { mp: 8 } },
+  lucky: { hue: '#ffdf6e', name: 'Lucky Socks', desc: '+6 luck (better loot)', mods: { luck: 6 } },
+  sharp: { hue: '#ff8ad8', name: 'Sharp Eye', desc: '+7% crit chance', mods: { crit: 7 } },
+  leech: { hue: '#ff6a8a', name: 'Leech', desc: 'Heal for 5% of damage dealt', mods: { steal: 5 } },
+  spiky: { hue: '#c9a6ff', name: 'Spiky', desc: 'Reflect 12% of damage taken', mods: { thorns: 12 } },
+  hydrate: { hue: '#66e2ff', name: 'Stay Hydrated', desc: '+1 juice every turn', mods: { regen: 1 } },
+  arson: { hue: '#ff8a3c', name: 'Light Arson', desc: '+12% chance to burn on hit', mods: { burn: 12 } },
+  coupon: { hue: '#ffc94a', name: 'Coupon Book', desc: '+20% gold found', mods: { gold: 20 } },
+  goose: { hue: '#7fe0c3', name: 'Pet Treats', desc: 'Your pet’s meter fills faster and it hits harder', mods: { goose: 1 } },
+  // These change how you play. Each can be taken once.
+  glass: { hue: '#d9f4ff', name: 'Glass Cannon', desc: '+50% attack, but 35% less max health', mods: {}, rule: 1 },
+  leash: { hue: '#7fe0c3', name: 'Off the Leash', desc: 'Your pet attacks every turn, but you can never guard', mods: {}, rule: 1 },
+  toxic: { hue: '#8fe04a', name: 'Acquired Taste', desc: 'Poison heals you instead of hurting you', mods: {}, rule: 1 },
+  echo: { hue: '#9f9aff', name: 'Echo', desc: 'One in three skills costs no juice', mods: {}, rule: 1 },
+  crunch: { hue: '#ff5a4e', name: 'Adrenaline', desc: 'Below 35% health, you deal 60% more damage', mods: {}, rule: 1 },
+  rich: { hue: '#ffc93c', name: 'Big Spender', desc: 'The more gold you carry, the harder you hit (up to +50%)', mods: {}, rule: 1 },
+  friendly: { hue: '#ffa8d8', name: 'People Person', desc: 'Monsters who leave as friends heal you 20% and always leave a gift', mods: {}, rule: 1 },
 };
 
-// Four slots, one job each.
+for (const [k, s] of Object.entries(STARS)) PERKS[k] = s;
+
+// Seven slots, one job each.
 export const SLOTS = {
   weapon: { name: 'Weapon', job: 'Attack' },
   hat: { name: 'Hat', job: 'Juice and some defense' },
@@ -229,33 +232,37 @@ export const SLOTS = {
   trinket: { name: 'Charm', job: 'Special bonuses' },
   shoes: { name: 'Shoes', job: 'Speed: dodge more, and run away better' },
   gloves: { name: 'Gloves', job: 'Critical hits' },
-  pack: { name: 'Backpack', job: 'Luck and gold: better loot, and more of it' },
+  ring: { name: 'Ring', job: 'One kind of damage, and a little luck' },
 };
 export const GEAR = {
-  weapon: ['Mop', 'Tire Iron', 'Rolling Pin', 'Box Cutter', 'Letter Opener', 'Stop Sign', 'Garden Shears', 'Pipe Wrench', 'Pool Cue', 'Fire Axe'],
+  melee: ['Mop', 'Tire Iron', 'Rolling Pin', 'Box Cutter', 'Stop Sign', 'Garden Shears', 'Pipe Wrench', 'Pool Cue', 'Fire Axe'],
+  ranged: ['Slingshot', 'Staple Gun', 'T-Shirt Cannon', 'Dart Blower', 'Water Balloons', 'Tennis Racket', 'Leaf Blower', 'Boomerang'],
+  magic: ['TV Remote', 'Haunted Snow Globe', 'Crystal Doorknob', 'Glow Stick', 'Mystery Wand', 'Fortune Ball', 'Glass Ornament', 'Tuning Fork'],
   hat: ['Hard Hat', 'Shower Cap', 'Colander', 'Traffic Cone', 'Visor', 'Bike Helmet', 'Top Hat', 'Beanie'],
   armor: ['Bathrobe', 'Hi-Vis Vest', 'Apron', 'Cardboard Suit', 'Raincoat', 'Welding Smock', 'Hockey Jersey', 'Doorman Coat'],
-  trinket: ['Key Ring', 'Mood Ring', 'Lanyard', 'Lucky Coin', 'Name Badge', 'Pocket Watch', 'Rubber Duck', 'Locket'],
+  trinket: ['Bottle Opener', 'Rabbit Foot', 'Lanyard', 'Lucky Coin', 'Name Badge', 'Pocket Watch', 'Rubber Duck', 'Locket'],
   shoes: ['Rain Boots', 'Bowling Shoes', 'Bunny Slippers', 'Roller Skates', 'Flip-Flops', 'Dance Shoes', 'Moon Boots', 'Crocs'],
   gloves: ['Oven Mitts', 'Dish Gloves', 'Boxing Gloves', 'Mittens', 'Puppet Hands', 'Gardening Gloves', 'Goalie Gloves', 'Foam Finger'],
-  pack: ['School Bag', 'Fanny Pack', 'Picnic Basket', 'Tool Belt', 'Lunch Box', 'Pillowcase', 'Tuba Case', 'Baby Carrier'],
+  ring: ['Mood Ring', 'Onion Ring', 'Napkin Ring', 'Candy Ring', 'Class Ring', 'Curtain Ring', 'Key Ring', 'Twist-Tie Ring'],
 };
 export const PREFIX = [['Used', 'Dented', 'Borrowed', 'Sticky'], ['Sturdy', 'Polished', 'Decent'], ['Vicious', 'Enchanted', 'Certified'], ['Forbidden', 'Screaming', 'Eldritch'], ['Mythic', 'Litigated', 'Cosmic']];
 
 export const AFFIX = { // [min, per floor]
   hp: [6, 4], mp: [3, 1], atk: [1, .8], def: [1, .7], spd: [2, .5], luck: [3, .7], crit: [4, .5], steal: [2, .4], thorns: [6, 1], regen: [1, .1], burn: [6, 1], gold: [10, 2],
 };
-export const MOD_LABEL = { hp: 'health', mp: 'juice', atk: 'attack', def: 'defense', spd: 'speed', luck: 'luck', crit: '% crit', steal: '% lifesteal', thorns: '% thorns', regen: 'juice per turn', burn: '% burn on hit', gold: '% gold', goose: 'pet power' };
+/** What gear can add to a build: a kind of damage or a way of fighting, in percent. [min, per floor] */
+export const BUILD = { fire: [6, 1], frost: [6, 1], shock: [6, 1], poison: [6, 1], bleed: [6, 1], melee: [5, .8], ranged: [5, .8], magic: [5, .8] };
+export const MOD_LABEL = { hp: 'health', mp: 'juice', atk: 'attack', def: 'defense', spd: 'speed', luck: 'luck', crit: '% crit', steal: '% lifesteal', thorns: '% thorns', regen: 'juice per turn', burn: '% burn on hit', gold: '% gold', goose: 'pet power', fire: '% fire damage', frost: '% frost damage', shock: '% lightning damage', poison: '% poison damage', bleed: '% bleed damage', melee: '% melee damage', ranged: '% ranged damage', magic: '% magic damage', chill: '% chill on hit', zap: '% shock on hit', venom: '% poison on hit', cut: '% bleed on hit' };
 
 // One guaranteed trophy per boss: a piece of your family's laundry.
 export const UNIQUES = [
   { name: 'The Missing Sock', slot: 'trinket', mods: { luck: 8, spd: 4, hp: 10 }, lore: 'You found it. The other one is already gone.' },
-  { name: 'Dad’s Work Gloves', slot: 'weapon', mods: { atk: 11, crit: 8, spd: 3 }, lore: 'Smell like sawdust and being in charge.' },
+  { name: 'Dad’s Work Gloves', slot: 'weapon', ty: 'melee', mods: { atk: 11, crit: 8, spd: 3, melee: 10 }, lore: 'Smell like sawdust and being in charge.' },
   { name: 'The Good Winter Coat', slot: 'armor', mods: { def: 9, hp: 28, steal: 4 }, lore: 'There is a mint in the pocket. It is not safe.' },
-  { name: 'Wet Towel, Rolled', slot: 'weapon', mods: { atk: 19, burn: 20, mp: 6 }, lore: 'Every sibling knows this weapon.' },
+  { name: 'Wet Towel, Rolled', slot: 'weapon', ty: 'ranged', el: 'frost', mods: { atk: 19, chill: 20, mp: 6, frost: 15 }, lore: 'Every sibling knows this weapon.' },
   { name: 'Grandma’s Church Hat', slot: 'hat', mods: { def: 9, mp: 14, regen: 2, hp: 20 }, lore: 'The Devil removes his own when he sees it.' },
   { name: 'Fireproof Pajamas', slot: 'armor', mods: { def: 17, hp: 50, thorns: 20 }, lore: 'With feet.' },
-  { name: 'The Devil’s Good Tie', slot: 'weapon', mods: { atk: 34, burn: 40, hp: 20 }, lore: 'Not yours. It was in the load anyway.' },
+  { name: 'The Devil’s Good Tie', slot: 'weapon', ty: 'magic', el: 'fire', mods: { atk: 34, burn: 40, hp: 20, fire: 25 }, lore: 'Not yours. It was in the load anyway.' },
   { name: 'Your Baby Blanket', slot: 'trinket', mods: { luck: 12, crit: 18, atk: 10, hp: 40 }, lore: 'You had forgotten it. It had not forgotten you.' },
   { name: 'The Fitted Sheet', slot: 'trinket', mods: { atk: 20, def: 20, hp: 80 }, lore: 'Cannot be folded. Has never been folded.' },
 ];
@@ -340,8 +347,8 @@ export const OPENING = [
   { bg: 'kitchen', who: 'You', t: 'Can I bring my pet?' },
   { bg: 'kitchen', who: 'Mom', t: 'Which one?', pick: 'pet' },
   { bg: 'kitchen', who: 'Mom', t: '{mom}' },
-  { bg: 'kitchen', who: 'Mom', t: 'And take something from the costume box. It helps to be somebody brave.', pick: 'class' },
-  { bg: 'kitchen', who: 'Mom', t: 'Oh, look at you. Very brave. Be quick! And honey? Do not look behind the dryer.' },
+  { bg: 'kitchen', who: 'You', t: 'And can I wear something from the costume box? I would feel braver if I was somebody else.', pick: 'class' },
+  { bg: 'kitchen', who: 'Mom', t: 'To get the laundry? …You know what, yes. Look at you. Very brave. Be quick! And honey? Do not look behind the dryer.' },
   { bg: 'stairs', who: '', t: 'You have never liked these stairs. There are thirteen going down. There are always more coming up.' },
   { bg: 'laundry', who: '', t: 'The light switch clicks. The light does not. In the dark, the dryer is running. The laundry basket next to it is empty.' },
   { bg: 'laundry', who: '', t: '{sense}' },

@@ -3,6 +3,8 @@ export const SKILL_FX = { haymaker: 'smash', mop: 'sweep', lob: 'splash', bandag
 // The plain Attack button, by class: it follows the starting weapon.
 export const ATTACK_FX = { bouncer: 'smash', hedge: 'chop', pyro: 'papers', juggler: 'knives', medic: 'stars', goblin: 'slash', ghost: 'curse', robot: 'beam' };
 // These play on whoever used them, not on the target.
+/** Added on top when a hit has an element. */
+export const EL_FX = { fire: 'fire', frost: 'frost', shock: 'zap', poison: 'splash', bleed: 'bleed' };
 export const SELF_FX = ['heal', 'juice', 'shield', 'bubbles', 'smoke'];
 export const PET_FX = { frog: { bite: 'splash', croak: 'shout', gulp: 'bite', nap: 'heal' }, fish: { bite: 'splash', bubble: 'bubbles', wet: 'splash', deep: 'juice' }, goat: { bite: 'stars', chew: 'bite', scream: 'shout', milk: 'heal' }, goose: { bite: 'bite', object: 'shout', fetch: 'coins', egg: 'heal' }, vacuum: { bite: 'smash', spin: 'sweep', suck: 'coins', dock: 'juice' } };
 // What it looks like when an item does something to a monster.
@@ -12,16 +14,19 @@ export const ITEM_FX = { snack: 'heal', burrito: 'heal', soda: 'juice', bomb: 'b
 const BODY_FX = { rat: 'claw', blob: 'splash', machine: 'smash', golem: 'smash', eye: 'beam', spider: 'web', crab: 'claw', doll: 'notes', bat: 'bite', beetle: 'sting', serpent: 'bite', toad: 'splash', octopus: 'splash', skeleton: 'slash', ghost: 'curse', knight: 'chop', lord: 'chop', imp: 'claw', demon: 'claw', moth: 'sting', seraph: 'beam', star: 'stars', folder: 'papers', basket: 'bite', hero: 'slash' };
 const MOVE_FX = { slam: 'smash', poison: 'splash', burn: 'fire', stun: 'stars', weak: 'curse', steal: 'coins', drain: 'drain' };
 export const foeFx = (spr, move) => MOVE_FX[move] || BODY_FX[spr] || 'slash';
-export const FX = [...new Set([...Object.values(SKILL_FX), ...Object.values(ATTACK_FX), ...Object.values(ITEM_FX), ...Object.values(BODY_FX), ...Object.values(MOVE_FX), ...Object.values(PET_FX).flatMap(o => Object.values(o))])];
+export const FX = [...new Set([...Object.values(SKILL_FX), ...Object.values(ATTACK_FX), ...Object.values(ITEM_FX), ...Object.values(BODY_FX), ...Object.values(MOVE_FX), ...Object.values(EL_FX), ...Object.values(PET_FX).flatMap(o => Object.values(o))])];
 
 const TINT = { poison: ['#8fd14a', '#4f8f2a', '#d8ff9a'], water: ['#7ec8f0', '#3a7fd0', '#e8f8ff'], fire: ['#ffb03c', '#ff5a2c', '#fff0a5'], gold: ['#ffd166', '#c4912a', '#fff6cf'], hurt: ['#ffffff', '#ffd9d0', '#ff8a7a'], curse: ['#b48aff', '#6a3fd0', '#ecdcff'], heal: ['#7fe0a8', '#3fae78', '#e6fff0'] };
 const R = (a, b) => a + Math.random() * (b - a), any = a => a[Math.floor(Math.random() * a.length)];
-let cv, x, bits = [], raf = 0, last = 0; const PX = 3;
+let cv, x, bits = [], raf = 0, last = 0, slow = 1; export const speed = v => { slow = v; }; const PX = 3;
 export function attach(canvas) { cv = canvas; x = cv.getContext('2d'); }
 const add = b => bits.push({ vx: 0, vy: 0, g: 0, age: -(b.wait || 0), life: .5, s: 2, c: '#fff', ...b });
 const burst = (n, X, Y, sp, o) => { for (let i = 0; i < n; i++) { const a = R(0, 6.28), v = R(.3, 1) * sp; add({ x: X, y: Y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: R(.25, .6), s: any([1, 2, 2, 3]), ...o, c: any([].concat(o?.c || '#fff')) }); } };
 const cut = (X, Y, r, ang, o = {}) => add({ kind: 'cut', x: X, y: Y, r, ang, life: .24, w: 3, ...o }), ring = (X, Y, r, o = {}) => add({ kind: 'ring', x: X, y: Y, r, life: .45, w: 2, ...o });
 const MAKE = {
+  frost: (X, Y) => { for (let i = 0; i < 6; i++) cut(X, Y, 22, i * .524, { life: .5, w: 2, c: '#bfeaff' }); burst(20, X, Y, 60, { c: ['#fff', '#7fd4ff', '#dff6ff'], g: 90, life: .8 }); },
+  zap: (X, Y, o) => { for (let k = 0; k < 3; k++) add({ kind: 'arc', x: o.fx, y: o.fy, tx: X, ty: Y, life: .32, wait: k * .07, c: ['#ffe45c', '#fff', '#fff3a0'][k], j: Array.from({ length: 9 }, () => R(-9, 9)) }); burst(14, X, Y, 100, { c: ['#ffe45c', '#fff'], life: .35 }); },
+  bleed: (X, Y) => { cut(X, Y, 18, -.9, { c: '#ff5a6e' }); burst(20, X, Y, 80, { c: ['#c4162c', '#ff5a6e', '#8f0d1e'], g: 260, life: .7 }); },
   slash: (X, Y) => { cut(X, Y, 20, -.8); burst(6, X, Y, 60, { c: TINT.hurt }); },
   chop: (X, Y) => { cut(X, Y, 24, -1.3, { w: 5 }); burst(8, X, Y, 80, { c: ['#fff', '#ffd166'] }); },
   smash: (X, Y) => { ring(X, Y, 26, { c: '#fff6cf', w: 4 }); burst(18, X, Y, 120, { c: ['#fff', '#ffd166', '#ff8a5c'], g: 160 }); },
@@ -61,7 +66,7 @@ export const busy = () => bits.length;
 const dot = (X, Y, s) => x.fillRect(Math.round(X - s / 2), Math.round(Y - s / 2), s, s);
 const line = (a, b, c, d, w) => { const n = Math.max(Math.abs(c - a), Math.abs(d - b), 1); for (let i = 0; i <= n; i++) dot(a + (c - a) * i / n, b + (d - b) * i / n, w); };
 function frame(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now; x.clearRect(0, 0, cv.width, cv.height);
+  const dt = Math.min(.05, (now - last) / 1000) / slow; last = now; x.clearRect(0, 0, cv.width, cv.height);
   bits = bits.filter(b => b.age < b.life);
   for (const b of bits) {
     b.age += dt; if (b.age < 0) continue; const p = Math.min(1, b.age / b.life); x.fillStyle = b.c; x.globalAlpha = p > .7 ? (1 - p) / .3 : 1; b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt;
@@ -70,6 +75,7 @@ function frame(now) {
     else if (b.kind === 'orbit') dot(b.x + Math.cos(b.a + p * 7) * b.r, b.y + Math.sin(b.a + p * 7) * 5, b.s);
     else if (b.kind === 'to') { const q = p * p * (3 - 2 * p), X = b.x + (b.tx - b.x) * q, Y = b.y + (b.ty - b.y) * q - Math.sin(p * 3.14) * 8; if (b.trail) line(X, Y, X + (b.x - b.tx) * .12, Y + (b.y - b.ty) * .12, 2); dot(X, Y, b.s); }
     else if (b.kind === 'bolt') { const top = b.y - 60; for (let i = 0; i < 8; i++) line(b.x + b.j[i], top + i * 7.5, b.x + (i === 7 ? 0 : b.j[i + 1]), top + (i + 1) * 7.5, 2); }
+    else if (b.kind === 'arc') { let px = b.x, py = b.y; for (let i = 1; i <= 8; i++) { const q = i / 8, e = i === 8 ? 0 : b.j[i], X = b.x + (b.tx - b.x) * q + e, Y = b.y + (b.ty - b.y) * q + (i === 8 ? 0 : b.j[8 - i]); line(px, py, X, Y, 1); px = X; py = Y; } }
     else if (b.kind === 'beam') line(b.x, b.y, b.tx, b.ty, Math.max(1, Math.round(b.w * (1 - p))));
     else if (b.kind === 'plus') { dot(b.x, b.y, 2); x.fillRect(Math.round(b.x) - 3, Math.round(b.y) - 1, 6, 2); x.fillRect(Math.round(b.x) - 1, Math.round(b.y) - 3, 2, 6); }
     else if (b.kind === 'jaw') { const g = 16 * (1 - Math.min(1, p * 1.8)); for (let i = -3; i <= 3; i++) for (let k = 0; k < 5; k++) { const w = 5 - k; x.fillRect(Math.round(b.x + i * 6 - w / 2), Math.round(b.y - g - 6 + k), w, 1); x.fillRect(Math.round(b.x + i * 6 + 3 - w / 2), Math.round(b.y + g + 6 - k), w, 1); } }
