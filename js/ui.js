@@ -95,7 +95,7 @@ function title() {
 }
 const leave = { close() { up = null; $('sheet').hidden = true; } }, item = (act, name, note = '', cls = '') => `<button class="pick ${cls}" data-act="to:${act}"><b>${name}</b>${note ? `<small>${note}</small>` : ''}</button>`;
 function enter() {
-  $('title').hidden = true; $('game').hidden = false; $('sheet').hidden = true; $('story').hidden = true; tale = null; up = null; adieu = null; where = -1; menu = 'main'; target = 0; theme(); size(); cam = null; log(''); refresh(); settle();
+  $('title').hidden = true; $('game').hidden = false; $('sheet').hidden = true; $('story').hidden = true; tale = null; up = null; adieu = null; where = -1; menu = 'main'; target = 0; theme(); size(); cam = null; log(G.s.steps ? '' : 'Tap where you want to go. Hold to keep running.'); refresh(); settle();
 }
 const theme = () => { const f = FLOORS[G.floor - 1], r = document.documentElement.style; r.setProperty('--wall', f.wall); r.setProperty('--face', f.face); r.setProperty('--tile', f.tile); };
 const log = m => { $('log').textContent = m; };
@@ -130,8 +130,8 @@ const main = {
     if (E.valid(store.get('s9.save'))) sheet('Abandon your run?', '<p>You will be left down there without your laundry. This cannot be undone.</p>', `${closeBtn('Keep it')}<button class="hot" data-act="go">Start over</button>`, { go }); else go();
   },
   records() { sheet('Records', `<div class="grid"><div><b>${meta.best || 0}</b><small>deepest floor</small></div><div><b>${meta.runs}</b><small>runs ended</small></div><div><b>${meta.wins}</b><small>escapes</small></div></div><h3>Recent trips</h3>${meta.last.map(l => `<div class="row"><div><b>${esc(l.by)}</b><small>Floor ${l.f}, level ${l.l}</small></div></div>`).join('') || '<p>No trips finished yet. The laundry is waiting.</p>'}`, closeBtn('Back')); },
-  help() { sheet('How to play', `<h3 style="margin-top:0">Exploring</h3><p>Hold the arrow pad to run, and slide your thumb around it like a joystick to turn. Or use the buttons along the bottom of the map: one tap takes you to the next room, or straight to anything you can see. You can also tap any tile. Monsters move when you do.</p><h3>Each floor</h3><p>Nobody is going to tell you what to do. If you are lost, ask somebody. The safe room has a shop, someone with a story to tell, and one free nap. Hear their whole story for a gift.</p><h3>Fighting</h3><p>Every enemy shows what it will do next. When one is winding up, choose Guard on the following turn. Guarding cuts damage by 65%, blocks ailments and restores juice, which powers skills. Tap an enemy to target it.</p><h3>Being creative</h3><p>Odd items do nothing until you try them on somebody. In a fight, open Items and tap Try it. You can also use food, potions and spare gear this way, or just Talk. If nothing happens, you keep the item. What works is written in your Monster Book. Every boss can be beaten in ways that are not fighting.</p><h3>Secrets</h3><p>Every floor hides a room behind a cracked wall. People you meet know where, and know things about the boss. You can also pick a fight with any of them, but word gets around. Some are already in a fight. You can help, or keep walking.</p><h3>Games and friends</h3><p>Every floor has one mini game and one puzzle, with prizes. Some prizes are useful. Some are a spoon. People marked with ! will fight beside you if you do them a favor, but nothing can heal them, so they never stay for long.</p><h3>Gear</h3><p>You have four slots: weapon (attack), hat (juice and defense), outfit (health and defense) and charm (special bonuses). The Gear screen shows what each item would replace.</p><h3>Your pet</h3><p>The pet meter fills by one each turn, or two when you guard. When it is full, give an order for free. Your pet levels up from every fight you win, and much faster if you feed it spare gear. New levels teach it new orders.</p><h3>Skills</h3><p>Skills get stronger the more you use them. Each has five levels.</p><h3>Monsters</h3><p>The Monsters button opens your Monster Book. In a fight, tap About to read up on what you are facing.</p><h3>Loot</h3><p>Achievements, wardens and bosses give boxes. The Boxes button shows what you got each one for, and how to earn more.</p><h3>Sound</h3><p>If you hear nothing on an iPhone, check that it is not in silent mode. Music and effects have their own switches in the Menu.</p><h3>Death</h3><p>Dying ends the run and you start again on floor one, but you bring home socks to spend in the Sock Drawer. The game saves after every move, so you can close it at any time.</p>`, closeBtn('Got it'), G ? {} : { close: () => { $('sheet').hidden = true; } }); },
-  mv(d, e) { if (!e?.detail) move(...E.DIRS[d]); }, wait() { move(0, 0); }, gear, bag, boxes, pet, hero, book, about() { if (!busy && G?.battle) about(G.battle.foes); }, menu: options, go: k => walkRoom(+k), near: id => walkEnt(+id),
+  help() { sheet('How to play', `<h3 style="margin-top:0">Exploring</h3><p>Tap anywhere on the map to walk there. Tap a person, a monster or a thing to go straight to it. Tap somewhere new to stop or turn. Press and hold to keep running toward your finger. The buttons along the bottom of the map take you to other rooms, or to anything in view. Tap yourself to wait a turn. Monsters move when you do.</p><h3>Each floor</h3><p>Nobody is going to tell you what to do. If you are lost, ask somebody. The safe room has a shop, someone with a story to tell, and one free nap. Hear their whole story for a gift.</p><h3>Fighting</h3><p>Every enemy shows what it will do next. When one is winding up, choose Guard on the following turn. Guarding cuts damage by 65%, blocks ailments and restores juice, which powers skills. Tap an enemy to target it.</p><h3>Being creative</h3><p>Odd items do nothing until you try them on somebody. In a fight, open Items and tap Try it. You can also use food, potions and spare gear this way, or just Talk. If nothing happens, you keep the item. What works is written in your Monster Book. Every boss can be beaten in ways that are not fighting.</p><h3>Secrets</h3><p>Every floor hides a room behind a cracked wall. People you meet know where, and know things about the boss. You can also pick a fight with any of them, but word gets around. Some are already in a fight. You can help, or keep walking.</p><h3>Games and friends</h3><p>Every floor has one mini game and one puzzle, with prizes. Some prizes are useful. Some are a spoon. People marked with ! will fight beside you if you do them a favor, but nothing can heal them, so they never stay for long.</p><h3>Gear</h3><p>You have four slots: weapon (attack), hat (juice and defense), outfit (health and defense) and charm (special bonuses). The Gear screen shows what each item would replace.</p><h3>Your pet</h3><p>The pet meter fills by one each turn, or two when you guard. When it is full, give an order for free. Your pet levels up from every fight you win, and much faster if you feed it spare gear. New levels teach it new orders.</p><h3>Skills</h3><p>Skills get stronger the more you use them. Each has five levels.</p><h3>Monsters</h3><p>The Monsters button opens your Monster Book. In a fight, tap About to read up on what you are facing.</p><h3>Loot</h3><p>Achievements, wardens and bosses give boxes. The Boxes button shows what you got each one for, and how to earn more.</p><h3>Sound</h3><p>If you hear nothing on an iPhone, check that it is not in silent mode. Music and effects have their own switches in the Menu.</p><h3>Death</h3><p>Dying ends the run and you start again on floor one, but you bring home socks to spend in the Sock Drawer. The game saves after every move, so you can close it at any time.</p>`, closeBtn('Got it'), G ? {} : { close: () => { $('sheet').hidden = true; } }); },
+  gear, bag, boxes, pet, hero, book, about() { if (!busy && G?.battle) about(G.battle.foes); }, menu: options, go: k => walkRoom(+k), near: id => walkEnt(+id),
   sub(m) { menu = m; controls(); }, order(id) { battleAct({ t: 'pet', id, target }); }, foe(n) { if (G.battle?.foes[n].hp > 0) { target = +n; drawBattle(); } },
   atk() { battleAct({ t: 'attack', target }); }, guard() { battleAct({ t: 'guard' }); }, flee() { battleAct({ t: 'flee' }); },
 };
@@ -506,30 +506,45 @@ function walkRoom(k) {
   const r = G.map.rooms[k];
   return walk(() => { const M = G.map; if (E.inRoom(r, M.x, M.y)) return; const p = E.path(G, r.cx, r.cy, true); if (p && M.e.some(e => e.x === p[0][0] && e.y === p[0][1] && e.k !== 'chest')) { log('Something is in the way.'); return; } return p; }, 60);
 }
-/* Hold an arrow to run; slide to another arrow to turn. */
-let held = null;
-// Lifting off an arrow must not click whatever just appeared under the thumb (a shop button, Attack).
-let swallow = false;
-addEventListener('pointerdown', e => { swallow = !!e.target.closest?.('.pad') && !e.target.closest('[data-act=wait]'); }, true);
+const cv = $('map'), cx = cv.getContext('2d'); let cam = null, raf = 0, T = 32; const ghosts = new Map();
+/* Tap the map to go there, or to use whatever you tapped. Press and hold to keep running toward your finger. */
+let held = null, mark = null, swallow = false, down = null; // down: the spot under the finger when it landed, as the map may be moving
+// Lifting off after a run must not click whatever just appeared under the finger (a shop button, Attack).
+addEventListener('pointerdown', () => { swallow = false; }, true);
 addEventListener('click', e => { if (swallow && e.detail) { swallow = false; e.stopPropagation(); e.preventDefault(); } }, true);
-const letGo = () => { held = null; lit(-1); };
+const letGo = () => { held = null; };
 for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, letGo);
 document.addEventListener('visibilitychange', letGo);
-$('controls').addEventListener('contextmenu', e => e.preventDefault());
-$('controls').addEventListener('pointerdown', async e => {
-  const b = e.target.closest('.pad'); if (!b || e.target.closest('[data-act=wait]') || !canWalk()) return; if (e.target.hasPointerCapture?.(e.pointerId)) e.target.releasePointerCapture(e.pointerId);
-  const q = b.getBoundingClientRect(), me = held = { id: e.pointerId, x: q.left + q.width / 2, y: q.top + q.height / 2, d: 0 }; aim(me, e); lit(me.d); let foes = seenFoes();
-  for (let n = 0; held === me && canWalk(); n++) {
-    const talk = $('log').textContent; move(...E.DIRS[me.d]); const now = seenFoes();
-    if (now > foes) { if (!G.battle) log('Something is moving up ahead.'); break; } foes = now; if ($('log').textContent && $('log').textContent !== talk) break;
-    const d = me.d; for (let t = 0, w = n ? 95 : 230; t < w && held === me && me.d === d; t += 15) await sleep(15);
+addEventListener('pointermove', e => { if (held?.id === e.pointerId) { held.x = e.clientX; held.y = e.clientY; } });
+/** Where a point on the screen is on the floor, in tiles. */
+const spotAt = (x, y) => { const r = cv.getBoundingClientRect(), k = cv.width / r.width; return [((x - r.left) * k - cv.width / 2) / T + cam.x + .5, ((y - r.top) * k - cv.height / 2) / T + cam.y + .5]; };
+/** The floor you know about that is closest to a point and that you can walk to. */
+function closest(x, y) {
+  const M = G.map, l = []; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (M.seen[j * W + i] && E.at(G, i, j) && !M.e.some(e => e.x === i && e.y === j)) l.push([i, j, Math.hypot(i + .5 - x, j + .5 - y)]);
+  for (const o of l.sort((a, b) => a[2] - b[2]).slice(0, 40)) if ((o[0] === M.x && o[1] === M.y) || E.path(G, o[0], o[1])?.length) return o; return null;
+}
+async function touch(x, y) {
+  if (!canWalk()) return; const M = G.map, me = mark = { x: 0, y: 0 }, at = (a, b, foe) => { me.x = a; me.y = b; me.foe = foe; kick(); }, s = M.secret;
+  // people and things are drawn a little above their tile, so aim for the middle of the picture
+  const hit = M.e.filter(e => E.visible(G, e.x, e.y) || (M.seen[e.y * W + e.x] && !['mob', 'warden', 'boss'].includes(e.k))).map(e => { const big = e.k === 'boss' ? 1 : e.k === 'warden' ? .8 : .62, up = e.k === 'boss' ? .1 : .4; return { e, d: Math.max(Math.abs(e.x + .5 - x), Math.abs(e.y + up - y)) / big }; }).filter(o => o.d < 1 || (Math.floor(x) === o.e.x && Math.floor(y) === o.e.y)).sort((a, b) => a.d - b.d)[0]?.e;
+  if (s && !s.open && M.seen[s.fy * W + s.fx] && Math.max(Math.abs(s.x + .5 - x), Math.abs(s.y + .5 - y)) < .8 && !hit) { at(s.x, s.y); await walkCrack(); }
+  else if (hit) { at(hit.x, hit.y, ['mob', 'warden', 'boss'].includes(hit.k)); me.id = hit.id; await walkEnt(hit.id); }
+  else if (Math.floor(x) === M.x && Math.floor(y) === M.y) { mark = null; move(0, 0); }
+  else for (let o = closest(x, y), last = 1e9; o && mark === me && o[2] < last - .5; o = canWalk() ? closest(x, y) : null) { last = o[2]; at(o[0], o[1]); await walkTo(o[0], o[1]); if (G?.map !== M || M.x !== o[0] || M.y !== o[1]) break; } // keep going as the dark gives way
+  if (mark === me) { mark = null; kick(); }
+}
+cv.addEventListener('click', e => { const s = down; down = null; if (G && !G.battle && cam) touch(...(s || spotAt(e.clientX, e.clientY))); });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerdown', async e => {
+  down = cam && spotAt(e.clientX, e.clientY); if (!cam || !canWalk() || e.button) return; const me = held = { id: e.pointerId, x: e.clientX, y: e.clientY }; await sleep(260); if (held !== me || !canWalk()) return;
+  swallow = true; mark = null; walking++; let foes = seenFoes();
+  while (held === me && canWalk()) {
+    const M = G.map, [x, y] = spotAt(me.x, me.y), dx = x - M.x - .5, dy = y - M.y - .5, far = Math.abs(dx) > Math.abs(dy), ways = [[Math.sign(dx), 0, Math.abs(dx)], [0, Math.sign(dy), Math.abs(dy)]]; if (!far) ways.reverse();
+    const go = ways.find(([a, b, d], i) => d > (i ? .8 : .6) && E.at(G, M.x + a, M.y + b)); if (!go) { await sleep(60); continue; }
+    const talk = $('log').textContent; doStep(go[0], go[1]); const now = seenFoes(); if (now > foes) { if (!G.battle) log('Something is moving up ahead.'); break; } foes = now; if ($('log').textContent && $('log').textContent !== talk) break; await sleep(95);
   }
-  if (held === me) held = null; if (!held) lit(-1);
+  if (held === me) held = null;
 });
-// The whole pad is one joystick: the direction is wherever your thumb is from its middle, even off the edge.
-const aim = (h, e) => { const x = e.clientX - h.x, y = e.clientY - h.y; if (Math.hypot(x, y) > 14) h.d = Math.abs(x) > Math.abs(y) ? (x > 0 ? 1 : 3) : y > 0 ? 2 : 0; };
-const lit = d => { for (const b of $('controls').querySelectorAll('[data-act^="mv:"]')) b.classList.toggle('on', b.dataset.act === 'mv:' + d); };
-addEventListener('pointermove', e => { if (held?.id !== e.pointerId) return; const was = held.d; aim(held, e); if (held.d !== was) lit(held.d); });
 
 /** One-tap buttons for everything in view, plus the rooms next door. */
 let nearHTML = '';
@@ -557,8 +572,7 @@ addEventListener('keydown', e => {
 });
 
 /* ---------- drawing ---------- */
-const cv = $('map'), cx = cv.getContext('2d'); let cam = null, raf = 0, T = 32; const ghosts = new Map();
-function size() { const r = $('stage').getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1); if (!r.width) return; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); T = Math.max(18, Math.floor(Math.min(cv.width / 10.5, cv.height / 9) / 1)); draw(); }
+function size() { const r = $('stage').getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1); if (!r.width) return; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); T = Math.max(18, Math.floor(Math.min(cv.width / 9.5, cv.height / 9))); draw(); }
 FX.attach($('fx'));
 const ro = new ResizeObserver(size); ro.observe($('stage'));
 const noise = (x, y) => ((x * 73856093 ^ y * 19349663) >>> 0) % 97;
@@ -607,6 +621,7 @@ function draw() {
   const fixed = { shop: folk(f.keeper), lore: folk(f.guide), bed: ['bed'], chest: ['chest'], stairs: ['stairs'], cache: ['chest'], npc: 1, event: 1, game: 1, ally: 1, lost: 1, casino: 1, smith: 1 }, look = e => e.k === 'casino' || e.k === 'smith' ? folk(E.who(G, e)) : e.k === 'game' ? gameFace(e.g) : e.k === 'ally' ? folk(ALLIES[e.a]) : e.k === 'lost' ? ALLIES[e.a].quest.pic : e.k === 'npc' ? folk(WANDERERS[e.w]) : e.k === 'event' ? evPic(evOf(e)) : fixed[e.k];
   const hid = M.secret; if (hid && !hid.open && M.seen[hid.y * W + hid.x]) { const c = M.hint ? '#ffd166' : '#0007'; for (const [a, b, w, h] of [[.48, .08, .07, .22], [.38, .28, .16, .07], [.36, .32, .07, .2], [.42, .5, .2, .07], [.58, .54, .07, .26], [.48, .76, .14, .07], [.62, .24, .14, .07]]) R(hid.x + a, hid.y + b, w - 1 / T, h - 1 / T, c); }
   const me = () => { if (G.ally) pic(sprite(...folk(ALLIES[G.ally.a])), cam.x + .62, cam.y - .1, .95, .03); pic(sprite(my().sprite), cam.x - .62, cam.y + .12, .66, 0); pic(sprite(...heroPic()), cam.x, cam.y, 1.15); }; let drawn = false;
+  if (mark) { const t = M.e.find(e => e.id === mark.id) || mark, c = mark.foe ? '#ff5a4e' : '#ffd166'; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { R(t.x + a * .7, t.y + b * .92, .28, .06, c); R(t.x + a * .92, t.y + b * .7, .06, .28, c); } }
   for (const e of [...M.e].sort((a, b) => ['boss', 'warden'].includes(b.k) - ['boss', 'warden'].includes(a.k) || a.y - b.y)) {
     if (!drawn && e.y > M.y && !['boss', 'warden'].includes(e.k)) { me(); drawn = true; }
     const vis = E.visible(G, e.x, e.y); if (!vis && !(fixed[e.k] && M.seen[e.y * W + e.x])) { ghosts.delete(e.id); continue; }
@@ -632,10 +647,6 @@ function draw() {
   if (moving) kick();
 }
 const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
-cv.addEventListener('click', e => {
-  if (!G || G.battle || !cam) return; const r = cv.getBoundingClientRect(), k = cv.width / r.width;
-  walkTo(Math.floor(((e.clientX - r.left) * k - cv.width / 2) / T + cam.x + .5), Math.floor(((e.clientY - r.top) * k - cv.height / 2) / T + cam.y + .5));
-});
 
 function hud(v = {}) {
   const s = E.stats(G), h = G.hero;
@@ -644,12 +655,12 @@ function hud(v = {}) {
 const arrow = d => `<svg viewBox="0 0 10 10" style="transform:rotate(${d * 90}deg)"><path d="M5 1 9 7H1z"/></svg>`;
 let lastControls = '';
 function controls() {
-  const c = { set innerHTML(h) { if (h !== lastControls) $('controls').innerHTML = lastControls = h; } }; // rebuilding mid-press would drop a held arrow
+  const c = { set innerHTML(h) { if (h !== lastControls) $('controls').innerHTML = lastControls = h; } };
+  $('game').classList.toggle('roam', !G.battle && !busy);
   if (!G.battle && !busy) {
     const ups = Object.keys(SLOTS).filter(k => G.bag.some(i => i.slot === k && E.isUpgrade(G, i))).length;
-    const b = (d, n) => `<button data-act="mv:${d}" aria-label="Move ${n}">${arrow(d)}</button>`;
     const n = ups + G.boxes.length;
-    c.innerHTML = `<div class="walk"><div class="pad"><i></i>${b(0, 'up')}<i></i>${b(3, 'left')}<button data-act="wait" aria-label="Wait a turn"><small>Wait</small></button>${b(1, 'right')}<i></i>${b(2, 'down')}<i></i></div><div class="side"><button class="tall" data-act="pack"><img alt="" src="${spriteURL('basket')}"><span>Bag</span>${n ? `<span class="count">${n}</span>` : ''}</button><button class="tall" data-act="me"><img alt="" src="${spriteURL(...heroPic())}"><span>You</span></button><div class="mini"><button data-act="book">Monsters</button><button data-act="menu">Menu</button></div></div></div>`; return;
+    c.innerHTML = `<div class="walk"><button data-act="pack"><img alt="" src="${spriteURL('basket')}"><span>Bag</span>${n ? `<span class="count">${n}</span>` : ''}</button><button data-act="me"><img alt="" src="${spriteURL(...heroPic())}"><span>You</span></button><button data-act="book">Monsters</button><button data-act="menu">Menu</button></div>`; return;
   }
   if (busy && adieu) { c.innerHTML = '<div class="cmd"><button class="wide next" disabled>Tap to continue</button></div>'; return; }
   if (busy) { c.innerHTML = `<div class="cmd">${['Attack', 'Guard'].map(t => `<button disabled>${t}</button>`).join('')}<button class="wide next" disabled>Tap to continue</button></div>`; return; }
@@ -776,4 +787,4 @@ function refresh() {
 title();
 document.fonts?.ready.then(kick);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.claude && window.top === window) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (new URLSearchParams(location.search).has('debug')) window.S9 = { E, FX, get play() { return Arcade.probe; }, runGame, boo, load, zombie, soonest() { meta.soon = true; lurk(); return G.map.jump + 1; }, audio: { NAMES, measure, playing }, get G() { return G; }, set G(g) { G = E.migrate(g); enter(); }, settle };
+if (new URLSearchParams(location.search).has('debug')) window.S9 = { E, FX, get play() { return Arcade.probe; }, runGame, boo, load, zombie, tile: (x, y) => { const r = cv.getBoundingClientRect(), k = cv.width / r.width, c = cam || G.map; return [r.left + ((x + .5 - c.x - .5) * T + cv.width / 2) / k, r.top + ((y + .5 - c.y - .5) * T + cv.height / 2) / k]; }, soonest() { meta.soon = true; lurk(); return G.map.jump + 1; }, audio: { NAMES, measure, playing }, get G() { return G; }, set G(g) { G = E.migrate(g); enter(); }, settle };
