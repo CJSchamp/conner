@@ -32,7 +32,7 @@ function endRun() { // recorded once, the moment it happens, so closing the app 
 }
 
 /* ---------- sound ---------- */
-meta.quiet ??= meta.mute; meta.book ||= {}; meta.react ||= {}; meta.tricks ||= {}; meta.drawer ||= []; meta.socks ||= 0; meta.arcade ||= {}; meta.shelf ||= []; meta.ach ||= {}; meta.soon ??= true;
+meta.quiet ??= meta.mute; meta.book ||= {}; meta.react ||= {}; meta.tricks ||= {}; meta.drawer ||= []; meta.socks ||= 0; meta.arcade ||= {}; meta.shelf ||= []; meta.ach ||= {}; delete meta.soon;
 const sound = () => setAudio({ sfx: !meta.mute, music: !meta.quiet }); sound();
 const PLACE = { kitchen: 'home', stairs: 'dread', laundry: 'dread', open: 'dread', fold: 8 };
 function tune(rage = false) { // the right song for whatever is on screen
@@ -108,7 +108,7 @@ function intro() {
 const main = {
   play() {
     up = 'play'; const s = store.get('s9.save'), ok = E.valid(s);
-    sheet('Play', `${ok ? item('cont', 'Load game', `Floor ${s.floor}, level ${s.hero.lvl}. ${FLOORS[s.floor - 1].name}`, 'hotpick') : ''}${item('fresh', 'New game', ok ? 'Starts over from the laundry room' : 'It is one flight of stairs. You will be fine.', ok ? '' : 'hotpick')}${item('drawer', 'Sock Drawer', `${meta.socks} sock${meta.socks === 1 ? '' : 's'} to spend on things you keep`)}${item('daily', 'Daily run', 'Everybody gets the same dungeon today')}${meta.noscare ? '' : '<p><small>There are jump scares down there. You can switch them off in More, then Settings.</small></p>'}`, closeBtn('Back'), leave);
+    sheet('Play', `${ok ? item('cont', 'Load game', `Floor ${s.floor}, level ${s.hero.lvl}. ${FLOORS[s.floor - 1].name}`, 'hotpick') : ''}${item('fresh', 'New game', ok ? 'Starts over from the laundry room' : 'It is one flight of stairs. You will be fine.', ok ? '' : 'hotpick')}${item('drawer', 'Sock Drawer', `${meta.socks} sock${meta.socks === 1 ? '' : 's'} to spend on things you keep`)}${item('daily', 'Daily run', 'Everybody gets the same dungeon today')}`, closeBtn('Back'), leave);
   },
   more() { up = 'more'; sheet('More', `${item('settings', 'Settings')}${item('arcade', 'Mini games')}${item('trophies', 'Achievements', `${Object.keys(meta.ach).length} earned so far`)}${item('book', 'Monster Book')}${item('records', 'Records')}${item('help', 'How to play')}`, closeBtn('Back'), leave); },
   settings() { sheet('Settings', `${switches()}<h3>Load a save code</h3><textarea id="code" aria-label="Save code" placeholder="Paste a code that starts with S9-"></textarea><p id="codemsg"></p>`, `${closeBtn('Back')}<button class="mint" data-act="load">Load code</button>`, { flip: k => flip(k, main.settings), load() { const g = E.decode($('code').value); if (!g) { $('codemsg').textContent = 'That code did not work. Check that you copied all of it.'; return; } G = E.migrate(g); save(); enter(); } }); },
@@ -137,7 +137,7 @@ const main = {
 };
 const SW = { mute: ['Sound effects', 1], quiet: ['Music', 1], noscare: ['Jump scares', 1] };
 const switches = () => load() || Object.entries(SW).map(([k, [name, inv]]) => { const on = !!meta[k] !== !!inv; return `<button class="pick switch" role="switch" aria-checked="${on}" data-act="flip:${k}"><b>${name}</b><span>${on ? 'On' : 'Off'}</span><i></i></button>`; }).join('');
-const flip = (k, again) => { if (k === 'noscare' && !meta[k]) lastOne(); meta[k] = !meta[k]; if (k === 'noscare' && !meta[k]) { meta.soon = true; load(); } store.set('s9.meta', meta); sound(); resheet(again); };
+const flip = (k, again) => { if (k === 'noscare' && !meta[k]) lastOne(); meta[k] = !meta[k]; if (k === 'noscare') load(); store.set('s9.meta', meta); sound(); resheet(again); };
 function options() {
   sheet('Menu', `${switches()}<button class="pick" data-act="help"><b>How to play</b></button><button class="pick" data-act="quit"><b>Save and go to title</b></button><h3>Save code</h3><p>Copy this to move your run to another device, or as a backup.</p><textarea id="code" readonly aria-label="Save code">${E.encode(G)}</textarea><button class="pick mint" data-act="copy"><b>Copy code</b></button>`, closeBtn(), {
     flip: k => flip(k, options), help: main.help, quit() { save(); title(); },
@@ -462,11 +462,6 @@ function clash() { // a fight has begun
 /* ---------- the scare ---------- */
 const zombie = new Image(); const load = () => { if (!meta.noscare && !zombie.src) zombie.src = 'img/scare.jpg'; };
 /** Counts down in creepy rooms only. At most one per floor, some floors have none, and the count is in the save so reloading changes nothing. */
-function lurk() {
-  const M = G.map; if (meta.noscare) return; load(); if (meta.soon) { meta.soon = false; store.set('s9.meta', meta); M.jump = between(5, 14); } if (M.jump === undefined) M.jump = Math.random() < .7 ? between(6, 40) : -1;
-  if (M.jump > 1) M.jump--; else if (M.jump === 1 && zombie.complete && zombie.naturalWidth) { M.jump = -1; save(); boo(); }
-}
-/** Switching them off costs you one more. After that, off means off. */
 const lastOne = () => { load(); zombie.decode().then(boo, () => {}); };
 function boo() {
   meta.scares = (meta.scares || 0) + 1; store.set('s9.meta', meta); letGo(); walking++; $('scare')?.remove(); const d = document.createElement('div'); d.id = 'scare'; if (calm) d.className = 'still'; d.append(zombie); d.setAttribute('aria-hidden', 'true'); document.body.append(d); sfx.hit('scream'); try { navigator.vibrate?.([90, 30, 260]); } catch { /* no buzz */ }
@@ -480,7 +475,7 @@ function air() {
 }
 function doStep(dx, dy) {
   const r = E.step(G, dx, dy); save(); still = dx || dy ? 0 : still + 1; if (still === 6) { pa('wait'); settle(); }
-  if (r.moved && !r.fight) { sfx.step(); air(); if (!r.call && where >= 0 && E.feel(G, where) > 0) lurk(); } if (r.msg) { log(r.msg); if (r.loot) sfx.loot(); } else if (r.moved && $('log').textContent) log('');
+  if (r.moved && !r.fight) { sfx.step(); air(); } if (r.msg) { log(r.msg); if (r.loot) sfx.loot(); } else if (r.moved && $('log').textContent) log('');
   if (r.open) ({ shop, lore: story, bed: cot, stairs, npc: wanderer, event: oddity, game: gameStop, ally: helper, scrap: trouble, casino, smith })[r.open](r.id);
   if (r.call) { refresh(); phone(); return false; }
   if (r.secret) { sfx.found(); pa('room'); }
@@ -787,4 +782,4 @@ function refresh() {
 title();
 document.fonts?.ready.then(kick);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.claude && window.top === window) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (new URLSearchParams(location.search).has('debug')) window.S9 = { E, FX, get play() { return Arcade.probe; }, runGame, boo, load, zombie, tile: (x, y) => { const r = cv.getBoundingClientRect(), k = cv.width / r.width, c = cam || G.map; return [r.left + ((x + .5 - c.x - .5) * T + cv.width / 2) / k, r.top + ((y + .5 - c.y - .5) * T + cv.height / 2) / k]; }, soonest() { meta.soon = true; lurk(); return G.map.jump + 1; }, audio: { NAMES, measure, playing }, get G() { return G; }, set G(g) { G = E.migrate(g); enter(); }, settle };
+if (new URLSearchParams(location.search).has('debug')) window.S9 = { E, FX, get play() { return Arcade.probe; }, runGame, boo, load, zombie, tile: (x, y) => { const r = cv.getBoundingClientRect(), k = cv.width / r.width, c = cam || G.map; return [r.left + ((x + .5 - c.x - .5) * T + cv.width / 2) / k, r.top + ((y + .5 - c.y - .5) * T + cv.height / 2) / k]; }, audio: { NAMES, measure, playing }, get G() { return G; }, set G(g) { G = E.migrate(g); enter(); }, settle };
