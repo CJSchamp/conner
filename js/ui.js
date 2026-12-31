@@ -91,7 +91,7 @@ function toast(t, line) {
 /* ---------- title ---------- */
 function title() {
   G = null; adieu = null; tale = null; up = null; tune(); $('game').hidden = true; $('sheet').hidden = true; $('title').hidden = false;
-  $('title').innerHTML = `<canvas id="hall" role="img" aria-label="A wizard in bunny slippers, waiting in front of a very large dryer"></canvas><header><h1>Sublevel Nine</h1><p>Mom asked you to get the laundry.</p></header><nav><button class="hot big" data-act="play">Play</button><button class="big" data-act="more">More</button></nav>`; Title.show($('hall'), calm);
+  $('title').innerHTML = `<canvas id="hall" role="img" aria-label="A wizard waiting in front of some dryers"></canvas><header><h1>Sublevel Nine</h1><p>Mom asked you to get the laundry.</p></header><nav><button class="hot big" data-act="play">Play</button><button class="big" data-act="more">More</button></nav>`; Title.show($('hall'), calm);
 }
 const leave = { close() { up = null; $('sheet').hidden = true; } }, item = (act, name, note = '', cls = '') => `<button class="pick ${cls}" data-act="to:${act}"><b>${name}</b>${note ? `<small>${note}</small>` : ''}</button>`;
 function enter() {
