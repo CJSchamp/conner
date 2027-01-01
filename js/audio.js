@@ -173,6 +173,8 @@ const VOICES = {
   demon: (t, k) => { tone(t, 98 * k, 1.1, { to: 52 * k, type: 'sawtooth', v: .32, cut: 520, vib: 9, rate: 23, wet: .3 }); hiss(t, 1, { f: 420, v: .16, a: .1 }); }, moth: t => many(12, .04, d => hiss(t + d, .03, { f: 900, v: .16 })),
   seraph: (t, k) => [0, 4, 6, 11].forEach(n => tone(t, hz(64 + n) * k ** .5, 1.4, { type: 'triangle', v: .06, a: .4, vib: 4, wet: .9 })), star: t => EVENTS.chime(t, { v: .07, wet: .5 }), folder: t => { EVENTS.deep(t, { v: .34 }); EVENTS.fold(t, { v: .2, wet: .5 }); },
 };
+for (const [like, l] of Object.entries({ rat: 'mole sheep', blob: 'pod mushroom', machine: 'iron lampmon grill turnstile', crab: 'trap stapler', bat: 'hanger crow', octopus: 'shark plunger hole', ghost: 'urn mummy', toad: 'pumpkin', moth: 'crane', imp: 'gnome', eye: 'jelly', golem: 'moon', demon: 'hound' })) for (const k of l.split(' ')) VOICES[k] ||= VOICES[like];
+VOICES.alarm = (t, k) => many(8, .09, (d, i) => tone(t + d, (i % 2 ? 1760 : 1480) * k, .07, { type: 'square', v: .06 }));
 /** The loud one. Several rough voices at once, bent out of shape, over a thump you can feel. */
 function scream(t, o = {}) {
   const c = ac, mix = c.createGain(), sh = c.createWaveShaper(), k = new Float32Array(1024); for (let i = 0; i < 1024; i++) k[i] = Math.tanh((i / 512 - 1) * 5); sh.curve = k;

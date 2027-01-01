@@ -1,4 +1,4 @@
-// Plays whole runs with a sensible-but-not-brilliant bot, for balance tuning: node tests/sim.js [runs]
+// Plays whole runs with a sensible-but-not-brilliant bot, for balance tuning: node tests/sim.js [runs]. HARDCORE=1 for one life
 import * as E from '../js/engine.js';
 import { CLASSES, PETS } from '../js/data.js';
 import { pathToFileURL } from 'node:url';
@@ -6,9 +6,9 @@ import { pathToFileURL } from 'node:url';
 const score = (i, G) => E.power(i, G);
 const count = (G, k) => G.bag.filter(i => i.key === k).length;
 /** Lights stars the way a player with a plan would: whatever suits the build first, then the way to it. */
-const LIKE = { brute: 9, tank: 9, second: 9, wildfire: 7, chain: 7, epidemic: 7, redmist: 7, double: 9, brawler: 3, overflow: 7, shatter: 6, mean: 6, beef: 8, thick: 6, leech: 9, sharp: 5, crunch: 4, wall: 3, hydrate: 3, juice: 3, goose: 3, echo: 4, spiky: 2, quick: 3, arson: 3 };
+const LIKE = { avalanche: 9, phase: 4, packmate: 6, hourglass: 8, collector: 7, study: 5, haggle: 2, forage: 2, brute: 9, tank: 9, second: 9, wildfire: 7, chain: 7, epidemic: 7, redmist: 7, double: 9, brawler: 3, overflow: 7, shatter: 6, mean: 6, beef: 8, thick: 6, leech: 9, sharp: 5, crunch: 4, wall: 3, hydrate: 3, juice: 3, goose: 3, echo: 4, spiky: 2, quick: 3, arson: 3 };
 export function spend(G) {
-  for (let o; (o = E.offers(G)).length;) E.promote(G, ['posture', 'grip', 'plate', 'crowd', 'closer', 'steady', 'legend', 'stubborn'].find(k => o.includes(k)) || o[0]);
+  for (let o; (o = E.offers(G)).length;) E.promote(G, ['posture', 'grip', 'plate', 'crowd', 'closer', 'steady', 'legend', 'stubborn', 'iron', 'twohands', 'straw', 'breather', 'giant', 'lead'].find(k => o.includes(k)) || o[0]);
   for (const t = G.hero.tr; G.hero.tp > 0;) E.train(G, (t.muscle || 0) < 5 ? (t.guts || 0) < (t.muscle || 0) ? 'guts' : 'muscle' : (t.guts || 0) < 10 ? 'guts' : (t.muscle || 0) < 10 ? 'muscle' : 'heart');
   for (let t = E.treeOf(G); t && G.hero.pts > 0;) {
     const f = E.focus(G), like = k => k === 'leash' || k === 'glass' ? 0 : LIKE[k] ?? (f.has(k.replace('2', '')) ? k.endsWith('2') ? 9 : 5 : 1), next = n => t.links.flatMap(([a, b]) => a === n ? [b] : b === n && a >= 0 ? [a] : []).filter(m => !G.hero.tree.includes(m));
@@ -44,28 +44,34 @@ export function fight(G) {
     const r = E.act(G, a); if (r.err) throw Error(r.err + JSON.stringify(a));
   }
 }
-const goTo = (G, e) => { for (let k = 0; k < 300; k++) { if (G.battle) { fight(G); if (G.dead) return; tidy(G); } if (!G.map.e.includes(e)) return; const p = E.path(G, e.x, e.y, true); if (!p) return E.step(G, 0, 0); const r = E.step(G, p[0][0] - G.map.x, p[0][1] - G.map.y); if (r.open || r.msg) return r; if (G.battle) { fight(G); if (G.dead) return; tidy(G); } } };
-export function run(seed, cls = Object.keys(CLASSES)[seed % 6], pet = Object.keys(PETS)[(seed >> 3) % 4]) {
-  const G = E.newGame(seed, CLASSES[cls].lock ? { extra: ['sheet', 'bot'] } : {}), log = []; E.choose(G, pet); E.choose(G, cls);
+const goTo = (G, e) => { const W0 = G.map; for (let k = 0; k < 900; k++) { if (G.battle) { const d = G.downs; fight(G); if (G.dead) return; tidy(G); if (G.downs > d) return { down: 1 }; } if (G.map !== W0 || !G.map.e.includes(e)) return; const p = E.path(G, e.x, e.y, true); if (!p?.length) { E.step(G, 0, 0); if (k > 60) return; continue; } const r = E.step(G, p[0][0] - G.map.x, p[0][1] - G.map.y); if (r.open && p.length < 2) return r; } };
+/** A sensible player: fights near its own level, goes home when hurt, spends gold in town, and sees the boss once it is about ready. ready: how many levels under the boss is close enough. */
+export function run(seed, cls = Object.keys(CLASSES)[seed % 6], pet = Object.keys(PETS)[(seed >> 3) % 4], { hardcore = false, ready = 1 } = {}) {
+  const G = E.newGame(seed, { hardcore, ...(CLASSES[cls].lock && { extra: ['sheet', 'bot'] }) }), log = []; E.choose(G, pet); E.choose(G, cls); let st = null, over = 0;
   for (let guard = 0; !G.dead && !G.won; guard++) {
-    if (guard > 2000) throw Error('stuck on floor ' + G.floor + ' seed ' + seed);
-    tidy(G); const f = G.floor, M = G.map, S = E.stats(G), near = k => M.e.filter(e => e.k === k).map(e => [e, E.path(G, e.x, e.y, true)?.length ?? 999]).sort((a, b) => a[1] - b[1])[0]?.[0];
-    const shopping = () => { const s = near('shop'); goTo(G, s); if (G.dead) return; for (const i of [...G.bag]) if (i.kind === 'gear') E.sell(G, i.id);
-      for (const want of ['gear', 'use']) for (let n = M.shop.length - 1; n >= 0; n--) { const o = M.shop[n]; if (o && G.gold >= o.p && (want === 'gear' ? o.i.kind === 'gear' && score(o.i, G) > score(G.hero.gear[o.i.slot], G) * 1.1 : ['snack', 'burrito', 'manual'].includes(o.i.key))) E.buy(G, n); } tidy(G);
-      const forge = near('smith'); if (forge && !process.env.NOFORGE) { goTo(G, forge); if (G.dead) return; for (let n = M.forge.length - 1; n >= 0; n--) if (score(M.forge[n].i, G) > score(G.hero.gear[M.forge[n].i.slot], G) * 1.1) E.forge(G, n); tidy(G); } };
-    heal(G, .5);
-    if (G.hero.hp < S.hp * .45 && M.bed) { goTo(G, near('bed')); if (!G.dead) E.rest(G); continue; }
-    const t = near('chest') || near('mob') || near('warden');
-    if (t) { goTo(G, t); continue; }
-    if (near('boss')) { shopping(); if (G.dead) break; if (M.bed) { goTo(G, near('bed')); if (!G.dead) E.rest(G); } heal(G, .85); if (!G.dead) goTo(G, near('boss')); continue; }
-    log.push({ f, lvl: G.hero.lvl, gold: G.gold }); goTo(G, near('stairs')); E.descend(G);
+    if (guard > 6000) throw Error('stuck on floor ' + G.floor + ' seed ' + seed); if (!st || st.f !== G.floor) st = { f: G.floor, steps: G.s.steps, kills: G.s.kills, downs: G.downs, boss: 0 };
+    tidy(G); const M = G.map, S = E.stats(G), h = G.hero, all = k => M.e.filter(e => e.k === k), t = k => M.e.find(e => e.k === 'town' && e.t === k), dist = e => E.path(G, e.x, e.y, true)?.length ?? 999, boss = all('boss')[0];
+    if (!boss) { log.push({ f: G.floor, lvl: h.lvl, gold: G.gold, steps: G.s.steps - st.steps, kills: G.s.kills - st.kills, downs: G.downs - st.downs, boss: st.boss }); goTo(G, all('stairs')[0]); E.descend(G); over = 0; continue; }
+    const shopping = () => { if (goTo(G, all('shop')[0])?.down || G.dead) return; for (const i of [...G.bag]) if (i.kind === 'gear') E.sell(G, i.id);
+      for (const want of ['gear', 'use']) for (let n = M.shop.length - 1; n >= 0; n--) { const o = M.shop[n]; if (o && G.gold >= o.p && (want === 'gear' ? o.i.kind === 'gear' && score(o.i, G) > score(h.gear[o.i.slot], G) * 1.1 : ['snack', 'burrito', 'manual'].includes(o.i.key) && count(G, o.i.key) < 3)) E.buy(G, n); } tidy(G);
+      for (const k of ['weapon', 'armor', 'hat']) while (E.heatCost(G, k) < G.gold * .5 && E.heat(G, k)); for (const k of ['burrito', 'snack']) while (count(G, k) < 3 && E.standCost(G, k) < G.gold * .5) E.snackUp(G, k);
+      const forge = all('smith')[0]; if (forge) { goTo(G, forge); if (G.dead) return; for (let n = M.forge.length - 1; n >= 0; n--) if (score(M.forge[n].i, G) > score(h.gear[M.forge[n].i.slot], G) * 1.1) E.forge(G, n); tidy(G); } };
+    const mend = () => { if (!M.dry) { goTo(G, t('fountain')); if (G.dead) return; E.sip(G); } if (h.hp < S.hp * .8) { goTo(G, all('bed')[0]); if (!G.dead) E.rest(G); } };
+    if (h.hp < S.hp * .4) { heal(G, .5); if (h.hp < S.hp * .5) { mend(); if (!G.dead) shopping(); } continue; }
+    if (h.lvl >= boss.foes[0].lvl - ready + Math.min(2, over)) { shopping(); if (G.dead) break; goTo(G, all('bed')[0]); if (G.dead) break; E.rest(G); if (!G.meal) E.cook(G, 'toast') || E.cook(G, 'soup'); const r = goTo(G, all('gate')[0]); if (G.dead || r?.open !== 'gate') continue; if (h.hp < S.hp * .6) heal(G, .85); if (h.hp < S.hp * .5) { mend(); continue; } E.enterArena(G); st.boss++; const d = G.downs; goTo(G, boss); if (G.downs > d) over++; continue; }
+    const chest = all('chest')[0], prey = [...all('mob'), ...all('warden')].map(e => [e, Math.max(...e.foes.map(f => f.lvl)) + (e.k === 'warden' ? 1 : 0)]).filter(([, l]) => l <= h.lvl + 1).map(([e, l]) => [e, e.foes.reduce((a, f) => a + E.worth(G, f), 0) * (e.k === 'warden' ? 2 : 1) / (dist(e) + 12)]).sort((a, b) => b[1] - a[1])[0];
+    if (chest && dist(chest) < 25) { goTo(G, chest); continue; } if (prey) { goTo(G, prey[0]); continue; } goTo(G, all('bed')[0]); if (!G.dead) E.rest(G);
   }
   return { G, log };
 }
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  if (process.env.TUNE) Object.assign(E.TUNE, JSON.parse(process.env.TUNE));
-  const n = +process.argv[2] || 120, d = Array(11).fill(0), by = {}, lv = {}; let wins = 0;
-  for (let i = 0; i < n; i++) { const { G, log } = run(i * 7919 + 1, process.env.CLASS, process.env.PET); for (const l of log) (lv[l.f] ||= []).push(l.lvl); if (G.won) wins++; else { d[G.dead.floor]++; const k = G.dead.floor + ' ' + G.dead.by; by[k] = (by[k] || 0) + 1; } }
-  let left = n; for (let f = 1; f <= 9; f++) { console.log(`floor ${f}: reached ${left}, died ${d[f]} (${(100 * d[f] / left || 0).toFixed(0)}%), avg level leaving ${(lv[f]?.reduce((a, b) => a + b, 0) / lv[f]?.length || 0).toFixed(1)}`); left -= d[f]; }
-  console.log('wins', wins, '/', n); console.log(Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 10));
+/** What a lot of runs have in common, floor by floor. */
+export function report(l) {
+  const avg = (a, k) => (a.reduce((s, o) => s + o[k], 0) / (a.length || 1)).toFixed(1); let left = l.length;
+  for (let f = 1; f <= 9; f++) { const a = l.flatMap(o => o.log.filter(q => q.f === f)), d = l.filter(o => o.dead?.floor === f).length; console.log(`floor ${f}: reached ${left}, ended ${d}, level ${avg(a, 'lvl')}, beaten ${avg(a, 'kills')}, steps ${avg(a, 'steps')}, times down ${avg(a, 'downs')}, tries at the boss ${avg(a, 'boss')}, gold ${avg(a, 'gold')}`); left -= d; }
+  const by = {}; for (const o of l) if (o.dead) { const k = o.dead.floor + ' ' + o.dead.by; by[k] = (by[k] || 0) + 1; } console.log(`won ${l.filter(o => o.won).length} of ${l.length}`, Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 8));
+}
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  if (process.env.TUNE) Object.assign(E.TUNE, JSON.parse(process.env.TUNE)); const n = +process.argv[2] || 24, part = +process.env.PART || 0, of = +process.env.OF || 1, l = [];
+  for (let i = part; i < n; i += of) { const { G, log } = run(i * 7919 + 1, process.env.CLASS, process.env.PET, { hardcore: !!process.env.HARDCORE }); l.push({ log, dead: G.dead, won: G.won }); }
+  if (of > 1) console.log(JSON.stringify(l)); else report(l);
 }

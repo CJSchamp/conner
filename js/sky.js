@@ -39,7 +39,7 @@ export function open(o) {
   for (const n of N) n.r = n.rule ? 6.6 : n.big ? 5.4 : 3.7;
   const links = tree.links.map(([a, b]) => ({ a, b, A: a < 0 ? root : N[a], B: b < 0 ? root : N[b] })), depth = N.map(() => 99); for (let k = 0; k < 40; k++) for (const { a, b } of links) { const da = a < 0 ? 0 : depth[a], db = b < 0 ? 0 : depth[b]; if (a >= 0) depth[a] = Math.min(da, db + 1); if (b >= 0) depth[b] = Math.min(db, da + 1); }
   const far0 = tree.title.length * 3.7 % 11, far = Math.max(...depth), dust = Array.from({ length: 260 }, (_, i) => ({ x: noise(i) * 2 - 1, y: noise(i + 500) * 2 - 1, d: .15 + .85 * noise(i + 900) ** 2, w: noise(i + 1300), s: .4 + 1.5 * noise(i + 1700) ** 3, c: ['#ffffff', '#cfe0ff', '#ffe6c8'][i % 3] }));
-  const xs = N.map(n => n.X), wide = Math.max(...xs.map(Math.abs)) * 2 + 18, tall = 190; let w = 0, h = 0, dpr = 1, fit = 2, cam = { x: 0, y: 0, z: 1 }, to = { x: 0, y: 0, z: 1 }, v = { x: 0, y: 0 }, tilt = { x: 0, y: 0 }, picked = -1, T0 = performance.now(), last = T0, raf = 0, flash = 0, sparks = [], rings = [], surge = null, frame = 0;
+  const xs = N.map(n => n.X), wide = Math.max(...xs.map(Math.abs)) * 2 + 18, tall = 212, lo = Math.min(...N.map(n => n.Y)), hi = Math.max(...N.map(n => n.Y)); let w = 0, h = 0, dpr = 1, fit = 2, cam = { x: 0, y: 0, z: 1 }, to = { x: 0, y: 0, z: 1 }, v = { x: 0, y: 0 }, tilt = { x: 0, y: 0 }, picked = -1, T0 = performance.now(), last = T0, raf = 0, flash = 0, sparks = [], rings = [], surge = null, frame = 0;
   const IN = calm || !o.scene ? 0 : 3; let intro = IN; // seconds of falling into the sky
   const size = () => { w = box.clientWidth; h = box.clientHeight; dpr = Math.min(2, devicePixelRatio || 1); c.width = w * dpr; c.height = h * dpr; const k = Math.min(1, 300 / w); gas.width = Math.round(w * k); gas.height = Math.round(h * k); fit = Math.min(w / wide, (h - 290) / tall * 1.12); }; size(); addEventListener('resize', size);
   const mid = () => ({ x: w / 2, y: (h - 190) / 2 + 42 });
@@ -79,7 +79,7 @@ export function open(o) {
   function draw(at) {
     if (!now) return; raf = requestAnimationFrame(draw); const dt = Math.min(.05, (at - last) / 1000); last = at; const t = calm ? 4 : (at - T0) / 1000; frame++; now.draws = frame;
     if (intro > 0) intro = Math.max(0, intro - dt); const q = IN ? 1 - intro / IN : 1, fall = ease(clamp(q * 1.25 - .12, 0, 1)), grow = clamp((q - .22) / .72, 0, 1) * (far + 1.5), warp = IN ? (1 - fall) : 0;
-    if (!P.size) { to.x += v.x; to.y += v.y; v.x *= .92; v.y *= .92; } to.x = clamp(to.x, -80, 80); to.y = clamp(to.y, -90, 90); const k = calm ? 1 : 1 - Math.exp(-dt * 7); for (const a of ['x', 'y', 'z']) cam[a] += (to[a] - cam[a]) * k; tilt.x += (v.x * .02 - tilt.x) * .08; tilt.y += (v.y * .02 - tilt.y) * .08;
+    if (!P.size) { to.x += v.x; to.y += v.y; v.x *= .92; v.y *= .92; } to.x = clamp(to.x, -80, 80); to.y = clamp(to.y, lo, hi); const k = calm ? 1 : 1 - Math.exp(-dt * 7); for (const a of ['x', 'y', 'z']) cam[a] += (to[a] - cam[a]) * k; tilt.x += (v.x * .02 - tilt.x) * .08; tilt.y += (v.y * .02 - tilt.y) * .08;
     sway = [Math.sin(t * .23) * .13 + warp * .9, Math.cos(t * .19) * .07, warp * -1.1]; const z0 = cam.z, y0 = cam.y; if (warp) { cam.z = z0 * (1 + warp ** 2 * 11); cam.y = y0 + (root.Y - y0) * soft(warp); }
     flash = Math.max(0, flash - dt * 1.8); if (G && (frame % 2 || flash > 0 || warp)) G.draw(t + 20, far0 + cam.x * .006 + warp * 2, -cam.y * .006, flash * .8 + warp * .5);
     x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h); x.globalCompositeOperation = 'lighter'; const m = mid();

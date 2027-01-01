@@ -1,6 +1,6 @@
 // The casinos (floors 3, 6 and 9) and the legendary smiths (floors 4, 7 and 9): people, prices, items and odds. No UI here.
 export const CASINOS = {
-  3: { name: 'The Rafter Lounge', line: 'Velvet ropes, sticky carpet, no windows. There were never going to be windows.', chips: [10, 50, 100, 250],
+  3: { name: 'The Waiting Room', line: 'Velvet ropes, sticky carpet, no windows. There were never going to be windows.', chips: [10, 50, 100, 250],
     bj: { name: 'Slick Rick', line: 'Twenty-one or bust, kid. I don’t make the rules. I do bend them.', look: ['tophat', 'possum', 'tie'], pal: ['#2f6b4f', '#1d4533', '#ffd166', '#b9b4c0', '#1b1420'] },
     rl: { name: 'Miss Fortune', line: 'Put it on red. Or black. I’m legally not allowed to care.', look: ['bow', 'human', 'dress'], pal: ['#c9304f', '#861d35', '#ffd166', '#e9b48c', '#3a2230'] } },
   6: { name: 'The Burning Dollar', line: 'Everything here’s on fire except the drinks. The drinks are lukewarm.', chips: [50, 200, 500, 1500],

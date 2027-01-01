@@ -4,7 +4,7 @@
 export const CLOSE = {
   rat: { at: 25, who: ['Sock Rat'], name: 'A rat, up close' },
   doll: { at: 40, who: ['Porcelain Doll'], name: 'A porcelain doll, up close' },
-  bat: { at: 35, who: ['Rafter Bat'], name: 'A bat, up close' },
+  bat: { at: 35, who: ['Commuter Bat'], name: 'A bat, up close' },
   toad: { at: 45, who: ['Gutter Toad'], name: 'A toad, up close' },
   bones: { at: 40, who: ['Restless Relative'], name: 'A skeleton in a hat, up close' },
   imp: { at: 40, who: ['Greeter Imp'], name: 'An imp, up close' },

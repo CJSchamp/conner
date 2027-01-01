@@ -1,13 +1,13 @@
 # Sublevel Nine
 
-A turn-based, permadeath dungeon crawler for phones. Mom asks you to get the laundry; the dryer has no back. Nine floors run from the laundry room down through the crawlspace and Hell to the ether and whatever is folding the universe. Each has roaming mobs, two wardens, a boss on the stairs, a shopkeeper, a storyteller, two passers-by and a hidden room. Every boss can also be beaten without fighting it, if you try the right strange thing. Plain HTML, CSS and JavaScript with no build step or dependencies.
+A turn-based dungeon crawler for phones. Mom asks you to get the laundry; the dryer has no back. Nine floors run from the laundry room down through the underground and Hell to the ether and whatever is folding the universe. Each floor is a town under the ground (shop, inn, kitchen, furnace, fountain, stands, houses) with the wilds all around it: six kinds of monster that come back after you beat them, tougher the farther you walk, two wardens, a hidden room, and a boss behind a gate that locks behind you. In normal, going down costs a quarter of your gold. In hardcore, it ends the run. Every boss can also be beaten without fighting it, if you try the right strange thing. Plain HTML, CSS and JavaScript with no build step or dependencies.
 
 ## Run it
 
     npm start        # http://localhost:8080
-    npm test         # rules tests
-    npm run sim 200  # a bot plays 200 full runs and reports deaths per floor
-    CLASS=medic PET=frog npm run sim 100   # the same, for one class or pet
+    npm test         # rules tests. PART=0 OF=4 runs the first quarter, so the quarters can run side by side
+    npm run sim 24   # a bot plays 24 full runs and reports how each floor went. HARDCORE=1 for one life
+    CLASS=medic PET=frog npm run sim 24   # the same, for one class or pet
     node tests/ui.cjs [screenshot-folder]   # browser test on an emulated iPhone (needs Playwright)
                    # PART=play, sound, games, newgames, rooms, allies, mood, sad, casino or close runs one part
 
@@ -16,6 +16,7 @@ A turn-based, permadeath dungeon crawler for phones. Mom asks you to get the lau
 | File | What it holds |
 |---|---|
 | `js/data.js` | All content: story scenes, floors, townsfolk and their dialogue, monsters, pets and their orders, skills, classes, gear, items, achievements, the Monster Book, and the score for every floor and boss |
+| `js/world.js` | The nine floors, drawn by hand: each town, its houses, the wilds, lairs, hallways and the boss room |
 | `js/extras.js` | More content: odd items and what each does to each monster, secret ways to beat bosses, wandering people, strange rooms, Mom's phone calls, floor twists, the announcer, and the Sock Drawer unlocks |
 | `js/locals.js` | The people who live on each floor. The oddities who turn up anywhere are in `js/extras.js` |
 | `js/home.js` | Your house, the first level: rooms, things to look at, and what Mom says |
@@ -41,7 +42,7 @@ A turn-based, permadeath dungeon crawler for phones. Mom asks you to get the lau
 
 A run is one plain JSON object. When its shape changes, extend `migrate()` in `js/engine.js` so existing saves keep working. Bumping `VERSION` discards old saves, so keep that for changes that cannot be converted.
 
-After changing anything that affects combat or loot, run `npm run sim`. The current settings let the bot win roughly 5 to 20% of runs, depending on class and pet.
+After changing anything that affects combat or loot, run `npm run sim`. In normal the bot always gets there in the end. Watch that no floor is flat: it should go down now and then from floor 4 on, and need about 25 to 60 fights on each. In hardcore it wins roughly 1 run in 15.
 
 ## Home Screen app
 

@@ -181,7 +181,7 @@ textarea{width:100%;height:96px;font:16px/1.3 monospace;background:var(--bg);col
 
 /* health and juice, wherever there are things to eat */
 .stuck{position:sticky;top:0;background:var(--panel);z-index:2;padding-bottom:8px;margin-bottom:4px}.stuck .tabs.top{position:static;margin-bottom:4px;padding-bottom:4px}
-.vitals{display:flex;gap:8px;padding:2px 0 4px}.vitals .bar,.vitals .bar.mp{flex:1;height:30px;line-height:30px;font-size:15px}.gain{display:block;font-weight:700;font-size:15px;color:#ff9a8f}.gain.mp{color:#8fc4ff}.gain.full{color:var(--dim);font-weight:400}
+p+.vitals{margin-top:12px}.vitals{display:flex;gap:8px;padding:2px 0 4px}.vitals .bar,.vitals .bar.mp{flex:1;height:30px;line-height:30px;font-size:15px}.gain{display:block;font-weight:700;font-size:15px;color:#ff9a8f}.gain.mp{color:#8fc4ff}.gain.full{color:var(--dim);font-weight:400}
 .pick.skill{padding:14px}.pick .bar{flex:none;width:100%;height:26px;line-height:26px;font-size:14px}.pick .bar span{display:block;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* somebody is talking: it waits for you */
 #log.wait{cursor:pointer;background:var(--ink);color:var(--bg);font-size:17px;min-height:64px;padding-right:44px;position:relative}#log.wait:after{content:"";position:absolute;right:16px;bottom:14px;border:8px solid transparent;border-top-color:var(--hot);border-bottom:0;animation:nudge .8s steps(2) infinite}@keyframes nudge{50%{transform:translateY(4px)}}
@@ -194,7 +194,7 @@ textarea{width:100%;height:96px;font:16px/1.3 monospace;background:var(--bg);col
 @font-face{font-family:Cinzel;font-weight:700;font-display:swap;src:url(../fonts/cinzel.woff2) format("woff2")}
 #sky{position:fixed;inset:0;z-index:240;background:#05040c;overflow:hidden;color:#f2f0ff;transition:opacity .25s}#sky.out{opacity:0;pointer-events:none}
 #sky canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto}#sky .stars{touch-action:none}
-#sky header{position:absolute;left:0;right:0;top:0;padding:calc(var(--t) + 16px) 20px 44px;text-align:center;pointer-events:none;background:linear-gradient(#05040cc7,#05040c00);opacity:0;transition:opacity .8s}#sky.ready header,#sky.ready .card{opacity:1;transform:none}
+#sky header{position:absolute;left:0;right:0;top:0;padding:calc(var(--t) + 16px) 20px 44px;text-align:center;pointer-events:none;background:linear-gradient(#05040cf0 58%,#05040c00);opacity:0;transition:opacity .8s}#sky.ready header,#sky.ready .card{opacity:1;transform:none}
 #sky header p{font-size:15px;color:#c9cdf0}#sky h2,#sky h3{font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:.02em}#sky h2{font-size:25px;line-height:1.2;color:#fff3d6;text-shadow:0 0 18px #ffd98a99}#sky .pts{display:block;margin-top:5px;font-size:17px;color:#ffe08a}
 #sky .card{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:auto;padding:34px 22px calc(var(--b) + 18px);text-align:center;background:linear-gradient(#05040c00,#05040cd9 34px,#05040cf2);opacity:0;transform:translateY(30px);transition:opacity .7s,transform .7s}
 #sky h3{font-size:25px;line-height:1.2;text-shadow:0 0 16px currentColor;margin:0 0 6px}#sky .card p{font-size:17px;line-height:1.4}#sky .card small{display:block;color:#ffe08a;font-size:15px;margin-top:4px}
@@ -239,3 +239,6 @@ h2 .floor,#sheet h2 .floor{font:700 44px/1.05 var(--num)}#sheet h3.floor{font:70
 @media (prefers-reduced-motion:reduce){.river .boat{animation:none!important}}
 #hud.home .job{color:var(--gold);font-weight:700}#hud.home .lift img{width:38px}.walk.home{grid-template-columns:1fr!important}
 .pick.trait{display:grid;grid-template-columns:44px 1fr;column-gap:12px;text-align:left}.pick.trait img{width:40px;grid-row:span 2;align-self:center}.pick.trait:disabled{opacity:1;background:none;box-shadow:inset 0 0 0 2px #ffffff14}.promo{color:var(--gold)}.pick.job{box-shadow:inset 0 0 0 2px var(--gold)}
+#place{position:absolute;top:22%;left:0;right:0;text-align:center;pointer-events:none;animation:place 2.5s both;color:#fff;text-shadow:0 2px 0 #1b1420,0 0 14px #1b1420}#place b{display:block;font:700 30px/1.15 var(--pix)}#place small{font-size:15px}
+@keyframes place{0%{opacity:0;transform:translateY(8px)}12%,75%{opacity:1;transform:none}100%{opacity:0}}
+.core{font-style:normal;color:#ff8a7a;font-size:.85em}.heat{color:#ff9a3c;font-weight:700}
