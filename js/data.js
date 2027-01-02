@@ -30,6 +30,7 @@ export const FLOORS = [
       ['Wire Hanger Bird', 'hanger', ['#a9b6c2', '#6d7a88', '#dfe8ee'], 'multi', { hp: .9, spd: 1.4 }],
       ['Steam Iron', 'iron', ['#5a8fc0', '#37618a', '#e8eef2'], ['burn', 'guard'], { def: 1.3, hp: 1.1, spd: .9 }]],
     warden: ['Folding Machine', 'golem', ['#9fc4d8', '#64899d', '#fff3c4'], 'stun', {}],
+    more: [['The Fabric Softener', 'jelly', ['#f0a8d0', '#b86a98', '#ffffff'], 'weak', { hp: 1.05 }]],
     boss: ['The Spin Cycle', 'eye', ['#7ec8e3', '#3e87a6', '#ffffff'], ['stun', 'multi'], {}, 'Colors with colors. Bones with bones.'],
     keeper: { name: 'Dot', line: 'I came down for a pillowcase in 1974 and never found the way back up. So I opened a shop.', look: ['curlers', 'human', 'apron'], pal: ['#d96a8c', '#97405d', '#fff', '#e9b48c', '#f2b8d0'] },
     guide: { name: 'The Lint Man', line: 'Don’t brush me off. People always brush me off.', look: ['fluff', 'fur', 'robe'], pal: ['#b9b4c9', '#8a849e', '#e7e4f2', '#d5d0e2', '#e7e4f2'], talk: [
@@ -45,6 +46,7 @@ export const FLOORS = [
       ['Mouse Trap', 'trap', ['#c9985a', '#8f6838', '#cfd6dc'], 'multi', { atk: 1.15, hp: .85 }],
       ['Haunted Lamp', 'lampmon', ['#f0c86a', '#8a6a3a', '#d8574a'], ['burn', 'cheer'], { hp: 1.15 }]],
     warden: ['Golem of Old Boxes', 'golem', ['#c39a63', '#8a6638', '#f4e3b8'], 'stun', {}],
+    more: [['The Nutcracker', 'knight', ['#d8483c', '#8a2a24', '#ffe07a'], 'multi', { spd: 1.1 }]],
     boss: ['The Furnace', 'machine', ['#8a8f96', '#565b62', '#ff8a3c'], ['burn', 'stun'], {}, 'WHO TOUCHED THE THERMOSTAT.'],
     keeper: { name: 'Uncle Ray', line: 'I just came down to fix the furnace. That was eleven years ago. Don’t tell your aunt I’m here.', look: ['cap', 'mustache', 'coat'], pal: ['#4a6fa5', '#2f4a73', '#ffd166', '#dba377', '#c9452f'] },
     guide: { name: 'Mabel', line: 'I was your grandmother’s doll. I blink when I want to.', look: ['bow', 'doll', 'dress'], pal: ['#e8615a', '#a63a3a', '#fff', '#fbe9dc', '#5a3522'], talk: [
@@ -60,6 +62,7 @@ export const FLOORS = [
       ['Platform Mushroom', 'mushroom', ['#c0506a', '#8a3448', '#fff'], ['poison', 'fuse'], { hp: .95, spd: .7 }],
       ['Turnstile', 'turnstile', ['#8a98a8', '#56626f', '#ffd166'], ['stun', 'guard'], { def: 1.4, hp: 1.1, spd: .7 }]],
     warden: ['The Raccoon Regent', 'rat', ['#8b8f98', '#4a4d56', '#e5e7eb'], 'steal', { spd: 1.3 }],
+    more: [['The Conductor', 'skeleton', ['#8fa8d8', '#4a5f96', '#ffd166'], 'multi', { spd: 1.15 }], ['The Boring Machine', 'mole', ['#d8a03c', '#8a6020', '#ffe8b0'], ['stun', 'guard'], { def: 1.3, spd: .7 }]],
     boss: ['Mother of Legs', 'spider', ['#5a3a5e', '#38213c', '#ff5a7a'], ['poison', 'multi'], {}, 'Hush now. Count them with me. One. Two. Three…'],
     keeper: { name: 'Possum Pete', line: 'Everything is slightly used. I’m slightly used.', look: ['ears', 'possum', 'coat'], pal: ['#7a8a5a', '#525e3a', '#ffd166', '#e8e4e0', '#8a8690'] },
     guide: { name: 'Wallace', line: 'I run the station. You hum when you brush your teeth. It comes down the pipes. It’s nice.', look: ['bald', 'pale', 'robe'], pal: ['#b7a07a', '#84714f', '#e9dcc0', '#dfe3d6', '#dfe3d6'], talk: [
@@ -75,6 +78,7 @@ export const FLOORS = [
       ['Plunger', 'plunger', ['#c9483a', '#8a2c22', '#d8a868'], ['sap', 'weak'], { def: 1.2 }],
       ['Bathtub Shark', 'shark', ['#6a8aa8', '#456078', '#e8f0f4'], 'multi', { atk: 1.15, spd: 1.3 }]],
     warden: ['The Grout Knight', 'knight', ['#a9c0b8', '#6c857c', '#f2e6b4'], 'stun', {}],
+    more: [['Bog the Third', 'toad', ['#7aa83c', '#4a6a22', '#ffe07a'], 'heal', { hp: 1.1, spd: .8 }]],
     boss: ['The Clog', 'octopus', ['#7a6a4a', '#4e422b', '#c9e08a'], ['poison', 'drain'], {}, 'Nothing… gets… past… me.'],
     keeper: { name: 'Madam Gill', line: 'Fresh catch! Mostly swords. The river provides.', look: ['fin', 'fish', 'apron'], pal: ['#f2b83b', '#b57d17', '#fff', '#7fc9b0', '#3f9a80'] },
     guide: { name: 'The Last Plumber', line: 'Yes, I’m a ghost. And yes, your family still owes me for the pipes.', look: ['cap', 'ghost', 'ghostbody'], pal: ['#a9d8e8', '#6fa6ba', '#fff', '#d5f0f8', '#5a8fa6'], talk: [
@@ -90,6 +94,7 @@ export const FLOORS = [
       ['Unstable Urn', 'urn', ['#5a8a8f', '#8a6a2a', '#e0b13a'], 'fuse', { hp: .9 }],
       ['Wallpaper Mummy', 'mummy', ['#d8cba0', '#a8824a', '#ffd166'], ['heal', 'weak'], { hp: 1.2, spd: .8 }]],
     warden: ['The Crypt Knight', 'knight', ['#75705e', '#4b4739', '#b4e08a'], 'weak', {}],
+    more: [['The Bone Collector', 'skeleton', ['#e8dcb8', '#a08f62', '#e8574a'], 'steal', { spd: 1.1 }], ['Mildred, Mostly', 'ghost', ['#d8a8d8', '#9a6a9a', '#fff3c4'], ['weak', 'sap'], { def: .9 }]],
     boss: ['Great-Great-Grandfather', 'lord', ['#4a4436', '#2c281f', '#d8cfb4'], ['weak', 'drain'], {}, 'In MY day we did the laundry in a RIVER.'],
     keeper: { name: 'Old Marrow', line: 'Prices are to die for. I tell that one to everybody.', look: ['tophat', 'skull', 'coat'], pal: ['#6a3f74', '#43264b', '#ffd166', '#f3eedd', '#2c2333'] },
     guide: { name: 'Sister Tallow', line: 'I keep the candles. There’s one for you. It’s still quite tall.', look: ['veil', 'human', 'robe'], pal: ['#3a3a4a', '#23232f', '#fff', '#d9a987', '#f4f0e6'], talk: [
@@ -105,6 +110,7 @@ export const FLOORS = [
       ['Jack, a Lantern', 'pumpkin', ['#f08a2a', '#b85a14', '#5f8f3f'], 'fuse', { hp: .95 }],
       ['The Grill', 'grill', ['#c0392c', '#3a3238', '#cfd6dc'], ['burn', 'guard'], { def: 1.3, hp: 1.15, spd: .8 }]],
     warden: ['The Toll Collector', 'demon', ['#b8683e', '#7c3f20', '#fff3c4'], 'steal', {}],
+    more: [['The Neighborhood Watch', 'eye', ['#8ad0a0', '#4a8a62', '#ffffff'], 'stun', { spd: 1.2 }]],
     boss: ['The Welcome Committee', 'demon', ['#e2963a', '#9b5c17', '#fff0b0'], ['burn', 'multi'], { atk: .9 }, 'We are SO glad you could make it. Forever.'],
     keeper: { name: 'Azzy, Gift Shop', line: 'Every soul gets ten percent off! Off the price, I mean. Not off the soul. …Usually.', look: ['horns', 'imp', 'apron'], pal: ['#3f9a80', '#28685a', '#fff', '#e8615a', '#ffe58a'] },
     guide: { name: 'A Poet, Lost', line: 'Midway through my life I went down for some towels, and got lost. I’m writing a very long poem about it.', look: ['laurel', 'human', 'robe'], pal: ['#c23b3b', '#852525', '#fff', '#e9b48c', '#7fb04a'], talk: [
@@ -120,6 +126,7 @@ export const FLOORS = [
       ['Lava Crab', 'crab', ['#ff6a2c', '#8a2a14', '#ffd166'], ['burn', 'guard'], { def: 1.3 }],
       ['Paper Shredder', 'machine', ['#6a6474', '#45404e', '#ff5a4e'], ['sap', 'multi'], { hp: 1.2, atk: 1.1 }]],
     warden: ['Middle Management', 'demon', ['#7a1f3a', '#4d1023', '#ffb0c0'], 'weak', {}],
+    more: [['The Consultant', 'serpent', ['#a06ad8', '#64389a', '#ffe07a'], 'sap', { spd: 1.2 }], ['Human Resources', 'lord', ['#d8b04a', '#96762a', '#fff'], 'heal', { hp: 1.1 }]],
     boss: ['The Devil You Know', 'lord', ['#c4162c', '#7d0c1b', '#ffd166'], ['burn', 'weak'], {}, 'Oh, it’s you. How is your mother?'],
     keeper: { name: 'Duchess Cinder', line: 'I ruled a circle once. Retail is worse, and I prefer it.', look: ['bighorns', 'demoness', 'dress'], pal: ['#2f2a3f', '#191624', '#ffd166', '#d8574a', '#2b1b24'] },
     guide: { name: 'The Ferryman', line: 'Off shift. Sit. The river can wait. It has nowhere to be.', look: ['hood', 'void', 'robe'], pal: ['#4a4a5e', '#2e2e40', '#9ff3e4', '#1b1420', '#5e5e76'], talk: [
@@ -135,6 +142,7 @@ export const FLOORS = [
       ['Alarm Clock', 'alarm', ['#e8615a', '#a63a3a', '#ffd166'], ['fuse', 'stun'], { spd: 1.3 }],
       ['Night Light', 'lampmon', ['#fff0a8', '#9a8fd8', '#7ec8e3'], ['burn', 'heal'], { def: 1.2, hp: 1.1 }]],
     warden: ['An Unfinished Angel', 'seraph', ['#fff4d8', '#d8c294', '#ffc93c'], 'heal', {}],
+    more: [['The Snooze Button', 'alarm', ['#7a8af0', '#4a56a8', '#ffffff'], 'stun', { spd: .8, hp: 1.1 }]],
     boss: ['The Sleeper', 'moth', ['#9a8fd8', '#6459a6', '#ffffff'], ['heal', 'stun'], {}, 'Five more minutes… five more centuries…'],
     keeper: { name: 'Nobody in Particular', line: 'You know when you walk into a room and forget what you came for? I have it. I sell it. It’s probably one of these.', look: ['cloud', 'blank', 'robe'], pal: ['#f4f7fb', '#b9c8da', '#7fa8c9', '#dfeaf5', '#ffffff'] },
     guide: { name: 'Grandma', line: 'Oh, look at you, sweet pea! So tall! And you’re holding that completely wrong.', look: ['bun', 'glasses', 'ghostbody'], pal: ['#d8c8f0', '#a594c8', '#fff', '#f0d5c0', '#f4f7fb'], talk: [
@@ -150,6 +158,7 @@ export const FLOORS = [
       ['A Hole, Small', 'hole', ['#6a4ad0', '#2a1a6a', '#ff9ae0'], ['sap', 'drain'], { hp: 1.1 }],
       ['Angry Little Moon', 'moon', ['#e8e4d0', '#a8a48e', '#fff'], ['stun', 'heal'], { def: 1.3, hp: 1.15 }]],
     warden: ['The Choir That Watches', 'seraph', ['#9ff3e4', '#4fa89a', '#ff5a7a'], 'stun', {}],
+    more: [['The Iron Crease', 'iron', ['#e8864a', '#a04e22', '#ffe8c8'], ['burn', 'guard'], { def: 1.25 }], ['A Much Larger Hole', 'hole', ['#7a5ae0', '#3a2a80', '#ffffff'], ['sap', 'weak'], { hp: 1.15, atk: .95 }]],
     boss: ['The One Who Folds', 'folder', ['#241f55', '#14113a', '#ffd9f0'], ['drain', 'stun'], { hp: 1.15 }, 'YOU ARE LEFT OUT. I WILL PUT YOU AWAY.'],
     keeper: { name: 'A Shape Selling Things', line: 'WE HAVE PRACTICED BEING A PERSON. IS THIS THE CORRECT NUMBER OF EYES?', look: ['stars', 'cyclops', 'coat'], pal: ['#d0508f', '#8a2f5e', '#9ff3e4', '#8f8ae0', '#ffe07a'] },
     guide: { name: 'A Girl With a Basket', line: 'You took forever. I’m twelve. I’m also your mom. Don’t make it weird.', look: ['ponytail', 'human', 'dress'], pal: ['#ffc93c', '#c4912a', '#fff', '#e9b48c', '#8a4a2a'], talk: [
@@ -200,7 +209,7 @@ export const CLASSES = {
 // fx: dmg (x level), all, st, cancel (true or 'all'), fetch, heal, cure, shield, mp, shred, gulp (finish a weak mob)
 export const PET = {
    charge: 5,
-  nose: 'Sniffs out treasure: chests show on your map.', nose4: 'Senses danger: wardens show on your map too.',
+  nose: 'Sniffs out treasure: chests show on your map.', nose4: 'Senses danger: mini bosses show on your map too.',
 };
 export const PETS = {
   frog: { name: 'Dennis', kind: 'frog', sprite: 'frog', verb: 'licks', blurb: 'Poisons, weakens, and swallows small problems whole.', trait: 'Makes you quicker', mods: { spd: 2 }, grow: { spd: .7 },
@@ -311,7 +320,7 @@ export const ACHIEVEMENTS = [
   ['k10', 'Heavy Load', 'bronze', 'Ten down. The machines have started whispering about you.', s => s.kills >= 10],
   ['k50', 'Noise Complaint', 'silver', 'Fifty. Upstairs, your mom turns up the radio.', s => s.kills >= 50],
   ['k120', 'Deep Clean', 'gold', 'One hundred and twenty. We are running out of monsters. Rude.', s => s.kills >= 120],
-  ['ward', 'Hall Monitor', 'bronze', 'You beat a warden. Its hat was load-bearing.', s => s.wardens >= 1],
+  ['ward', 'Hall Monitor', 'bronze', 'You beat a mini boss. Its hat was load-bearing.', s => s.wardens >= 1],
   ['boss1', 'One Sock Richer', 'silver', 'You beat a boss and got a sock back. Eight more loads to go.', s => s.bosses >= 1],
   ['boss5', 'Family Reunion', 'gold', 'Five bosses. You are farther down than most of your relatives.', s => s.bosses >= 5],
   ['crit', 'Right in the Lint Trap', 'bronze', 'Ten critical hits. You have an eye for soft bits.', s => s.crits >= 10],
@@ -387,7 +396,7 @@ export const FINALE = [
 
 // Plain-language reason for each achievement, shown on its box and in the list of ways to earn more.
 export const HOW = {
-  help: 'Help somebody win a fight', help5: 'Help 5 people win a fight', natural: 'Get dealt 21 at blackjack', number: 'Land a single number at roulette', busted: 'Lose your last coin in a casino', legend: 'Buy a legendary piece from a smith', mercy: 'Spare somebody who was beaten', mercy5: 'Spare 5 who were beaten', cold: 'Finish somebody who begged', first: 'Defeat your first monster', k10: 'Defeat 10 monsters', k50: 'Defeat 50 monsters', k120: 'Defeat 120 monsters', ward: 'Defeat a warden', boss1: 'Defeat a boss', boss5: 'Defeat 5 bosses',
+  help: 'Help somebody win a fight', help5: 'Help 5 people win a fight', natural: 'Get dealt 21 at blackjack', number: 'Land a single number at roulette', busted: 'Lose your last coin in a casino', legend: 'Buy a legendary piece from a smith', mercy: 'Spare somebody who was beaten', mercy5: 'Spare 5 who were beaten', cold: 'Finish somebody who begged', first: 'Defeat your first monster', k10: 'Defeat 10 monsters', k50: 'Defeat 50 monsters', k120: 'Defeat 120 monsters', ward: 'Defeat a mini boss', boss1: 'Defeat a boss', boss5: 'Defeat 5 bosses',
   crit: 'Land 10 critical hits', big: 'Deal 100 damage in one hit', block: 'Guard against a huge hit', block10: 'Guard against 10 huge hits', close: 'Win a fight with less than 10% health left',
   rich: 'Carry 200 gold at once', rich2: 'Carry 800 gold at once', buy: 'Buy something from a shop', sell: 'Sell 10 items', lore: 'Hear one storyteller’s whole story', lore5: 'Hear 5 storytellers’ whole stories',
   chest: 'Open 5 chests', flee: 'Run away from 3 fights', goose: 'Have your pet land a finishing blow', fed: 'Feed your pet 5 pieces of gear', object: 'Have your pet cancel a huge hit', nobed: 'Leave a floor without sleeping at the inn',
@@ -401,6 +410,20 @@ export const did = id => HOW[id].replace(/^\w+/, w => PAST[w]);
 
 // The Monster Book. One entry per monster, in the voice of whatever is keeping records down here.
 export const BESTIARY = {
+  // mini bosses
+  'The Fabric Softener': 'It says it only wants to take the edge off. It has taken the edge off six people, and the corners. Everything it says smells like a mountain nobody has been to.',
+  'The Nutcracker': 'He marches up and down the toy trunk, guarding it from children. He has cracked four thousand walnuts and one piano. He is very proud, and he does not blink, because he can’t.',
+  'The Conductor': 'The night train has not stopped since 1961, and neither has he. He will ask to see your ticket. There are no tickets. He knows there are no tickets.',
+  'The Boring Machine': 'It digs tunnels. It will also tell you about the tunnels: length, width, kinds of gravel. Nobody has ever heard the end of a sentence. That’s how it gets you.',
+  'Bog the Third': 'King of everything that overflows. Bog the First was a leak. Bog the Second was a bigger leak. He wears his crown in the bath, and he is always in the bath.',
+  'The Bone Collector': 'He has all two hundred and six, in order, in a nice case. He is looking for a spare set. He thinks yours would look wonderful next to the window.',
+  'Mildred, Mostly': 'She stayed for one more cup of tea in 1911. Some of her has since moved on. The rest would like you to sit down, take a hard candy, and never, ever leave.',
+  'The Neighborhood Watch': 'It watches. That’s the whole program. It has written down your height, your shoes and the time you got here, and it has told everybody on Maple Court.',
+  'The Consultant': 'Nobody remembers hiring it. It wraps around a problem and squeezes until there are two problems. It bills by the minute, and it has been talking since you came in.',
+  'Human Resources': 'It’s here to help. It has a form for that. It has a form for the form. Everybody who went into the little office came out smiling, and not one of them has stopped.',
+  'The Snooze Button': 'Nine more minutes, it says, in a voice like a warm blanket. People have been lying here for nine more minutes since the invention of clocks.',
+  'The Iron Crease': 'It pressed the first fold into the universe, and it has never once been told it did a good job. It is running very hot. Say something nice, or move.',
+  'A Much Larger Hole': 'You met the small one. This is its mother. She has heard you were unkind to her son, and she would like you to come a little closer and say it again.',
   // 1
   'Sock Rat': 'It does not eat socks. It wears them, four at a time, and never a matching set. It will go through your pockets while maintaining eye contact. Its mother is very proud.',
   'Lint Lurker': 'Everything you have ever washed left a little of itself behind. This is all of it, together, with feelings. Mostly it wants a hug. The hug is the problem.',
@@ -513,3 +536,6 @@ export const BOSS_MUSIC = [
   { bpm: 92, riff: [0, o, o, o, 4, o, o, o, 6, o, o, o, 4, o, 2, o], turn: 5, drum: 'h...x...h.h.x...', lead: 'glass', hook: [6, o, 4, o, o, o, 2, o, 3, o, o, o, 4, o, o, o], cry: 'swell' }, // The Sleeper: a lullaby with teeth
   { bpm: 132, riff: [0, o, 0, 1, o, 0, 6, o, 0, o, 0, 1, 4, o, 3, o], turn: 1, drum: 'h.tsx.h.t.tsx.xx', lead: 'box', hook: [4, o, 2, o, 0, o, 2, o, 4, o, 4, o, 5, o, 4, o], cry: 'deep' }, // The One Who Folds: it knows the tune your mom hums
 ];
+
+/** The mini bosses of a floor, in the order of its small dungeons. */
+export const minis = F => [F.warden, ...F.more];

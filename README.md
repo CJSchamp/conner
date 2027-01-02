@@ -1,6 +1,6 @@
 # Sublevel Nine
 
-A turn-based dungeon crawler for phones. Mom asks you to get the laundry; the dryer has no back. Nine floors run from the laundry room down through the underground and Hell to the ether and whatever is folding the universe. Each floor is a town under the ground (shop, inn, kitchen, furnace, fountain, stands, houses) with the wilds all around it: six kinds of monster that come back after you beat them, tougher the farther you walk, two wardens, a hidden room, and a boss behind a gate that locks behind you. In normal, going down costs a quarter of your gold. In hardcore, it ends the run. Every boss can also be beaten without fighting it, if you try the right strange thing. Plain HTML, CSS and JavaScript with no build step or dependencies.
+A turn-based dungeon crawler for phones. Mom asks you to get the laundry; the dryer has no back. Nine floors run from the laundry room down through the underground and Hell to the ether and whatever is folding the universe. Each floor is a town under the ground (shop, inn, kitchen, fountain, stands, houses, and on some floors a furnace, a library, a casino or an armory) with the wilds all around it: six kinds of monster that come back after you beat them, tougher the farther you walk, two or three small dungeons with a mini boss at the end of each, a hidden room, and a boss behind a gate that locks behind you. In normal, going down costs a quarter of your gold. In hardcore, it ends the run. Every boss can also be beaten without fighting it, if you try the right strange thing. Plain HTML, CSS and JavaScript with no build step or dependencies.
 
 ## Run it
 
@@ -16,7 +16,7 @@ A turn-based dungeon crawler for phones. Mom asks you to get the laundry; the dr
 | File | What it holds |
 |---|---|
 | `js/data.js` | All content: story scenes, floors, townsfolk and their dialogue, monsters, pets and their orders, skills, classes, gear, items, achievements, the Monster Book, and the score for every floor and boss |
-| `js/world.js` | The nine floors, drawn by hand: each town, its houses, the wilds, lairs, hallways and the boss room |
+| `js/world.js` | The nine floors, drawn by hand: each town, its houses, the wilds, the small dungeons under it, hallways and the boss room |
 | `js/extras.js` | More content: odd items and what each does to each monster, secret ways to beat bosses, wandering people, strange rooms, Mom's phone calls, floor twists, the announcer, and the Sock Drawer unlocks |
 | `js/locals.js` | The people who live on each floor. The oddities who turn up anywhere are in `js/extras.js` |
 | `js/home.js` | Your house, the first level: rooms, things to look at, and what Mom says |
@@ -36,7 +36,7 @@ A turn-based dungeon crawler for phones. Mom asks you to get the laundry; the dr
 | `js/sprites.js` | Pixel art, drawn as text. Townsfolk are built from hat, face and body parts |
 | `js/audio.js` | Music and sound effects, all synthesised live. No audio files |
 | `js/fx.js` | Attack animations, and which attack uses which |
-| `js/scenery.js` | Floor, wall and battle scenery for each of the nine floors, painted in code |
+| `js/scenery.js` | Floor, wall and battle scenery for each of the nine floors, and the signs over the doors in town, painted in code |
 | `fonts/` | Pixelify Sans for headings and Atkinson Hyperlegible for text and numbers and Cinzel for the skill tree (all SIL Open Font License) |
 | `js/ui.js` | Screens, story scenes, map drawing, controls, saving |
 

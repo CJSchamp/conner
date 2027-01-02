@@ -1,16 +1,16 @@
 // Pure game rules: no DOM. The whole run is one plain-JSON object `G`, so saving is JSON.stringify.
-import { did, SKILL_USES, PET, PETS, SLOTS, FLOORS, SKILLS, CLASSES, PERKS, GEAR, PREFIX, AFFIX, BUILD, UNIQUES, CONSUMABLES, ACHIEVEMENTS, RARITY, BOXES } from './data.js';
+import { did, SKILL_USES, PET, PETS, SLOTS, FLOORS, minis, SKILLS, CLASSES, PERKS, GEAR, PREFIX, AFFIX, BUILD, UNIQUES, CONSUMABLES, ACHIEVEMENTS, RARITY, BOXES } from './data.js';
 import { ODD, REACT, SHRUG, SECRETS, TALK, WANDERERS, EVENTS, ODDFOES, CALLS, MEANCALL, TWISTS, RUMOR } from './extras.js';
 import { GAMES, CATCH } from './games.js';
 import { ALLIES, HAT } from './allies.js';
 import { JOB, JOBS, RANKS, STEPS, TITLES, TRAITS } from './growth.js';
 import * as HOME from './home.js';
-import { W, H, world } from './world.js';
+import { W, H, TOP, world } from './world.js';
 import { FAREWELLS, CHOICES } from './farewells.js';
 import { ELEMENTS, STYLES, STARS, TREES } from './trees.js';
 import { CASINOS, SMITHS, SPOTS, total, natural } from './casino.js';
 
-export { W, H, world };
+export { W, H, TOP, world };
 export const VERSION = 1;
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
@@ -81,11 +81,11 @@ export function greet(G) { if (!G.map.home || G.map.mom) return null; G.map.mom 
 export function leaveHome(G) { if (!G.map.home || chores(G).length > 1) return false; G.scene = 0; return true; }
 export function begin(G) { delete G.scene; if (!G.map.home) return; makeFloor(G); G.s.steps = 0; const s = stats(G); G.hero.hp = s.hp; G.hero.mp = s.mp; }
 
-const OLD = [27 * 36, 36 * 45];
+const OLD = [27 * 36, 36 * 45, 56 * 64];
 /** The floors were all rebuilt once. A run from before that keeps everything you carry, and starts its floor again, no weaker than the floor expects. */
 function rebuild(G) {
   if (G.map.t.length === W * H) return; if (G.map.home) { const m = G.map.mom; makeHome(G); if (m) G.map.mom = 1; return; }
-  const h = G.hero, up = LEVELS[G.floor - 1] - h.lvl; if (up > 0) { h.lvl += up; h.pts += up; h.tp += up; h.xp = 0; } G.battle = null; makeFloor(G); G.rebuilt = 1; const s = stats(G); h.hp = s.hp; h.mp = s.mp;
+  const h = G.hero, up = LEVELS[G.floor - 1] - h.lvl; if (up > 0) { h.lvl += up; h.pts += up; h.tp += up; h.xp = 0; } const open = G.map.e.some(e => e.k === 'stairs'); G.battle = null; makeFloor(G); G.rebuilt = 1; if (open) { const b = G.map.e.find(e => e.k === 'boss'); b.k = 'stairs'; delete b.foes; G.map.e = G.map.e.filter(e => e.k !== 'gate'); } const s = stats(G); h.hp = s.hp; h.mp = s.mp;
 }
 /** Bring a run saved by an earlier build up to date. Safe to call on any valid save. */
 export function migrate(G) {
@@ -173,7 +173,7 @@ export const makeOdd = (G, key) => ({ id: G.nextId++, kind: 'odd', key, name: OD
 const ODDS = Object.keys(ODD).filter(k => !ODD[k].junk), JUNK = Object.keys(ODD).filter(k => ODD[k].junk);
 /** An odd item, more often than not one that does something on this floor. */
 export function oddFor(G) {
-  const F = FLOORS[G.floor - 1], here = [...F.mobs, F.warden], good = ODDS.filter(k => here.some(m => REACT[k][m[0]] || REACT[k][m[1]]) || SECRETS[F.boss[0]].some(s => s.item === k));
+  const F = FLOORS[G.floor - 1], here = [...F.mobs, ...minis(F)], good = ODDS.filter(k => here.some(m => REACT[k][m[0]] || REACT[k][m[1]]) || SECRETS[F.boss[0]].some(s => s.item === k));
   return makeOdd(G, pick(G, rnd(G) < .7 ? good : ODDS));
 }
 /** Cursed gear is much stronger, with a catch. */
@@ -265,7 +265,7 @@ export function checkAch(G) {
 /* ---------- floors ---------- */
 /** p: how far from town this is, from 0 at the gates to 1 at the boss. Everything gets tougher on the way. */
 function makeEnemy(G, def, tier, p = .5) {
-  const f = G.floor, gap = LEVELS[f] - LEVELS[f - 1], lvl = LEVELS[f - 1] + (tier === 'mob' ? Math.round(p * gap) + (rnd(G) < .3 ? 1 : 0) : { warden: gap, npc: gap, boss: gap + 1 }[tier]), n = (lvl - 1) / 4;
+  const f = G.floor, gap = LEVELS[f] - LEVELS[f - 1], lvl = LEVELS[f - 1] + (tier === 'mob' ? Math.round(p * gap) + (rnd(G) < .3 ? 1 : 0) : { warden: gap - (p < .5), npc: gap, boss: gap + 1 }[tier]), n = (lvl - 1) / 4;
   const base = k => TUNE[k][0] + TUNE[k][1] * n + TUNE[k][2] * n ** 2, [name, spr, pal, special, tw = {}] = def, k = TUNE[tier], hard = G.map?.hard ? 1 : 0, T = G.map?.twist, core = G.mode === 'hardcore' ? TUNE.hard : 1, mid = 1 + TUNE.mid * Math.sin(Math.PI * clamp((n - .8) / 7, 0, 1)) ** .7, soft = tier === 'mob' || tier === 'npc' ? 1 : 1 - TUNE.ease * Math.max(0, 5 - f) / 4, up = core * (hard ? 1.12 : 1) * (T === 'payday' ? 1.1 : T === 'shrink' ? 1.12 : 1);
   const hp = Math.round(base('hp') * mid * k[0] * soft * (tw.hp || 1) * core * (hard ? 1.2 : 1) * (T === 'shrink' ? .75 : 1));
   return { name, spr, pal, tier, lvl: lvl + 2 * hard, sp: [].concat(special), hp, max: hp, atk: Math.round(base('atk') * mid * k[1] * soft * (tw.atk || 1) * up), def: Math.round(base('def') * k[2] * (tw.def || 1)), spd: Math.round((7 + .33 * lvl) * (tw.spd || 1)), st: {}, sh: 0, intent: null };
@@ -286,8 +286,8 @@ const bargain = G => 1 - .1 * Math.min(4, G.hero.perks.haggle || 0);
 /** hard: the scary stairs. Tougher monsters, better loot. The place is always the same (world.js); who is out there is not. */
 export function makeFloor(G, hard = false) {
   const w = world(G.floor), F = FLOORS[G.floor - 1], rooms = w.rooms, M = G.map = { t: [...w.t], seen: Array(W * H).fill(0), e: [], x: w.start[0], y: w.start[1], px: w.start[0], py: w.start[1], bed: 1, town: w.town, arena: w.boss, tick: 0, gone: [], twist: G.floor > 1 ? pick(G, Object.keys(TWISTS)) : null, ...(hard && { hard: 1 }) };
-  M.rooms = rooms.map(({ x, y, w, h, cx, cy, n }) => ({ x, y, w, h, cx, cy, n })); const T = rooms[w.town], all = k => rooms.flatMap((r, i) => r.kind === k ? [i] : []), homes = all('home'), wild = all('wild').sort((a, b) => rooms[a].p - rooms[b].p), play = all('arcade'), den = w.den;
-  M.safe = { x: T.x, y: T.y, w: T.w, h: T.h }; M.haven = rooms.flatMap((r, i) => ['wild', 'lair', 'boss'].includes(r.kind) ? [] : [i]); if (den >= 0) M.den = den;
+  M.rooms = rooms.map(({ x, y, w, h, cx, cy, n }) => ({ x, y, w, h, cx, cy, n })); const T = rooms[w.town], all = k => rooms.flatMap((r, i) => r.kind === k ? [i] : []), homes = [...all('home'), ...all('library')], wild = all('wild').sort((a, b) => rooms[a].p - rooms[b].p), play = all('arcade'), den = w.den;
+  M.safe = { x: T.x, y: T.y, w: T.w, h: T.h }; M.haven = rooms.flatMap((r, i) => ['wild', 'lair', 'boss', 'deep', 'mini'].includes(r.kind) ? [] : [i]); if (den >= 0) M.den = den;
   for (const { k, x, y, n } of w.main) M.e.push({ id: G.nextId++, x, y, k: ['shop', 'bed'].includes(k) ? k : 'town', ...(!['shop', 'bed'].includes(k) && { t: k }), ...(n !== undefined && { n }) });
   M.e.push({ id: G.nextId++, x: rooms[w.boss].cx, y: rooms[w.boss].cy, k: 'boss', foes: [makeEnemy(G, F.boss, 'boss')] }, { id: G.nextId++, x: w.gate.x, y: w.gate.y, k: 'gate' });
   const put = (c, e) => { const s = spot(G, c); if (s) M.e.push({ id: G.nextId++, ...s, ...e }); };
@@ -302,7 +302,7 @@ export function makeFloor(G, hard = false) {
   const seenG = G.seenG ||= []; for (const kind of ['play', 'puzzle']) { const l = Object.keys(GAMES).filter(k => GAMES[k].kind === kind), own = l.find(k => GAMES[k].f === G.floor), g = seenG.includes(own) ? l.find(k => !seenG.includes(k) && GAMES[k].f < G.floor) || own : own; if (first([...play, ...homes, w.town, ...wild], { k: 'game', g }) !== undefined) seenG.push(g); }
   if (den >= 0) for (const t of ['bj', 'rl']) stand(den, { k: 'casino', t });
   if (SMITHS[G.floor]) { // one legendary of every kind, never cursed, and never cheap
-    first([...all('forge'), w.town], { k: 'smith' });
+    first([...all('armory'), w.town], { k: 'smith' });
     M.forge = Object.keys(SLOTS).map(slot => { const i = sane(G, 4, slot); [i.name, i.lore] = SMITHS[G.floor].items[slot]; for (const k in i.mods) i.mods[k] = Math.round(i.mods[k] * 1.12); return { i, p: Math.round(SMITHS[G.floor].cost * { weapon: 1.15, armor: 1.1, hat: .85, trinket: .9, shoes: .7, gloves: .7, ring: .8 }[slot] * (M.twist === 'sale' ? .6 : 1) * bargain(G) * (1 + .25 * Math.min(4, G.s.brawls)) / 5) * 5 }; });
   }
   // Somebody who might join you: always the wizard on floor 2, and usually someone after that.
@@ -312,21 +312,26 @@ export function makeFloor(G, hard = false) {
   M.secret = hide(G, wild); if (M.secret) M.secret.item = key?.item || oddFor(G).key;
   const seenEv = G.seenEv ||= [], evs = shuffle(G, EVENTS.filter(e => e.on.includes(G.floor))).sort((a, b) => seenEv.includes(a.id) - seenEv.includes(b.id)); for (const ev of evs.slice(0, 2)) { seenEv.push(ev.id); first(shuffle(G, wild), { k: 'event', ev: ev.id }); }
   if (out !== undefined) { const c = shuffle(G, wild).find(c => stand(c, { k: 'scrap', w: out, foes: Array.from({ length: G.floor > 2 ? 2 : 1 }, () => makeEnemy(G, pick(G, kinds(F, rooms[c].p)), 'mob', rooms[c].p)) })); if (c !== undefined) G.met.push(out); } // already in a fight: help them or do not
-  all('lair').forEach((c, i) => { const e = { k: 'warden', r: c, foes: lair(G, i) }; M.e.push({ id: G.nextId++, x: M.rooms[c].cx, y: M.rooms[c].cy, ...e }); });
-  for (const c of wild) { let n = 0; const r = M.rooms[c]; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) n += at(G, x, y); for (let i = Math.max(2, Math.round(n / 34)); i--;) put(c, { k: 'mob', r: c, p: rooms[c].p, foes: gang(G, rooms[c].p), nap: M.twist !== 'restless' && rnd(G) < .5 - .3 * rooms[c].p ? 1 : 0 }); }
-  const deep = wild.filter(c => rooms[c].p > .3), ends = deep.filter(c => rooms[c].n.length < 2); for (const c of [...ends, ...shuffle(G, deep)].slice(0, 3 + (M.twist === 'lost' ? 2 : 0) + (hard ? 1 : 0))) { const q = quiet(G, M.rooms[c]); if (q.length) M.e.push({ id: G.nextId++, ...pick(G, backed(G, q)), k: 'chest' }); }
+  // The mini dungeons: a way in and two ways out, a locked door with the key somewhere on this side of it, and the mini boss.
+  M.keys = []; w.deeps.forEach((d, i) => {
+    const [, , second, vault, last] = d.rooms, add = (q, e) => M.e.push({ id: G.nextId++, x: q.x, y: q.y, d: i, ...e });
+    add(d.at, { k: 'mouth' }); add(d.up, { k: 'up' }); add(d.back, { k: 'up' }); add(d.key, { k: 'key' }); add(d.lock, { k: 'lock' }); M.e.push({ id: G.nextId++, x: M.rooms[last].cx, y: M.rooms[last].cy, k: 'warden', r: last, i, foes: lair(G, i) });
+    put(vault, { k: 'mob', r: vault, p: d.p, foes: gang(G, d.p) }); const q = quiet(G, M.rooms[second]); if (q.length) M.e.push({ id: G.nextId++, ...pick(G, backed(G, q)), k: 'chest' });
+  });
+  for (const c of [...wild, ...all('lair'), ...w.deeps.flatMap(d => d.rooms.slice(1, 3))]) { let n = 0; const r = M.rooms[c]; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) n += at(G, x, y); for (let i = Math.max(2, Math.round(n / 34)); i--;) put(c, { k: 'mob', r: c, p: rooms[c].p, foes: gang(G, rooms[c].p), nap: M.twist !== 'restless' && rnd(G) < .5 - .3 * rooms[c].p ? 1 : 0 }); }
+  const deep = wild.filter(c => rooms[c].p > .3), ends = deep.filter(c => rooms[c].n.length < 2); for (const c of [...ends, ...shuffle(G, deep)].slice(0, 1 + (M.twist === 'lost' ? 2 : 0) + (hard ? 1 : 0))) { const q = quiet(G, M.rooms[c]); if (q.length) M.e.push({ id: G.nextId++, ...pick(G, backed(G, q)), k: 'chest' }); }
   if (rnd(G) < .75) M.call = pick(G, wild);
   M.shop = stock(G); M.heard = []; for (let y = T.y - 1; y <= T.y + T.h; y++) for (let x = T.x - 1; x <= T.x + T.w; x++) M.seen[y * W + x] = 1; // you can see all of a town from the middle of it
   see(G);
 }
 const spot = (G, c) => { const r = G.map.rooms[c]; for (let k = 0; k < 60; k++) { const x = int(G, r.x, r.x + r.w - 1), y = int(G, r.y, r.y + r.h - 1); if (free(G, x, y)) return { x, y }; } for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (free(G, x, y)) return { x, y }; };
-const lair = (G, i) => [makeEnemy(G, FLOORS[G.floor - 1].warden, 'warden'), ...(i && G.floor > 2 ? [makeEnemy(G, pick(G, FLOORS[G.floor - 1].mobs), 'mob', .8)] : [])];
+const lair = (G, i) => [makeEnemy(G, minis(FLOORS[G.floor - 1])[i], 'warden', world(G.floor).deeps[i].p), ...(i === 1 && G.floor > 2 ? [makeEnemy(G, pick(G, FLOORS[G.floor - 1].mobs), 'mob', .8)] : [])];
 /** Things you beat come back after a while, as long as you are not there to see it. now: all of them, because you slept. */
 function respawn(G, now = false) {
   const M = G.map; if (!M.gone?.length) return; const here = roomAt(G, M.x, M.y);
   M.gone = M.gone.filter(o => {
     if (!now && (M.tick < o.at || here === o.r)) return true; const r = M.rooms[o.r], s = o.k === 'warden' ? free(G, r.cx, r.cy) && { x: r.cx, y: r.cy } : spot(G, o.r); if (!s || visible(G, s.x, s.y) || (!now && Math.hypot(s.x - M.x, s.y - M.y) < 9)) return true;
-    M.e.push({ id: G.nextId++, ...s, k: o.k, r: o.r, ...(o.k === 'mob' && { p: o.p }), foes: o.k === 'mob' ? gang(G, o.p) : lair(G, o.i) }); return false;
+    M.e.push({ id: G.nextId++, ...s, k: o.k, r: o.r, ...(o.k === 'mob' ? { p: o.p } : { i: o.i }), foes: o.k === 'mob' ? gang(G, o.p) : lair(G, o.i) }); return false;
   });
 }
 
@@ -359,15 +364,21 @@ export function snackUp(G, k) { const c = standCost(G, k); if (!STANDS.flat().in
 export function enterArena(G) {
   const M = G.map, w = world(G.floor), g = M.e.find(e => e.k === 'gate'); if (!g || M.trap || G.battle || !w.gate.in) return false; M.trap = 1; [M.px, M.py] = [M.x, M.y] = w.gate.in; see(G); return true;
 }
+/* ---------- mini dungeons ---------- */
+/** Down the steps. You can leave whenever you like, by either ladder. */
+export function goIn(G, id) {
+  const M = G.map, e = M.e.find(e => e.id === id && e.k === 'mouth'); if (!e || G.battle) return false; M.deep = e.d; M.px = M.x; M.py = M.y; M.back = [M.x, M.y]; ({ x: M.x, y: M.y } = world(G.floor).deeps[e.d].in); M.e = M.e.filter(o => o.k !== 'mob' || o.x !== M.x || o.y !== M.y); see(G); return true;
+}
+function climb(G) { const M = G.map; [M.x, M.y] = [M.px, M.py] = M.back || world(G.floor).start; M.e = M.e.filter(o => o.k !== 'mob' || o.x !== M.x || o.y !== M.y); delete M.deep; delete M.back; see(G); return { up: 1, msg: 'You climb back up. It smells better out here.' }; }
 /** In the normal game, going down costs a quarter of your gold, and you wake up at the inn. Whatever beat you gets its breath back. */
 function wake(G, by, ent) {
   const M = G.map, w = world(G.floor), lost = Math.floor(G.gold * .25), s = stats(G), h = G.hero; G.downs++; G.gold -= lost; for (const e of M.e) for (const f of e.foes || []) { f.hp = f.max; f.st = {}; f.sh = 0; delete f.rage; }
-  if (ent?.k === 'mob' && ent.foes) ent.stun = 12; M.trap = 0; [M.x, M.y] = [M.px, M.py] = w.start; h.hp = s.hp; h.mp = s.mp; G.battle = null; see(G); return { by, lost };
+  if (ent?.k === 'mob' && ent.foes) ent.stun = 12; M.trap = 0; delete M.deep; delete M.back; [M.x, M.y] = [M.px, M.py] = w.start; h.hp = s.hp; h.mp = s.mp; G.battle = null; see(G); return { by, lost };
 }
 
 /** Find solid rock beside a room for a hidden one. Returns the cracked wall (x, y), the floor in front of it (fx, fy) and the room r. */
 function hide(G, rooms) {
-  const M = G.map, solid = (x0, y0, x1, y1) => { if (x0 < 0 || y0 < 0 || x1 >= W || y1 >= H) return false; const q = M.safe; if (x1 >= q.x - 1 && y1 >= q.y - 1 && x0 <= q.x + q.w && y0 <= q.y + q.h) return false; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (M.t[y * W + x]) return false; return true; };
+  const M = G.map, solid = (x0, y0, x1, y1) => { if (x0 < 0 || y0 < 0 || x1 >= W || y1 >= TOP) return false; const q = M.safe; if (x1 >= q.x - 1 && y1 >= q.y - 1 && x0 <= q.x + q.w && y0 <= q.y + q.h) return false; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (M.t[y * W + x]) return false; return true; };
   for (const [w, h] of [[3, 3], [3, 2], [2, 3], [2, 2]]) {
     const all = []; for (const c of rooms) { const r = M.rooms[c]; for (const [dx, dy] of DIRS) for (let i = 0; i < (dx ? r.h : r.w); i++) {
       const fx = dx ? (dx > 0 ? r.x + r.w - 1 : r.x) : r.x + i, fy = dy ? (dy > 0 ? r.y + r.h - 1 : r.y) : r.y + i, x = fx + dx, y = fy + dy, rx = dx ? (dx > 0 ? x + 1 : x - w) : x - (w >> 1), ry = dy ? (dy > 0 ? y + 1 : y - h) : y - (h >> 1);
@@ -379,11 +390,11 @@ function hide(G, rooms) {
 }
 /** What somebody would say about where the hidden room is, from where you stand. */
 export function whereSecret(G) {
-  const s = G.map.secret; if (!s || s.open) return null; const dx = s.x - G.map.x, dy = s.y - G.map.y, ns = dy < 0 ? 'north' : 'south', ew = dx < 0 ? 'west' : 'east';
+  const s = G.map.secret; if (!s || s.open) return null; const [x, y] = G.map.back || [G.map.x, G.map.y], dx = s.x - x, dy = s.y - y, ns = dy < 0 ? 'north' : 'south', ew = dx < 0 ? 'west' : 'east';
   return 'to the ' + (Math.abs(dx) > 2 * Math.abs(dy) ? ew : Math.abs(dy) > 2 * Math.abs(dx) ? ns : `${ns}${ew}`);
 }
 
-export const FIXED = ['home', 'shop', 'lore', 'bed', 'npc', 'event', 'game', 'ally', 'scrap', 'casino', 'smith', 'town', 'gate'];
+export const FIXED = ['home', 'shop', 'lore', 'bed', 'npc', 'event', 'game', 'ally', 'scrap', 'casino', 'smith', 'town', 'gate', 'mouth', 'up', 'lock', 'key'];
 /** Is (x, y) a spot where someone can stand forever without being in the way? Not in or beside a doorway, and not splitting the floor around it. */
 function clear(G, r, x, y) {
   const taken = (a, b) => G.map.e.some(e => FIXED.includes(e.k) && e.x === a && e.y === b), open = (a, b) => !!at(G, a, b) && !taken(a, b);
@@ -405,8 +416,8 @@ function corners(G, x, y) {
 }
 /** Would somebody standing on (x, y) cut the floor in two? */
 function seals(G, x, y) {
-  const M = G.map, no = new Set(M.e.filter(e => FIXED.includes(e.k)).map(e => e.y * W + e.x)); no.add(y * W + x); let open = 0, first = -1; for (let i = 0; i < W * H; i++) if (M.t[i] && !no.has(i)) { open++; first = i; }
-  const seen = new Set([first]), q = [first]; while (q.length) { const c = q.pop(); for (const [a, b] of DIRS) { const k = c + a + b * W; if (M.t[k] && !no.has(k) && !seen.has(k)) { seen.add(k); q.push(k); } } } return seen.size < open;
+  const M = G.map, no = new Set(M.e.filter(e => FIXED.includes(e.k)).map(e => e.y * W + e.x)); no.add(y * W + x); const by = DIRS.map(([a, b]) => (y + b) * W + x + a).filter(k => M.t[k] === 1 && !no.has(k)); if (by.length < 2) return false;
+  const seen = new Set([by[0]]), q = [by[0]]; while (q.length) { const c = q.pop(); for (const [a, b] of DIRS) { const k = c + a + b * W; if (M.t[k] === 1 && !no.has(k) && !seen.has(k)) { seen.add(k); q.push(k); } } } return by.some(k => !seen.has(k));
 }
 export function sight(G, x0, y0, x1, y1) {
   let dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = Math.sign(x1 - x0), sy = Math.sign(y1 - y0), er = dx - dy, x = x0, y = y0;
@@ -464,6 +475,9 @@ export function step(G, dx, dy) {
     case 'home': { const d = HOME.THINGS[e.h]; if (d.t !== 'door') return { open: 'home', id: e.id }; const l = chores(G)[0]; if (l === 'pet' || l === 'class') return { msg: l === 'pet' ? (G.hero.cls ? 'Not alone. Never alone. Pick a pet to come with you.' : 'Not like this. You need a pet with you, and something braver to wear.') : 'You cannot go down there as yourself. Look in the costume box.', shut: 1 }; M.e.splice(M.e.indexOf(e), 1); M.t[y * W + x] = 1; see(G); return { msg: 'The door creaks open. It smells like soup down there.', door: 1 }; }
     case 'bed': return { open: 'bed' }; case 'npc': case 'event': case 'game': case 'ally': case 'scrap': case 'casino': case 'smith': case 'town': return { open: e.k, id: e.id };
     case 'gate': return M.trap ? { msg: 'It is shut. One of you is leaving, and it is not decided yet.', shut: 1 } : { open: 'gate' };
+    case 'mouth': return { open: 'mouth', id: e.id }; case 'up': return climb(G);
+    case 'key': M.e.splice(M.e.indexOf(e), 1); M.keys.push(e.d); return { msg: 'A big old key. It is warm, and it hums a little.', loot: 1 };
+    case 'lock': if (!M.keys.includes(e.d)) return { msg: 'Locked. Something in here must have the key.', shut: 1 }; M.e.splice(M.e.indexOf(e), 1); see(G); return { msg: 'The key turns. The door swings open, and the key crumbles.', door: 1 };
     case 'cache': {
       M.e.splice(M.e.indexOf(e), 1); const got = [makeOdd(G, M.secret.item), makeGear(G, Math.max(2, rollRarity(G, .8)))], g = int(G, 12, 20) * G.floor; got.forEach(i => give(G, i)); G.gold += g; checkAch(G); return { got, gold: g };
     }
@@ -645,8 +659,8 @@ export function recruit(G, e, pay = false) {
 export function revealSecret(G) { const w = whereSecret(G); if (!w) return 'There is nothing left to find on this floor'; G.map.hint = 1; return `There is a cracked wall ${w} of here`; }
 /** How to get off this floor. Nobody is told until they ask. */
 export function askWay(G) {
-  G.told = 1; G.map.way = 1; const w = world(G.floor), B = FLOORS[G.floor - 1].boss, D = FLOORS[G.floor - 1].warden[0], a = w.rooms[w.town], b = w.rooms[w.boss], dx = b.cx - a.cx, dy = b.cy - a.cy, ns = dy < 0 ? 'north' : 'south', ew = dx < 0 ? 'west' : 'east', way = Math.abs(dx) > 2 * Math.abs(dy) ? ew : Math.abs(dy) > 2 * Math.abs(dx) ? ns : ns + ew; if (G.map.e.some(e => e.k === 'stairs')) return 'You already cleared the way. The stairs are right where the big one was standing.';
-  const r = w.rooms[b.n[0]], n = G.map.e.find(e => e.k === 'boss').foes[0].lvl; return `The only stairs down are under ${B[0]}. That’s ${way} of town, past ${r.name}. It’s level ${n}, and the gate locks behind you, so don’t go in until you’re ready. Fight out there first. Things get tougher the farther you walk, and they always come back. ${D} carries the good gear, if you can take it.`;
+  G.told = 1; G.map.way = 1; const w = world(G.floor), B = FLOORS[G.floor - 1].boss, N = w.deeps.map(d => d.name), list = N.slice(0, -1).join(', ') + ' and ' + N.at(-1), a = w.rooms[w.town], b = w.rooms[w.boss], dx = b.cx - a.cx, dy = b.cy - a.cy, ns = dy < 0 ? 'north' : 'south', ew = dx < 0 ? 'west' : 'east', way = Math.abs(dx) > 2 * Math.abs(dy) ? ew : Math.abs(dy) > 2 * Math.abs(dx) ? ns : ns + ew; if (G.map.e.some(e => e.k === 'stairs')) return 'You already cleared the way. The stairs are right where the big one was standing.';
+  const r = w.rooms[b.n[0]], n = G.map.e.find(e => e.k === 'boss').foes[0].lvl; return `The only stairs down are under ${B[0]}. That’s ${way} of town, past ${r.name}. It’s level ${n}, and the gate locks behind you, so don’t go in until you’re ready. Fight out there first. Things get tougher the farther you walk, and they always come back. The good gear is down in ${list}. Whatever runs each place is not going to just hand it over.`;
 }
 /** Ask a wanderer something: 'secret' or 'boss'. */
 export function askNpc(G, e, what) {
@@ -1025,7 +1039,7 @@ function win(G, B, ent, S, ev) {
   const f = G.floor, loot = [], M = G.map; let gold = 0, xp = 0; if (has(G, 'brains', STEPS[1])) G.hero.mp = Math.min(S.mp, G.hero.mp + Math.round(S.mp * .3));
   for (const e of B.foes) { const k = { mob: 1, warden: 4, npc: 3, boss: 9 }[e.tier], w = worth(G, e); xp += Math.round((10 + 1.25 * (e.lvl - 1)) * k * w); gold += Math.round(int(G, 3, 6) * (.6 + .5 * f) * (e.tier === 'mob' ? 1 : k * .8) * Math.max(.35, Math.min(1, w))); }
   if (G.meal) { if (MEALS[G.meal.k]?.xp) xp = Math.round(xp * (1 + (MEALS[G.meal.k].xp - 1) * (has(G, 'gourmet') ? 1.5 : 1))); if (--G.meal.n <= 0) delete G.meal; } if (M.dry > 0) M.dry--; if (G.hero.perks.study) xp = Math.round(xp * (1 + .1 * G.hero.perks.study)); if (B.show === 1) xp = Math.min(xp, xpNeed(G.hero.lvl) + xpNeed(G.hero.lvl + 1)); // his fight, not yours
-  if (ent.r !== undefined && ['mob', 'warden'].includes(ent.k) && !B.show) (M.gone ||= []).push({ k: ent.k, r: ent.r, ...(ent.k === 'mob' ? { p: ent.p } : { i: ent.foes.length > 1 ? 1 : 0 }), at: (M.tick || 0) + BACK[ent.k] });
+  if (ent.r !== undefined && ['mob', 'warden'].includes(ent.k) && !B.show) (M.gone ||= []).push({ k: ent.k, r: ent.r, ...(ent.k === 'mob' ? { p: ent.p } : { i: ent.i || 0 }), at: (M.tick || 0) + BACK[ent.k] });
   gold = Math.round(gold * (1 + S.gold / 100)); G.gold += gold;
   let thanks; if (B.mate) { // the monster goes home happy, and it will remember
     M.e.splice(M.e.indexOf(ent), 1); G.s.helped++; G.saved.push({ n: B.mate.n, spr: B.mate.spr, pal: B.mate.pal }); if (G.saved.length > 6) G.saved.shift(); const i = trifle(G); loot.push(i); thanks = { m: B.mate, i: i.name };
